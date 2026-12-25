@@ -17,3 +17,10 @@ build/
 .DS_Store
 # Model endpoints and API keys (copy models.example.toml)
 models.toml
+
+# SimKit run folders (xschem/simkit)
+simkit/
+!xschem/simkit/
+
+# ncc launcher run state (pids, logs, command lines)
+.nc_runs/

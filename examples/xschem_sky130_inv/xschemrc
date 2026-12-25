@@ -1,0 +1,4 @@
+# xschem start-up for this folder: the sky130 setup, then the SimKit add-on.
+source $env(PDK_ROOT)/$env(PDK)/libs.tech/xschem/xschemrc
+set SIMKIT_DIR [file normalize [file join [file dirname [info script]] ../../xschem/simkit]]
+lappend tcl_files $SIMKIT_DIR/simkit.tcl

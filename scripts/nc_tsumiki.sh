@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run TSUMIKI inside the nc-apps Docker image, without `nc`.
+# Run TSUMIKI inside the nc-apps Docker image, without `ncc`.
 #
 #   scripts/nc_tsumiki.sh [--builtin] COMMAND [ARGS...]
 #
@@ -25,9 +25,9 @@
 # So your edits apply without rebuilding the image.
 # --builtin runs the copy baked into the image instead (/nc/apps/tsumiki/src).
 #
-# Why not `nc`: TSUMIKI runs programs in a fail-closed bubblewrap sandbox. Inside
+# Why not `ncc`: TSUMIKI runs programs in a fail-closed bubblewrap sandbox. Inside
 # a container that sandbox needs the docker flags below, and nc-run cannot add
-# docker flags for one tool. nc also mounts the workspace at /work, which the
+# docker flags for one tool. ncc also mounts the workspace at /work, which the
 # sandbox's own /work mount hides. Here the checkout is mounted at its host path
 # instead, so the paths are the same inside and outside the container.
 #
@@ -67,7 +67,7 @@
 #   TSUMIKI_CODE_PORT sets the port, TSUMIKI_NO_BROWSER=1 only prints the address.
 #   The app screen: the container also runs an X display, and KLayout, Magic, xschem and the
 #   other GUI programs of the image draw on it. A VNC viewer page (noVNC) shows that display.
-#   In the editor, "TSUMIKI: Open App Screen" opens the page in the integrated browser,
+#   In the editor, "TSUMIKI: Open App Screen" opens the page in a tab of the web browser,
 #   "TSUMIKI: Run App on Screen..." starts a program, and right-clicking a .gds, .oas, .mag or
 #   .sch file gives "Open in KLayout, Magic or xschem". A program started in the editor's
 #   terminal (`klayout`, `magic -d XR`, `xschem`) appears there too. The page is on
