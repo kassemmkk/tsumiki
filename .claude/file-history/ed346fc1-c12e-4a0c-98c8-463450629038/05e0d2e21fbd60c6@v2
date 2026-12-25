@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Prototype: X display + VNC + noVNC inside the nc-apps image.
+set -e
+disp=":1"; dir=/tmp/tsumiki-screen
+mkdir -p "$dir"
+(umask 077; printf '%s\n' "$TSUMIKI_SCREEN_PASSWORD" | vncpasswd -f > "$dir/passwd")
+touch "$HOME/.Xauthority" 2>/dev/null || true
+Xtigervnc "$disp" -geometry "${TSUMIKI_SCREEN_SIZE:-1600x900}" -depth 24 -rfbport 5901 -localhost=1 \
+  -SecurityTypes VncAuth -PasswordFile "$dir/passwd" -AlwaysShared=1 -AcceptSetDesktopSize=1 \
+  -nolisten tcp >"$dir/x.log" 2>&1 &
+for _ in $(seq 40); do DISPLAY="$disp" xset -q >/dev/null 2>&1 && break; sleep 0.25; done
+DISPLAY="$disp" xset -q >/dev/null 2>&1 || { tail -20 "$dir/x.log"; echo "no X"; exit 1; }
+echo "X up"
+(
+  export DISPLAY="$disp"
+  xsetroot -solid "#1e1e1e" || true
+  eval "$(dbus-launch --sh-syntax 2>/dev/null)" || true
+  setsid xfwm4 --compositor=off </dev/null >"$dir/wm.log" 2>&1 &
+)
+py="$(printf '%s' "${PYTHONPATH:-}" | tr ':' '\n' | grep -v '/usr/local/lib/python3' | paste -sd: - || true)"
+PYTHONPATH="$py" setsid /usr/bin/python3 /usr/local/bin/websockify --web=/usr/share/novnc 0.0.0.0:6080 localhost:5901 </dev/null >"$dir/web.log" 2>&1 &
+sleep 3
+echo "--- procs"; ps -eo pid,comm | grep -E "Xtigervnc|xfwm4|python3|dbus" || true
+echo "--- wm log"; tail -5 "$dir/wm.log" || true
+echo "--- web log"; tail -5 "$dir/web.log" || true
+exec "$@"

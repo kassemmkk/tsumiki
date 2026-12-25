@@ -1,0 +1,161 @@
+// What both layout extensions need from nc-apps: the `ncc` launcher, the list of technologies
+// it can mount, one-shot commands in the image, and a long-running helper with a published port.
+//
+// Nothing here uses the vscode API, so scripts/dev.mjs can run the same code outside the IDE.
+'use strict'
+
+const cp = require('child_process')
+const crypto = require('crypto')
+const fs = require('fs')
+const http = require('http')
+const net = require('net')
+const os = require('os')
+const path = require('path')
+
+/**
+ * The technologies of the nc-apps PDK images, by the name `NC_PDK` takes. `match` recognises
+ * the technology in a layout: in cell names, in a path, or in Magic's `tech` line.
+ */
+const TECHS = [
+  { key: 'sky130A', family: 'sky130', label: 'SkyWater SKY130', match: /sky130(?!B)/i },
+  { key: 'sky130B', family: 'sky130', label: 'SkyWater SKY130 (ReRAM)', match: /sky130B/ },
+  { key: 'gf180mcuD', family: 'gf180mcu', label: 'GlobalFoundries GF180MCU', match: /gf180mcu(?![A-C])|gf180/i },
+  { key: 'gf180mcuC', family: 'gf180mcu', label: 'GlobalFoundries GF180MCU, 5 metals', match: /gf180mcuC/ },
+  { key: 'ihp-sg13g2', family: 'ihp-sg13g2', label: 'IHP SG13G2', match: /sg13g2|sg13_|ihp-sg13/i },
+  { key: 'asap7', family: 'asap7', label: 'ASAP7 (predictive 7 nm)', match: /asap7/i },
+  { key: 'ics55', family: 'ics55', label: 'ICS55', match: /ics55/i },
+  { key: 'gf22fdx', family: 'gf22fdx', label: 'GlobalFoundries 22FDX (local image)', match: /22fdx/i },
+]
+
+function techFor(key) {
+  const k = String(key || '').trim()
+  const alias = { sky130: 'sky130A', gf180: 'gf180mcuD', gf180mcu: 'gf180mcuD', ihp: 'ihp-sg13g2', sg13g2: 'ihp-sg13g2' }
+  return TECHS.find((t) => t.key === k) || TECHS.find((t) => t.key === alias[k]) || null
+}
+
+/** the technology some text names: the more specific names are tried first */
+function techIn(text) {
+  const order = [...TECHS].sort((a, b) => (a.key.length < b.key.length ? 1 : -1))
+  const exact = order.find((t) => text.includes(t.key))
+  if (exact) return exact.key
+  const loose = TECHS.find((t) => t.match.test(text))
+  return loose ? loose.key : null
+}
+
+/** PATH for ncc and what it starts (python3, docker): a desktop app's PATH is often short */
+function toolPath() {
+  const extra = [path.join(os.homedir(), '.local', 'bin'), '/usr/local/bin', '/opt/homebrew/bin', '/usr/bin', '/bin']
+  const have = (process.env.PATH || '').split(path.delimiter).filter(Boolean)
+  return [...have, ...extra.filter((d) => !have.includes(d))].join(path.delimiter)
+}
+
+/** nc-apps' launcher: the named file, or `ncc` (or nc-run itself) on the path */
+function findNcc(named) {
+  const isFile = (f) => { try { return fs.statSync(f).isFile() } catch { return false } }
+  if (named) return isFile(named) ? named : null
+  for (const dir of toolPath().split(path.delimiter)) {
+    for (const name of ['ncc', 'nc-run']) if (isFile(path.join(dir, name))) return path.join(dir, name)
+  }
+  return null
+}
+
+const NO_NCC = 'The ncc launcher of nc-apps was not found. It starts the container of the PDK image: install nc-apps, or name the launcher in the settings.'
+
+function envFor(tech, image) {
+  const env = { ...process.env, PATH: toolPath(), NC_PDK: tech, NC_RUN_NO_X11: '1' }
+  delete env.NC_RUN_WORKSPACE
+  delete env.PDK
+  if (image) env.NC_APPS_IMAGE = image
+  return env
+}
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer()
+    s.once('error', reject)
+    s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)) })
+  })
+}
+
+const tailOf = (text, n = 12) => text.trim().split('\n').slice(-n).join('\n')
+
+/**
+ * One command in a throw-away container of the technology's image, `cwd` mounted at /work.
+ * Resolves with what it printed; rejects with the end of its error output.
+ */
+function runOnce({ ncc, tech, image, cwd, args, timeout = 120000, log }) {
+  return new Promise((resolve, reject) => {
+    if (!ncc) return reject(new Error(NO_NCC))
+    if (log) log(`ncc (${tech}) in ${cwd}: ${args.slice(0, 2).join(' ')} …`)
+    const child = cp.spawn(ncc, ['-i', ...args], { cwd, env: envFor(tech, image), stdio: ['ignore', 'pipe', 'pipe'] })
+    const out = []
+    let err = ''
+    const timer = setTimeout(() => { child.kill(); reject(new Error(`The ${tech} image did not answer within ${Math.round(timeout / 1000)} s.`)) }, timeout)
+    child.stdout.on('data', (d) => out.push(d))
+    child.stderr.on('data', (d) => { err += d })
+    child.on('error', (e) => { clearTimeout(timer); reject(e) })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      if (code === 0) resolve(Buffer.concat(out).toString('utf8'))
+      else reject(new Error(tailOf(err) || `ncc ended with code ${code}`))
+    })
+  })
+}
+
+/**
+ * A helper that stays up in one container of the technology's image: `python3 -c <script> PORT
+ * TOKEN`, its port published to 127.0.0.1 only. It prints a line holding `ready` when it
+ * listens, and ends when its standard input closes, so stopping it is closing that pipe.
+ */
+async function startHelper({ ncc, tech, image, cwd, script, ready, log, timeout = 120000 }) {
+  if (!ncc) throw new Error(NO_NCC)
+  const port = await freePort()
+  const token = crypto.randomBytes(16).toString('hex')
+  const args = ['-i', '-p', `127.0.0.1:${port}:${port}`, 'python3', '-c', script, String(port), token]
+  if (log) log(`starting a container of the ${tech} image for ${cwd} on port ${port}`)
+  const child = cp.spawn(ncc, args, { cwd, env: envFor(tech, image), stdio: ['pipe', 'pipe', 'pipe'] })
+  let text = ''
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { child.kill(); reject(new Error(`The ${tech} image did not start within ${Math.round(timeout / 1000)} s.\n${tailOf(text)}`)) }, timeout)
+    const seen = (d) => {
+      text += d
+      if (log) for (const line of String(d).split('\n')) if (line.trim()) log(`  ${line.trimEnd()}`)
+      if (text.includes(ready)) { clearTimeout(timer); resolve() }
+    }
+    child.stdout.on('data', seen)
+    child.stderr.on('data', seen)
+    child.on('error', (e) => { clearTimeout(timer); reject(e) })
+    child.on('close', (code) => { clearTimeout(timer); reject(new Error(tailOf(text) || `ncc ended with code ${code} before the helper was up`)) })
+  })
+  return {
+    port, token, child,
+    stop() { try { child.stdin.end() } catch { /* already gone */ } setTimeout(() => { try { child.kill() } catch { /* gone */ } }, 1500).unref() },
+  }
+}
+
+/** POST one JSON request to a helper; resolves with the parsed JSON, or the bytes of a picture */
+function ask(helper, body, timeout = 60000) {
+  return new Promise((resolve, reject) => {
+    const data = Buffer.from(JSON.stringify(body))
+    const req = http.request({
+      host: '127.0.0.1', port: helper.port, path: '/api', method: 'POST', timeout,
+      headers: { 'Content-Type': 'application/json', 'Content-Length': data.length, 'X-Token': helper.token },
+    }, (res) => {
+      const parts = []
+      res.on('data', (d) => parts.push(d))
+      res.on('end', () => {
+        const buf = Buffer.concat(parts)
+        if (res.statusCode === 200 && String(res.headers['content-type']).startsWith('image/')) return resolve(buf)
+        let json
+        try { json = JSON.parse(buf.toString('utf8')) } catch { return reject(new Error(`The helper answered ${res.statusCode} with something that is not JSON.`)) }
+        if (res.statusCode !== 200) return reject(new Error(json.error || `The helper answered ${res.statusCode}.`))
+        resolve(json)
+      })
+    })
+    req.on('timeout', () => req.destroy(new Error('The helper in the container did not answer in time.')))
+    req.on('error', reject)
+    req.end(data)
+  })
+}
+
+module.exports = { TECHS, techFor, techIn, toolPath, findNcc, runOnce, startHelper, ask, NO_NCC }

@@ -1,0 +1,20 @@
+---
+name: repos-get-tools-through-ncc
+description: "Every repository takes its EDA tools from the nc-apps image through ncc; no private docker run, no host-installed tools; TSUMIKI is wired this way"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: e82308ab-16bc-490d-b8fb-69f8be3d9c57
+  modified: 2026-12-25T18:47:32.897Z
+---
+
+Any repository must take its tools (Magic, Netgen, ngspice, KLayout, ...) from the nc-apps image, through `ncc`. No repository keeps a `docker run` of its own for tools, an image name of its own, or relies on tools installed on the Mac.
+
+**Why:** user, 2026-12-25: "i would like to unify and make sure that any repository should use the tools from nc apps ... when tsumiki runs tools you should call it from nc apps image". At that time TSUMIKI had three tool sources (a private `docker run` in `scripts/nc_tsumiki.sh`, the Mac's native `magic`/`netgen` in `~/.local/bin` and Homebrew `ngspice`, upstream's apt-based `docker/Dockerfile`).
+
+**How to apply:**
+- A tool that needs more than the common run gets an entry in `runs` in `scripts/nc-run.json` (keys: `docker_args`, `host_paths`, `pass_env`, `pdk_tag`, `publish`, `why`; tool name or shell pattern). `ncc TOOL help` shows it. `NC_PDK_TAG` picks a PDK image build; `ncc image` prints the image name for a script that must start a container itself.
+- TSUMIKI: `ncc -i tsumiki-example|tsumiki-eval|tsumiki-compare|tsumiki-gui|tsumiki-run CMD ...` from the checkout (`/Volumes/xwz/experiments-llm/tsumiki`); wrappers are `scripts/tools/tsumiki-*` in nc-apps (code from the checkout the command runs in, tools from the image; `TSUMIKI_SRC=builtin` for the image's copy). TSUMIKI's `scripts/nc_tsumiki.sh` only forwards to `ncc`; its `verifier/pdk_config.py` refuses to run outside the image unless `TSUMIKI_HOST_TOOLS=1`.
+- TSUMIKI is pinned to sky130 build `0fe599b2...` in `runs`: measured 2026-12-25, the Miller OTA example passes on it and fails DRC (1 error) on `:latest` (8afc8346).
+- TSUMIKI refuses an `--out-dir` that already holds a run (FileExistsError / read-only /work/output.gds): use a fresh folder per run when testing.
+- Claude's reading, not stated by the user: upstream's `docker/Dockerfile` and `docker-compose.yml` in TSUMIKI were left in place (GPU/vLLM stack the Mac does not use). See [[layout-viewers-light-by-default]].

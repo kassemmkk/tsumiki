@@ -1,0 +1,1 @@
+- [Mac + MLX only, no GPU](mac-mlx-inference-only.md) — run TSUMIKI on the Mac with mlx_lm.server; never suggest vLLM/CUDA

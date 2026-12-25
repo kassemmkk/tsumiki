@@ -1,0 +1,753 @@
+Docker Desktop 4.102.0 (247973) engine 29.10.1
+NAME              DESCRIPTION                               DOCKER ENDPOINT                              ERROR
+default           Current DOCKER_HOST based configuration   unix:///var/run/docker.sock                  
+desktop-linux *   Docker Desktop                            unix:///Users/zeus/.docker/run/docker.sock   
+nc-apps:20261224-222105 1e54842d5188 2 hours ago
+nc-apps:latest 1e54842d5188 2 hours ago
+ghcr.io/nativechips/nc-apps:20261224-222105 1e54842d5188 2 hours ago
+ghcr.io/nativechips/nc-apps:20261224-222105-arm64 1e54842d5188 2 hours ago
+ghcr.io/nativechips/nc-apps:latest 1e54842d5188 2 hours ago
+ghcr.io/nativechips/nc-apps-vscode:1.98.2 61bf52716800 2 hours ago
+ghcr.io/nativechips/nc-apps-vscode:1.98.2-20261224-221019 61bf52716800 2 hours ago
+ghcr.io/nativechips/nc-apps-vscode:latest 61bf52716800 2 hours ago
+ghcr.io/nativechips/nc-apps-tsumiki:208901a21cfc5fe50357c3208e33139b24e0b39c 51cecd0fcf6c 2 hours ago
+ghcr.io/nativechips/nc-apps-tsumiki:208901a21cfc5fe50357c3208e33139b24e0b39c-20261224-221019 51cecd0fcf6c 2 hours ago
+ghcr.io/nativechips/nc-apps-tsumiki:latest 51cecd0fcf6c 2 hours ago
+ghcr.io/nativechips/nc-apps-openvscode-server:latest b8c209f0c37f 2 hours ago
+ghcr.io/nativechips/nc-apps-openvscode-server:openvscode-server-v1.98.2 b8c209f0c37f 2 hours ago
+ghcr.io/nativechips/nc-apps-openvscode-server:openvscode-server-v1.98.2-20261224-221019 b8c209f0c37f 2 hours ago
+nc-apps:20261223-003428 0256730d4def 2 days ago
+ghcr.io/nativechips/nc-apps:20261223-003428 0256730d4def 2 days ago
+ghcr.io/nativechips/nc-apps-vscode:1.98.2-20261223-003107 8b880b8aee36 2 days ago
+ghcr.io/nativechips/nc-apps-openvscode-server:openvscode-server-v1.98.2-20261223-003107 a74af216796c 2 days ago
+nc-apps:20261222-215638 86d2d8218d4b 2 days ago
+ghcr.io/nativechips/nc-apps:20261222-215638 86d2d8218d4b 2 days ago
+ghcr.io/nativechips/nc-apps-gfx-kit:2026.12 3e8221ce8515 2 days ago
+ghcr.io/nativechips/nc-apps-gfx-kit:2026.12-20261222-215353 3e8221ce8515 2 days ago
+ghcr.io/nativechips/nc-apps-gfx-kit:latest 3e8221ce8515 2 days ago
+ghcr.io/nativechips/nc-apps-gfx-kit:2026.12-20261222-215251 8eea1360c6d3 2 days ago
+ghcr.io/nativechips/nc-apps-base:latest d2e3211f7353 2 days ago
+ghcr.io/nativechips/nc-apps-base:trixie d2e3211f7353 2 days ago
+ghcr.io/nativechips/nc-apps-base:trixie-20261222-210419 d2e3211f7353 2 days ago
+ghcr.io/nativechips/nc-apps-openroad-librelane:c4d317e4fa2398b9880920a1411c20258a2175a9 64d6ae34e776 2 days ago
+ghcr.io/nativechips/nc-apps-openroad-librelane:c4d317e4fa2398b9880920a1411c20258a2175a9-20261222-215353 64d6ae34e776 2 days ago
+ghcr.io/nativechips/nc-apps-openroad-librelane:latest 64d6ae34e776 2 days ago
+ghcr.io/nativechips/nc-apps-openroad-librelane:c4d317e4fa2398b9880920a1411c20258a2175a9-20261222-184112 2dbbe8cad7a9 2 days ago
+ghcr.io/nativechips/nc-apps-openroad-librelane:c4d317e4fa2398b9880920a1411c20258a2175a9-20261222-210221 717a78122ce2 2 days ago
+ghcr.io/nativechips/nc-apps-sizing-opt:5.1.0-20261222-210221 dbbd73864fe4 2 days ago
+ghcr.io/nativechips/nc-apps-sizing-opt:5.1.0 6dad36a5133f 2 days ago
+ghcr.io/nativechips/nc-apps-sizing-opt:5.1.0-20261222-215353 6dad36a5133f 2 days ago
+ghcr.io/nativechips/nc-apps-sizing-opt:latest 6dad36a5133f 2 days ago
+ghcr.io/nativechips/nc-apps-sizing-opt:5.1.0-20261222-185424 2c80fce64961 2 days ago
+ghcr.io/nativechips/nc-apps-sizing-opt:5.1.0-20261222-184925 626d86d8ae75 2 days ago
+ghcr.io/nativechips/nc-apps-vacask:2a432c7ce8f1ace6a709c6090dcd3efa7e9a9491-20261222-101322 a04eadbc907a 2 days ago
+ghcr.io/nativechips/nc-apps-vacask:2a432c7ce8f1ace6a709c6090dcd3efa7e9a9491 aba02c34feff 2 days ago
+ghcr.io/nativechips/nc-apps-vacask:2a432c7ce8f1ace6a709c6090dcd3efa7e9a9491-20261222-215353 aba02c34feff 2 days ago
+ghcr.io/nativechips/nc-apps-vacask:latest aba02c34feff 2 days ago
+ghcr.io/nativechips/nc-apps-vacask:2a432c7ce8f1ace6a709c6090dcd3efa7e9a9491-20261222-210221 891cfbfc5ff3 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-ihp-sg13g2:5cccb161f7492697cfa52eb14dc03beb00bdca9e-20261222-101322 5d6ad123f28a 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-ihp-sg13g2:5cccb161f7492697cfa52eb14dc03beb00bdca9e-20261222-210221 2d79c2b1b9fe 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-ihp-sg13g2:5cccb161f7492697cfa52eb14dc03beb00bdca9e fd8e669aaed9 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-ihp-sg13g2:5cccb161f7492697cfa52eb14dc03beb00bdca9e-20261222-215353 fd8e669aaed9 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-ihp-sg13g2:latest fd8e669aaed9 2 days ago
+ghcr.io/nativechips/nc-apps-openroad:7b26270095b3c710bdbac50d09af1767e2265572-20261222-101322 d9fe6edce5af 2 days ago
+ghcr.io/nativechips/nc-apps-openroad:7b26270095b3c710bdbac50d09af1767e2265572 d473308322a8 2 days ago
+ghcr.io/nativechips/nc-apps-openroad:7b26270095b3c710bdbac50d09af1767e2265572-20261222-215353 d473308322a8 2 days ago
+ghcr.io/nativechips/nc-apps-openroad:latest d473308322a8 2 days ago
+ghcr.io/nativechips/nc-apps-openroad:7b26270095b3c710bdbac50d09af1767e2265572-20261222-210221 459afc8ced0d 2 days ago
+ghcr.io/nativechips/nc-apps-ngspice:ngspice-47-20261222-101322 e02b9f2da30a 2 days ago
+ghcr.io/nativechips/nc-apps-ngspice:ngspice-47-20261222-210221 67f26d8b987b 2 days ago
+ghcr.io/nativechips/nc-apps-ngspice:latest 938ce7f81b96 2 days ago
+ghcr.io/nativechips/nc-apps-ngspice:ngspice-47 938ce7f81b96 2 days ago
+ghcr.io/nativechips/nc-apps-ngspice:ngspice-47-20261222-215353 938ce7f81b96 2 days ago
+ghcr.io/nativechips/nc-apps-yosys:v0.71-20261222-101322 de3c700495dc 2 days ago
+ghcr.io/nativechips/nc-apps-yosys:v0.71-20261222-210221 27c2365c389e 2 days ago
+ghcr.io/nativechips/nc-apps-yosys:latest ef10993b2577 2 days ago
+ghcr.io/nativechips/nc-apps-yosys:v0.71 ef10993b2577 2 days ago
+ghcr.io/nativechips/nc-apps-yosys:v0.71-20261222-215353 ef10993b2577 2 days ago
+ghcr.io/nativechips/nc-apps-yosys:v0.71-20261222-043505 9d3b9b813112 2 days ago
+ghcr.io/nativechips/nc-apps-xyce:Release-7.10.0-20261222-210221 c49e143bb3af 2 days ago
+ghcr.io/nativechips/nc-apps-xyce:Release-7.10.0-20261222-043505 45958c59559b 2 days ago
+ghcr.io/nativechips/nc-apps-xyce:Release-7.10.0 1b340e0a901b 2 days ago
+ghcr.io/nativechips/nc-apps-xyce:Release-7.10.0-20261222-215353 1b340e0a901b 2 days ago
+ghcr.io/nativechips/nc-apps-xyce:latest 1b340e0a901b 2 days ago
+ghcr.io/nativechips/nc-apps-xyce:Release-7.10.0-20261222-101322 536ffc900a9f 2 days ago
+ghcr.io/nativechips/nc-apps-xschem-gaw:731be0d9c99e33d66ab6ba074fcf598c940fa02d-20261222-210221 6de218191bc3 2 days ago
+ghcr.io/nativechips/nc-apps-xschem-gaw:731be0d9c99e33d66ab6ba074fcf598c940fa02d-20261222-101322 a64103a829a5 2 days ago
+ghcr.io/nativechips/nc-apps-xschem-gaw:731be0d9c99e33d66ab6ba074fcf598c940fa02d f93477c330f9 2 days ago
+ghcr.io/nativechips/nc-apps-xschem-gaw:731be0d9c99e33d66ab6ba074fcf598c940fa02d-20261222-215353 f93477c330f9 2 days ago
+ghcr.io/nativechips/nc-apps-xschem-gaw:latest f93477c330f9 2 days ago
+ghcr.io/nativechips/nc-apps-xschem-gaw:731be0d9c99e33d66ab6ba074fcf598c940fa02d-20261222-043505 a5527774687a 2 days ago
+ghcr.io/nativechips/nc-apps-xschem:f36d748b25c2892bd2ad7629c016984a08441e1f-20261222-043505 b0695b631129 2 days ago
+ghcr.io/nativechips/nc-apps-xschem:f36d748b25c2892bd2ad7629c016984a08441e1f-20261222-210221 92d3f3594d58 2 days ago
+ghcr.io/nativechips/nc-apps-xschem:f36d748b25c2892bd2ad7629c016984a08441e1f 7c24e3c8e865 2 days ago
+ghcr.io/nativechips/nc-apps-xschem:f36d748b25c2892bd2ad7629c016984a08441e1f-20261222-215353 7c24e3c8e865 2 days ago
+ghcr.io/nativechips/nc-apps-xschem:latest 7c24e3c8e865 2 days ago
+ghcr.io/nativechips/nc-apps-xschem:f36d748b25c2892bd2ad7629c016984a08441e1f-20261222-101322 26028170e7fa 2 days ago
+ghcr.io/nativechips/nc-apps-xcircuit:eab56ebad351650b4050fcde85cda9919844ed58-20261222-043505 9a92593232d9 2 days ago
+ghcr.io/nativechips/nc-apps-xcircuit:eab56ebad351650b4050fcde85cda9919844ed58-20261222-101322 51bc38cf2ec8 2 days ago
+ghcr.io/nativechips/nc-apps-xcircuit:eab56ebad351650b4050fcde85cda9919844ed58-20261222-210221 37e2a70be638 2 days ago
+ghcr.io/nativechips/nc-apps-xcircuit:eab56ebad351650b4050fcde85cda9919844ed58 f42cadc54052 2 days ago
+ghcr.io/nativechips/nc-apps-xcircuit:eab56ebad351650b4050fcde85cda9919844ed58-20261222-215353 f42cadc54052 2 days ago
+ghcr.io/nativechips/nc-apps-xcircuit:latest f42cadc54052 2 days ago
+ghcr.io/nativechips/nc-apps-vscode:1.98.2-20261222-210221 696025173cd0 2 days ago
+ghcr.io/nativechips/nc-apps-vscode:1.98.2-20261222-215353 15d67fe7e8e6 2 days ago
+ghcr.io/nativechips/nc-apps-vscode:1.98.2-20261222-043505 26113b19bed0 2 days ago
+ghcr.io/nativechips/nc-apps-vscode:1.98.2-20261222-101322 a0389d29ec35 2 days ago
+ghcr.io/nativechips/nc-apps-vlsirtools:69421517970b60c7ab67af62577654b1e380bd34-20261222-043505 1a17d7229e5e 2 days ago
+ghcr.io/nativechips/nc-apps-vlsirtools:69421517970b60c7ab67af62577654b1e380bd34-20261222-101322 888347a3cb71 2 days ago
+ghcr.io/nativechips/nc-apps-vlsirtools:69421517970b60c7ab67af62577654b1e380bd34-20261222-210221 19fc05e9750b 2 days ago
+ghcr.io/nativechips/nc-apps-vlsirtools:69421517970b60c7ab67af62577654b1e380bd34 ea6cf7e3fe34 2 days ago
+ghcr.io/nativechips/nc-apps-vlsirtools:69421517970b60c7ab67af62577654b1e380bd34-20261222-215353 ea6cf7e3fe34 2 days ago
+ghcr.io/nativechips/nc-apps-vlsirtools:latest ea6cf7e3fe34 2 days ago
+ghcr.io/nativechips/nc-apps-veryl:latest-20261222-101322 a3f1537cf3c9 2 days ago
+ghcr.io/nativechips/nc-apps-veryl:latest-20261222-210221 7e0a46f699b0 2 days ago
+ghcr.io/nativechips/nc-apps-veryl:latest-20261222-043505 82c2b992ced2 2 days ago
+ghcr.io/nativechips/nc-apps-veryl:latest e5f4ee5d2ed1 2 days ago
+ghcr.io/nativechips/nc-apps-veryl:latest-20261222-215353 e5f4ee5d2ed1 2 days ago
+ghcr.io/nativechips/nc-apps-verilator:v5.054-20261222-101322 58fa9e919306 2 days ago
+ghcr.io/nativechips/nc-apps-verilator:v5.054-20261222-210221 213b99a1c289 2 days ago
+ghcr.io/nativechips/nc-apps-verilator:v5.054-20261222-043505 4c4606fdca95 2 days ago
+ghcr.io/nativechips/nc-apps-verilator:latest 677943fbdda5 2 days ago
+ghcr.io/nativechips/nc-apps-verilator:v5.054 677943fbdda5 2 days ago
+ghcr.io/nativechips/nc-apps-verilator:v5.054-20261222-215353 677943fbdda5 2 days ago
+ghcr.io/nativechips/nc-apps-verible:v0.0-4302-gc6b29d62-20261222-101322 f23a941f8ab1 2 days ago
+ghcr.io/nativechips/nc-apps-verible:v0.0-4302-gc6b29d62-20261222-043505 de9d93601a9a 2 days ago
+ghcr.io/nativechips/nc-apps-verible:v0.0-4302-gc6b29d62-20261222-210221 c2bb922639b1 2 days ago
+ghcr.io/nativechips/nc-apps-verible:latest 2ac6d2509300 2 days ago
+ghcr.io/nativechips/nc-apps-verible:v0.0-4302-gc6b29d62 2ac6d2509300 2 days ago
+ghcr.io/nativechips/nc-apps-verible:v0.0-4302-gc6b29d62-20261222-215353 2ac6d2509300 2 days ago
+ghcr.io/nativechips/nc-apps-uvm-python:v0.4.0-20261222-043505 a94abd0cbf43 2 days ago
+ghcr.io/nativechips/nc-apps-uvm-python:v0.4.0-20261222-210221 01508eea7d31 2 days ago
+ghcr.io/nativechips/nc-apps-uvm-python:v0.4.0-20261222-101322 894321cc9413 2 days ago
+ghcr.io/nativechips/nc-apps-uvm-python:latest 03a96a6a1250 2 days ago
+ghcr.io/nativechips/nc-apps-uvm-python:v0.4.0 03a96a6a1250 2 days ago
+ghcr.io/nativechips/nc-apps-uvm-python:v0.4.0-20261222-215353 03a96a6a1250 2 days ago
+ghcr.io/nativechips/nc-apps-uv:0.13.9-20261222-101322 3606989d8f39 2 days ago
+ghcr.io/nativechips/nc-apps-uv:0.13.9-20261222-043505 ba5c6779f201 2 days ago
+ghcr.io/nativechips/nc-apps-uv:0.13.9-20261222-210221 98020e110c69 2 days ago
+ghcr.io/nativechips/nc-apps-uv:0.13.9 aad10d999329 2 days ago
+ghcr.io/nativechips/nc-apps-uv:0.13.9-20261222-215353 aad10d999329 2 days ago
+ghcr.io/nativechips/nc-apps-uv:latest aad10d999329 2 days ago
+ghcr.io/nativechips/nc-apps-tesseract:latest-20261222-210221 16e910051236 2 days ago
+ghcr.io/nativechips/nc-apps-tesseract:latest-20261222-101322 d22f0748af0e 2 days ago
+ghcr.io/nativechips/nc-apps-tesseract:latest-20261222-043505 745af3f1d3c0 2 days ago
+ghcr.io/nativechips/nc-apps-tesseract:latest 6d90f4411a76 2 days ago
+ghcr.io/nativechips/nc-apps-tesseract:latest-20261222-215353 6d90f4411a76 2 days ago
+ghcr.io/nativechips/nc-apps-svck:997b49c20705ca3d99e8c0ebe57d6a7840513bb4 8cd83a56501c 2 days ago
+ghcr.io/nativechips/nc-apps-svck:997b49c20705ca3d99e8c0ebe57d6a7840513bb4-20261222-215353 8cd83a56501c 2 days ago
+ghcr.io/nativechips/nc-apps-svck:latest 8cd83a56501c 2 days ago
+ghcr.io/nativechips/nc-apps-svck:997b49c20705ca3d99e8c0ebe57d6a7840513bb4-20261222-101322 137071fb2adc 2 days ago
+ghcr.io/nativechips/nc-apps-svck:997b49c20705ca3d99e8c0ebe57d6a7840513bb4-20261222-043505 454e5d91fc40 2 days ago
+ghcr.io/nativechips/nc-apps-svck:997b49c20705ca3d99e8c0ebe57d6a7840513bb4-20261222-210221 367277d0f470 2 days ago
+ghcr.io/nativechips/nc-apps-surfer:v0.7.0-20261222-101322 aaa638a4e1ac 2 days ago
+ghcr.io/nativechips/nc-apps-surfer:v0.7.0-20261222-210221 8ecdc21acde8 2 days ago
+ghcr.io/nativechips/nc-apps-surfer:v0.7.0-20261222-043505 f1055b4bd32a 2 days ago
+ghcr.io/nativechips/nc-apps-surfer:latest 0bdde421d969 2 days ago
+ghcr.io/nativechips/nc-apps-surfer:v0.7.0 0bdde421d969 2 days ago
+ghcr.io/nativechips/nc-apps-surfer:v0.7.0-20261222-215353 0bdde421d969 2 days ago
+ghcr.io/nativechips/nc-apps-surelog:latest afe4802d083f 2 days ago
+ghcr.io/nativechips/nc-apps-surelog:v1.90 afe4802d083f 2 days ago
+ghcr.io/nativechips/nc-apps-surelog:v1.90-20261222-215353 afe4802d083f 2 days ago
+ghcr.io/nativechips/nc-apps-surelog:v1.90-20261222-043505 9fe79f22f73f 2 days ago
+ghcr.io/nativechips/nc-apps-surelog:v1.90-20261222-101322 68632dbfedbe 2 days ago
+ghcr.io/nativechips/nc-apps-surelog:v1.90-20261222-210221 97ccc2dda93b 2 days ago
+ghcr.io/nativechips/nc-apps-spike:982f078e65ab52d5d9a91248c2178f5399df7783 f7fbd70e641a 2 days ago
+ghcr.io/nativechips/nc-apps-spike:982f078e65ab52d5d9a91248c2178f5399df7783-20261222-215353 f7fbd70e641a 2 days ago
+ghcr.io/nativechips/nc-apps-spike:latest f7fbd70e641a 2 days ago
+ghcr.io/nativechips/nc-apps-spike:982f078e65ab52d5d9a91248c2178f5399df7783-20261222-101322 f618262bf512 2 days ago
+ghcr.io/nativechips/nc-apps-spike:982f078e65ab52d5d9a91248c2178f5399df7783-20261222-210221 8d55af416e4e 2 days ago
+ghcr.io/nativechips/nc-apps-spike:982f078e65ab52d5d9a91248c2178f5399df7783-20261222-043505 b12495cf21e4 2 days ago
+ghcr.io/nativechips/nc-apps-spicebind:668b9a6a1b474f7b5181b5caed915e8d0a1505bd-20261222-210221 0a848e890d10 2 days ago
+ghcr.io/nativechips/nc-apps-spicebind:668b9a6a1b474f7b5181b5caed915e8d0a1505bd-20261222-043505 1b25f4eed544 2 days ago
+ghcr.io/nativechips/nc-apps-spicebind:668b9a6a1b474f7b5181b5caed915e8d0a1505bd-20261222-101322 8a8395b19ab8 2 days ago
+ghcr.io/nativechips/nc-apps-spicebind:668b9a6a1b474f7b5181b5caed915e8d0a1505bd 32d76f41ac93 2 days ago
+ghcr.io/nativechips/nc-apps-spicebind:668b9a6a1b474f7b5181b5caed915e8d0a1505bd-20261222-215353 32d76f41ac93 2 days ago
+ghcr.io/nativechips/nc-apps-spicebind:latest 32d76f41ac93 2 days ago
+ghcr.io/nativechips/nc-apps-slang-yosys-plugin:fc131711d4e88035f5af0a28fa25b6c7fae2380e-20261222-210221 fab1cc97903e 2 days ago
+ghcr.io/nativechips/nc-apps-slang-yosys-plugin:fc131711d4e88035f5af0a28fa25b6c7fae2380e-20261222-101322 be1bfe648756 2 days ago
+ghcr.io/nativechips/nc-apps-slang-yosys-plugin:fc131711d4e88035f5af0a28fa25b6c7fae2380e-20261222-043505 8abbf58089d2 2 days ago
+ghcr.io/nativechips/nc-apps-slang-yosys-plugin:fc131711d4e88035f5af0a28fa25b6c7fae2380e a6a40338e104 2 days ago
+ghcr.io/nativechips/nc-apps-slang-yosys-plugin:fc131711d4e88035f5af0a28fa25b6c7fae2380e-20261222-215353 a6a40338e104 2 days ago
+ghcr.io/nativechips/nc-apps-slang-yosys-plugin:latest a6a40338e104 2 days ago
+ghcr.io/nativechips/nc-apps-slang:87e38f8cc678c3d0a21a437b479e262c134b6bbe-20261222-101322 d6c084d793fb 2 days ago
+ghcr.io/nativechips/nc-apps-slang:87e38f8cc678c3d0a21a437b479e262c134b6bbe 61a5aeee7922 2 days ago
+ghcr.io/nativechips/nc-apps-slang:87e38f8cc678c3d0a21a437b479e262c134b6bbe-20261222-215353 61a5aeee7922 2 days ago
+ghcr.io/nativechips/nc-apps-slang:latest 61a5aeee7922 2 days ago
+ghcr.io/nativechips/nc-apps-slang:87e38f8cc678c3d0a21a437b479e262c134b6bbe-20261222-043505 63e8f03e3b4d 2 days ago
+ghcr.io/nativechips/nc-apps-slang:87e38f8cc678c3d0a21a437b479e262c134b6bbe-20261222-210221 474ec7387ec7 2 days ago
+ghcr.io/nativechips/nc-apps-riscv-gnu-toolchain:2026.10.29 a516b6d7863f 2 days ago
+ghcr.io/nativechips/nc-apps-riscv-gnu-toolchain:2026.10.29-20261222-215353 a516b6d7863f 2 days ago
+ghcr.io/nativechips/nc-apps-riscv-gnu-toolchain:latest a516b6d7863f 2 days ago
+ghcr.io/nativechips/nc-apps-riscv-gnu-toolchain:2026.10.29-20261222-101322 7a38985426f0 2 days ago
+ghcr.io/nativechips/nc-apps-riscv-gnu-toolchain:2026.10.29-20261222-043505 7089afd2f525 2 days ago
+ghcr.io/nativechips/nc-apps-riscv-gnu-toolchain:2026.10.29-20261222-210221 4106b400d70f 2 days ago
+ghcr.io/nativechips/nc-apps-rggen:2026.11 149a498b0c0e 2 days ago
+ghcr.io/nativechips/nc-apps-rggen:2026.11-20261222-215353 149a498b0c0e 2 days ago
+ghcr.io/nativechips/nc-apps-rggen:latest 149a498b0c0e 2 days ago
+ghcr.io/nativechips/nc-apps-rggen:2026.11-20261222-043505 9ce86392ec81 2 days ago
+ghcr.io/nativechips/nc-apps-rggen:2026.11-20261222-210221 d9bb7f70b7fd 2 days ago
+ghcr.io/nativechips/nc-apps-rggen:2026.11-20261222-101322 50df508b6e69 2 days ago
+ghcr.io/nativechips/nc-apps-qucs-s:26.1.1-20261222-043505 6f6a44dce276 2 days ago
+ghcr.io/nativechips/nc-apps-qucs-s:26.1.1 e16d4efb3c20 2 days ago
+ghcr.io/nativechips/nc-apps-qucs-s:26.1.1-20261222-215353 e16d4efb3c20 2 days ago
+ghcr.io/nativechips/nc-apps-qucs-s:latest e16d4efb3c20 2 days ago
+ghcr.io/nativechips/nc-apps-qucs-s:26.1.1-20261222-210221 4376debe30ff 2 days ago
+ghcr.io/nativechips/nc-apps-qucs-s:26.1.1-20261222-101322 e68c50c2b4b3 2 days ago
+ghcr.io/nativechips/nc-apps-qflow:52ecda1053bcbd2f6ec88b8379c8179e2a849f7a-20261222-043505 dc15fe498892 2 days ago
+ghcr.io/nativechips/nc-apps-qflow:52ecda1053bcbd2f6ec88b8379c8179e2a849f7a-20261222-210221 39108745c7ac 2 days ago
+ghcr.io/nativechips/nc-apps-qflow:52ecda1053bcbd2f6ec88b8379c8179e2a849f7a dd2b433f6cd4 2 days ago
+ghcr.io/nativechips/nc-apps-qflow:52ecda1053bcbd2f6ec88b8379c8179e2a849f7a-20261222-215353 dd2b433f6cd4 2 days ago
+ghcr.io/nativechips/nc-apps-qflow:latest dd2b433f6cd4 2 days ago
+ghcr.io/nativechips/nc-apps-qflow:52ecda1053bcbd2f6ec88b8379c8179e2a849f7a-20261222-101322 b744acaa0c0a 2 days ago
+ghcr.io/nativechips/nc-apps-pyopus:752317d9968a0ca27d26db3c06f6eca81d4e9aa2-20261222-043505 374a2fcb73af 2 days ago
+ghcr.io/nativechips/nc-apps-pyopus:752317d9968a0ca27d26db3c06f6eca81d4e9aa2-20261222-210221 e77e57c69d51 2 days ago
+ghcr.io/nativechips/nc-apps-pyopus:752317d9968a0ca27d26db3c06f6eca81d4e9aa2-20261222-101322 17f5be7b175f 2 days ago
+ghcr.io/nativechips/nc-apps-pyopus:752317d9968a0ca27d26db3c06f6eca81d4e9aa2 6d95c36ddde6 2 days ago
+ghcr.io/nativechips/nc-apps-pyopus:752317d9968a0ca27d26db3c06f6eca81d4e9aa2-20261222-215353 6d95c36ddde6 2 days ago
+ghcr.io/nativechips/nc-apps-pyopus:latest 6d95c36ddde6 2 days ago
+ghcr.io/nativechips/nc-apps-pylibs:2026.11-20261222-101322 d890a9e53bf2 2 days ago
+ghcr.io/nativechips/nc-apps-pylibs:2026.11-20261222-210221 cd938775b750 2 days ago
+ghcr.io/nativechips/nc-apps-pylibs:2026.11 6aa603296e29 2 days ago
+ghcr.io/nativechips/nc-apps-pylibs:2026.11-20261222-215353 6aa603296e29 2 days ago
+ghcr.io/nativechips/nc-apps-pylibs:latest 6aa603296e29 2 days ago
+ghcr.io/nativechips/nc-apps-pylibs:2026.11-20261222-043505 9c072f14c05e 2 days ago
+ghcr.io/nativechips/nc-apps-pulp-tools:latest-20261222-210221 221785aa7229 2 days ago
+ghcr.io/nativechips/nc-apps-pulp-tools:latest-20261222-043505 ee25265a8abf 2 days ago
+ghcr.io/nativechips/nc-apps-pulp-tools:latest 009e914cd80e 2 days ago
+ghcr.io/nativechips/nc-apps-pulp-tools:latest-20261222-215353 009e914cd80e 2 days ago
+ghcr.io/nativechips/nc-apps-pulp-tools:latest-20261222-101322 d033a8dc725f 2 days ago
+ghcr.io/nativechips/nc-apps-poppler:latest-20261222-210221 332793757ce0 2 days ago
+ghcr.io/nativechips/nc-apps-poppler:latest 3ddcb0bf9217 2 days ago
+ghcr.io/nativechips/nc-apps-poppler:latest-20261222-215353 3ddcb0bf9217 2 days ago
+ghcr.io/nativechips/nc-apps-poppler:latest-20261222-043505 97deab3dfb34 2 days ago
+ghcr.io/nativechips/nc-apps-poppler:latest-20261222-101322 f1e7baa35b3b 2 days ago
+ghcr.io/nativechips/nc-apps-piel:main-20261222-101322 cee7dcb5e554 2 days ago
+ghcr.io/nativechips/nc-apps-piel:main-20261222-043505 b99e2c4e4986 2 days ago
+ghcr.io/nativechips/nc-apps-piel:latest 97c4fea81e5b 2 days ago
+ghcr.io/nativechips/nc-apps-piel:main 97c4fea81e5b 2 days ago
+ghcr.io/nativechips/nc-apps-piel:main-20261222-215353 97c4fea81e5b 2 days ago
+ghcr.io/nativechips/nc-apps-piel:main-20261222-210221 5cb8256608a8 2 days ago
+ghcr.io/nativechips/nc-apps-pdks:latest 099e2cec8cad 2 days ago
+ghcr.io/nativechips/nc-apps-pdks:latest-20261222-215353 099e2cec8cad 2 days ago
+ghcr.io/nativechips/nc-apps-pdks:latest-20261222-210221 4c9001f33a13 2 days ago
+ghcr.io/nativechips/nc-apps-pdks:latest-20261222-101322 baacf2733c9a 2 days ago
+ghcr.io/nativechips/nc-apps-pdks:latest-20261222-043505 4d08fd230f95 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-ics55:10054695f86cf26a96ea8aba69f7ec414afde593-20261222-210221 06cc0c4d6b5b 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-ics55:10054695f86cf26a96ea8aba69f7ec414afde593 f05040f46ff8 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-ics55:10054695f86cf26a96ea8aba69f7ec414afde593-20261222-215353 f05040f46ff8 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-ics55:latest f05040f46ff8 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-ics55:10054695f86cf26a96ea8aba69f7ec414afde593-20261222-101322 31c29c741a49 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-ics55:10054695f86cf26a96ea8aba69f7ec414afde593-20261222-043505 626b3ccab99d 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-gf180mcu:7b70722e33c03fcb5dabcf4d479fb0822d9251c9-20261222-101322 b8c13802609f 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-gf180mcu:7b70722e33c03fcb5dabcf4d479fb0822d9251c9 2075ea10fd9c 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-gf180mcu:7b70722e33c03fcb5dabcf4d479fb0822d9251c9-20261222-215353 2075ea10fd9c 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-gf180mcu:latest 2075ea10fd9c 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-gf180mcu:7b70722e33c03fcb5dabcf4d479fb0822d9251c9-20261222-043505 afd482032002 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-gf180mcu:7b70722e33c03fcb5dabcf4d479fb0822d9251c9-20261222-210221 02de3a9dca4d 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-asap7:20261222-215353-arm64 ba096ab06119 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-asap7:58d72c9d291e186a77468586ab0c43d8a21eda6a ba096ab06119 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-asap7:58d72c9d291e186a77468586ab0c43d8a21eda6a-20261222-215353 ba096ab06119 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-asap7:latest ba096ab06119 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-asap7:58d72c9d291e186a77468586ab0c43d8a21eda6a-20261222-043505 12024e6bf6b0 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-asap7:58d72c9d291e186a77468586ab0c43d8a21eda6a-20261222-101322 3b56cb48be13 2 days ago
+ghcr.io/nativechips/nc-apps-pdk-asap7:58d72c9d291e186a77468586ab0c43d8a21eda6a-20261222-210221 e3460566c3b9 2 days ago
+ghcr.io/nativechips/nc-apps-pdfcv:2026.12-20261222-043505 8ccad2b8a328 2 days ago
+ghcr.io/nativechips/nc-apps-pdfcv:2026.12 99dbe775c5a6 2 days ago
+ghcr.io/nativechips/nc-apps-pdfcv:2026.12-20261222-215353 99dbe775c5a6 2 days ago
+ghcr.io/nativechips/nc-apps-pdfcv:latest 99dbe775c5a6 2 days ago
+ghcr.io/nativechips/nc-apps-pdfcv:2026.12-20261222-101322 e2522bc27781 2 days ago
+ghcr.io/nativechips/nc-apps-pdfcv:2026.12-20261222-210221 44e637df6697 2 days ago
+ghcr.io/nativechips/nc-apps-palace:be4b5d36ffe77933d4dbf86209d2bf21a2059fe3-20261222-043505 a4c3b23d88c2 2 days ago
+ghcr.io/nativechips/nc-apps-palace:be4b5d36ffe77933d4dbf86209d2bf21a2059fe3 ae7d0e5a26d9 2 days ago
+ghcr.io/nativechips/nc-apps-palace:be4b5d36ffe77933d4dbf86209d2bf21a2059fe3-20261222-215353 ae7d0e5a26d9 2 days ago
+ghcr.io/nativechips/nc-apps-palace:latest ae7d0e5a26d9 2 days ago
+ghcr.io/nativechips/nc-apps-palace:be4b5d36ffe77933d4dbf86209d2bf21a2059fe3-20261222-101322 21e763bab4b1 2 days ago
+ghcr.io/nativechips/nc-apps-palace:be4b5d36ffe77933d4dbf86209d2bf21a2059fe3-20261222-210221 2cce5ae48051 2 days ago
+ghcr.io/nativechips/nc-apps-padring:17fba2638142baa4dc6e2a0b18cb1cd542017e16-20261222-101322 1de5092a121e 2 days ago
+ghcr.io/nativechips/nc-apps-padring:17fba2638142baa4dc6e2a0b18cb1cd542017e16-20261222-043505 b17d2492ef03 2 days ago
+ghcr.io/nativechips/nc-apps-padring:17fba2638142baa4dc6e2a0b18cb1cd542017e16-20261222-210221 23d59adb4300 2 days ago
+ghcr.io/nativechips/nc-apps-padring:17fba2638142baa4dc6e2a0b18cb1cd542017e16 25a29b4f0926 2 days ago
+ghcr.io/nativechips/nc-apps-padring:17fba2638142baa4dc6e2a0b18cb1cd542017e16-20261222-215353 25a29b4f0926 2 days ago
+ghcr.io/nativechips/nc-apps-padring:latest 25a29b4f0926 2 days ago
+ghcr.io/nativechips/nc-apps-osic-multitool:073506c3d032b8597f1ec4a3d211451f85d32536-20261222-210221 c6f093f733db 2 days ago
+ghcr.io/nativechips/nc-apps-osic-multitool:073506c3d032b8597f1ec4a3d211451f85d32536-20261222-101322 3e3c5fbfb08b 2 days ago
+ghcr.io/nativechips/nc-apps-osic-multitool:073506c3d032b8597f1ec4a3d211451f85d32536 837164aa53eb 2 days ago
+ghcr.io/nativechips/nc-apps-osic-multitool:073506c3d032b8597f1ec4a3d211451f85d32536-20261222-215353 837164aa53eb 2 days ago
+ghcr.io/nativechips/nc-apps-osic-multitool:latest 837164aa53eb 2 days ago
+ghcr.io/nativechips/nc-apps-osic-multitool:073506c3d032b8597f1ec4a3d211451f85d32536-20261222-043505 4ab7ee5ad7d3 2 days ago
+ghcr.io/nativechips/nc-apps-openvscode-server:openvscode-server-v1.98.2-20261222-101322 0e04490491d9 2 days ago
+ghcr.io/nativechips/nc-apps-openvscode-server:openvscode-server-v1.98.2-20261222-215353 50601afce038 2 days ago
+ghcr.io/nativechips/nc-apps-openvscode-server:openvscode-server-v1.98.2-20261222-210221 65f8cc95da0f 2 days ago
+ghcr.io/nativechips/nc-apps-openvscode-server:openvscode-server-v1.98.2-20261222-043505 38eaf4aeef07 2 days ago
+ghcr.io/nativechips/nc-apps-openvaf:aec936732691cd9e5e2cbe371547f6ab718b933f-20261222-101322 09e2de58db59 2 days ago
+ghcr.io/nativechips/nc-apps-openvaf:aec936732691cd9e5e2cbe371547f6ab718b933f-20261222-043505 c375b4a02c6b 2 days ago
+ghcr.io/nativechips/nc-apps-openvaf:aec936732691cd9e5e2cbe371547f6ab718b933f 7a33e780bd07 2 days ago
+ghcr.io/nativechips/nc-apps-openvaf:aec936732691cd9e5e2cbe371547f6ab718b933f-20261222-215353 7a33e780bd07 2 days ago
+ghcr.io/nativechips/nc-apps-openvaf:latest 7a33e780bd07 2 days ago
+ghcr.io/nativechips/nc-apps-openvaf:aec936732691cd9e5e2cbe371547f6ab718b933f-20261222-210221 e14c59bf90a6 2 days ago
+ghcr.io/nativechips/nc-apps-openfasoc:main-20261222-210221 8b8356412a08 2 days ago
+ghcr.io/nativechips/nc-apps-openfasoc:main-20261222-101322 c547c38f3c4b 2 days ago
+ghcr.io/nativechips/nc-apps-openfasoc:latest 1db4996400ec 2 days ago
+ghcr.io/nativechips/nc-apps-openfasoc:main 1db4996400ec 2 days ago
+ghcr.io/nativechips/nc-apps-openfasoc:main-20261222-215353 1db4996400ec 2 days ago
+ghcr.io/nativechips/nc-apps-openfasoc:main-20261222-043505 9c63cee39ea2 2 days ago
+ghcr.io/nativechips/nc-apps-openems:f1d021db79acbd644ebcc899247bec72d0f55f9d 0ad82a1eb3dd 2 days ago
+ghcr.io/nativechips/nc-apps-openems:f1d021db79acbd644ebcc899247bec72d0f55f9d-20261222-215353 0ad82a1eb3dd 2 days ago
+ghcr.io/nativechips/nc-apps-openems:latest 0ad82a1eb3dd 2 days ago
+ghcr.io/nativechips/nc-apps-openems:f1d021db79acbd644ebcc899247bec72d0f55f9d-20261222-043505 a231402b5e50 2 days ago
+ghcr.io/nativechips/nc-apps-openems:f1d021db79acbd644ebcc899247bec72d0f55f9d-20261222-101322 1daf00f82fe0 2 days ago
+ghcr.io/nativechips/nc-apps-openems:f1d021db79acbd644ebcc899247bec72d0f55f9d-20261222-210221 060a2ba86a8d 2 days ago
+ghcr.io/nativechips/nc-apps-opencdc:2dd20e23e5931c0a22b6b61900f345578c389c70 73d4ce0461b6 2 days ago
+ghcr.io/nativechips/nc-apps-opencdc:2dd20e23e5931c0a22b6b61900f345578c389c70-20261222-215353 73d4ce0461b6 2 days ago
+ghcr.io/nativechips/nc-apps-opencdc:latest 73d4ce0461b6 2 days ago
+ghcr.io/nativechips/nc-apps-opencdc:2dd20e23e5931c0a22b6b61900f345578c389c70-20261222-043505 bd1636a80d6f 2 days ago
+ghcr.io/nativechips/nc-apps-opencdc:2dd20e23e5931c0a22b6b61900f345578c389c70-20261222-210221 ce074a315dd7 2 days ago
+ghcr.io/nativechips/nc-apps-opencdc:2dd20e23e5931c0a22b6b61900f345578c389c70-20261222-101322 5e5db78066c6 2 days ago
+ghcr.io/nativechips/nc-apps-open-pdks:1689ac3f2dc763876eaf967227c7dfe831b031ae 6c04077de5de 2 days ago
+ghcr.io/nativechips/nc-apps-open-pdks:1689ac3f2dc763876eaf967227c7dfe831b031ae-20261222-215353 6c04077de5de 2 days ago
+ghcr.io/nativechips/nc-apps-open-pdks:latest 6c04077de5de 2 days ago
+ghcr.io/nativechips/nc-apps-open-pdks:1689ac3f2dc763876eaf967227c7dfe831b031ae-20261222-043505 69422eafd7d2 2 days ago
+ghcr.io/nativechips/nc-apps-open-pdks:1689ac3f2dc763876eaf967227c7dfe831b031ae-20261222-101322 e1f5b9a5f6c3 2 days ago
+ghcr.io/nativechips/nc-apps-open-pdks:1689ac3f2dc763876eaf967227c7dfe831b031ae-20261222-210221 97b4edac796c 2 days ago
+ghcr.io/nativechips/nc-apps-octave:latest-20261222-210221 23afbd76b2bc 2 days ago
+ghcr.io/nativechips/nc-apps-octave:latest-20261222-043505 ec97b92b01f1 2 days ago
+ghcr.io/nativechips/nc-apps-octave:latest ca9cabd348fa 2 days ago
+ghcr.io/nativechips/nc-apps-octave:latest-20261222-215353 ca9cabd348fa 2 days ago
+ghcr.io/nativechips/nc-apps-octave:latest-20261222-101322 26034cad5051 2 days ago
+ghcr.io/nativechips/nc-apps-nvc:r1.23.1-20261222-101322 f407bc4496e5 2 days ago
+ghcr.io/nativechips/nc-apps-nvc:r1.23.1-20261222-210221 77b874384672 2 days ago
+ghcr.io/nativechips/nc-apps-nvc:r1.23.1-20261222-043505 bdcb07adae5c 2 days ago
+ghcr.io/nativechips/nc-apps-nvc:latest 8ecec5e86bdb 2 days ago
+ghcr.io/nativechips/nc-apps-nvc:r1.23.1 8ecec5e86bdb 2 days ago
+ghcr.io/nativechips/nc-apps-nvc:r1.23.1-20261222-215353 8ecec5e86bdb 2 days ago
+ghcr.io/nativechips/nc-apps-ngspyce:154a2724080e3bf15827549bba9f315cd11984fe 49adec8cca61 2 days ago
+ghcr.io/nativechips/nc-apps-ngspyce:154a2724080e3bf15827549bba9f315cd11984fe-20261222-215353 49adec8cca61 2 days ago
+ghcr.io/nativechips/nc-apps-ngspyce:latest 49adec8cca61 2 days ago
+ghcr.io/nativechips/nc-apps-ngspyce:154a2724080e3bf15827549bba9f315cd11984fe-20261222-101322 936ca203b346 2 days ago
+ghcr.io/nativechips/nc-apps-ngspyce:154a2724080e3bf15827549bba9f315cd11984fe-20261222-210221 7ae3cfa16805 2 days ago
+ghcr.io/nativechips/nc-apps-ngspyce:154a2724080e3bf15827549bba9f315cd11984fe-20261222-043505 6ec074656ef3 2 days ago
+ghcr.io/nativechips/nc-apps-netgen:1.5.332 8f98e61918d3 2 days ago
+ghcr.io/nativechips/nc-apps-netgen:1.5.332-20261222-215353 8f98e61918d3 2 days ago
+ghcr.io/nativechips/nc-apps-netgen:latest 8f98e61918d3 2 days ago
+ghcr.io/nativechips/nc-apps-netgen:1.5.332-20261222-101322 0e44ad6cee5a 2 days ago
+ghcr.io/nativechips/nc-apps-netgen:1.5.332-20261222-210221 9efe7fbaf386 2 days ago
+ghcr.io/nativechips/nc-apps-netgen:1.5.332-20261222-043505 0cf8de54a998 2 days ago
+ghcr.io/nativechips/nc-apps-nc-dv:feature-sandbox_dev 2b0b1877b37b 2 days ago
+ghcr.io/nativechips/nc-apps-nc-dv:feature-sandbox_dev-20261222-215353 2b0b1877b37b 2 days ago
+ghcr.io/nativechips/nc-apps-nc-dv:latest 2b0b1877b37b 2 days ago
+ghcr.io/nativechips/nc-apps-nc-dv:feature-sandbox_dev-20261222-101322 869e2c56ff8e 2 days ago
+ghcr.io/nativechips/nc-apps-nc-dv:feature-sandbox_dev-20261222-043505 bc71d04307a3 2 days ago
+ghcr.io/nativechips/nc-apps-nc-dv:feature-sandbox_dev-20261222-210221 c1977fd92fbd 2 days ago
+ghcr.io/nativechips/nc-apps-meep:v1.36.0-20261222-210221 648db23a8ff8 2 days ago
+ghcr.io/nativechips/nc-apps-meep:latest f89213114f84 2 days ago
+ghcr.io/nativechips/nc-apps-meep:v1.36.0 f89213114f84 2 days ago
+ghcr.io/nativechips/nc-apps-meep:v1.36.0-20261222-215353 f89213114f84 2 days ago
+ghcr.io/nativechips/nc-apps-meep:v1.36.0-20261222-043505 af2f3d6e68d0 2 days ago
+ghcr.io/nativechips/nc-apps-meep:v1.36.0-20261222-101322 0cc1f6eb3f5a 2 days ago
+ghcr.io/nativechips/nc-apps-markitdown:0.1.9-20261222-210221 117770c97d39 2 days ago
+ghcr.io/nativechips/nc-apps-markitdown:0.1.9-20261222-101322 e5ce8bd16103 2 days ago
+ghcr.io/nativechips/nc-apps-markitdown:0.1.9 7d14dd3e94db 2 days ago
+ghcr.io/nativechips/nc-apps-markitdown:0.1.9-20261222-215353 7d14dd3e94db 2 days ago
+ghcr.io/nativechips/nc-apps-markitdown:latest 7d14dd3e94db 2 days ago
+ghcr.io/nativechips/nc-apps-markitdown:0.1.9-20261222-043505 3dc4540eb3e5 2 days ago
+ghcr.io/nativechips/nc-apps-magical:master-20261222-210221 2e7ed2672486 2 days ago
+ghcr.io/nativechips/nc-apps-magical:latest e8de947fcf41 2 days ago
+ghcr.io/nativechips/nc-apps-magical:master e8de947fcf41 2 days ago
+ghcr.io/nativechips/nc-apps-magical:master-20261222-215353 e8de947fcf41 2 days ago
+ghcr.io/nativechips/nc-apps-magical:master-20261222-101322 ab21e7ed263f 2 days ago
+ghcr.io/nativechips/nc-apps-magical:master-20261222-043505 059f8b05459b 2 days ago
+ghcr.io/nativechips/nc-apps-magic:8.3.706-20261222-210221 226d94eee7da 2 days ago
+ghcr.io/nativechips/nc-apps-magic:8.3.706 faf5b9691d5e 2 days ago
+ghcr.io/nativechips/nc-apps-magic:8.3.706-20261222-215353 faf5b9691d5e 2 days ago
+ghcr.io/nativechips/nc-apps-magic:latest faf5b9691d5e 2 days ago
+ghcr.io/nativechips/nc-apps-magic:8.3.706-20261222-101322 08bbe45f6260 2 days ago
+ghcr.io/nativechips/nc-apps-magic:8.3.706-20261222-043505 3975ec789cb4 2 days ago
+ghcr.io/nativechips/nc-apps-librsvg:latest-20261222-101322 91bfa1100fbe 2 days ago
+ghcr.io/nativechips/nc-apps-librsvg:latest-20261222-210221 e64accd947be 2 days ago
+ghcr.io/nativechips/nc-apps-librsvg:latest 5656e47e436f 2 days ago
+ghcr.io/nativechips/nc-apps-librsvg:latest-20261222-215353 5656e47e436f 2 days ago
+ghcr.io/nativechips/nc-apps-librsvg:latest-20261222-043505 59a5dad75636 2 days ago
+ghcr.io/nativechips/nc-apps-librepcb:latest-20261222-043505 096d885b8dc0 2 days ago
+ghcr.io/nativechips/nc-apps-librepcb:latest-20261222-101322 1ec6f3fecef3 2 days ago
+ghcr.io/nativechips/nc-apps-librepcb:latest a0c22ab63409 2 days ago
+ghcr.io/nativechips/nc-apps-librepcb:latest-20261222-215353 a0c22ab63409 2 days ago
+ghcr.io/nativechips/nc-apps-librepcb:latest-20261222-210221 958804120aea 2 days ago
+ghcr.io/nativechips/nc-apps-librelane:3.0.17 766f5ebf0f7c 2 days ago
+ghcr.io/nativechips/nc-apps-librelane:3.0.17-20261222-215353 766f5ebf0f7c 2 days ago
+ghcr.io/nativechips/nc-apps-librelane:latest 766f5ebf0f7c 2 days ago
+ghcr.io/nativechips/nc-apps-librelane:3.0.17-20261222-043505 1b92f206bdc0 2 days ago
+ghcr.io/nativechips/nc-apps-librelane:3.0.17-20261222-210221 e94c625b16a2 2 days ago
+ghcr.io/nativechips/nc-apps-librelane:3.0.17-20261222-101322 5775f7bc6bf4 2 days ago
+ghcr.io/nativechips/nc-apps-laygo:master-20261222-101322 b081a24b181c 2 days ago
+ghcr.io/nativechips/nc-apps-laygo:latest eb9280d1eb93 2 days ago
+ghcr.io/nativechips/nc-apps-laygo:master eb9280d1eb93 2 days ago
+ghcr.io/nativechips/nc-apps-laygo:master-20261222-215353 eb9280d1eb93 2 days ago
+ghcr.io/nativechips/nc-apps-laygo:master-20261222-210221 70a8978d17c0 2 days ago
+ghcr.io/nativechips/nc-apps-laygo:master-20261222-043505 e2548ed549eb 2 days ago
+ghcr.io/nativechips/nc-apps-klayout:v0.30.14-20261222-101322 10a55cdfec2f 2 days ago
+ghcr.io/nativechips/nc-apps-klayout:latest 66b5df520507 2 days ago
+ghcr.io/nativechips/nc-apps-klayout:v0.30.14 66b5df520507 2 days ago
+ghcr.io/nativechips/nc-apps-klayout:v0.30.14-20261222-215353 66b5df520507 2 days ago
+ghcr.io/nativechips/nc-apps-klayout:v0.30.14-20261222-210221 151aeac830ba 2 days ago
+ghcr.io/nativechips/nc-apps-klayout:v0.30.14-20261222-043505 59b793b8008f 2 days ago
+ghcr.io/nativechips/nc-apps-kicad-libs:latest-20261222-210221 a91da56cd59f 2 days ago
+ghcr.io/nativechips/nc-apps-kicad-libs:latest-20261222-101322 bdd4baeb87aa 2 days ago
+ghcr.io/nativechips/nc-apps-kicad-libs:latest-20261222-043505 2f56fc798e27 2 days ago
+ghcr.io/nativechips/nc-apps-kicad-libs:20261222-215353-arm64 c558cc76c750 2 days ago
+ghcr.io/nativechips/nc-apps-kicad-libs:latest c558cc76c750 2 days ago
+ghcr.io/nativechips/nc-apps-kicad-libs:latest-20261222-215353 c558cc76c750 2 days ago
+ghcr.io/nativechips/nc-apps-kicad:latest 91887457067f 2 days ago
+ghcr.io/nativechips/nc-apps-kicad:latest-20261222-215353 91887457067f 2 days ago
+ghcr.io/nativechips/nc-apps-kicad:latest-20261222-043505 9105c21d8276 2 days ago
+ghcr.io/nativechips/nc-apps-kicad:latest-20261222-210221 9432894966dd 2 days ago
+ghcr.io/nativechips/nc-apps-kicad:latest-20261222-101322 17de9219a79a 2 days ago
+ghcr.io/nativechips/nc-apps-kibot:latest-20261222-101322 d62726ba4871 2 days ago
+ghcr.io/nativechips/nc-apps-kibot:latest-20261222-043505 fe7cfdd04e8f 2 days ago
+ghcr.io/nativechips/nc-apps-kibot:latest 51bde87304e7 2 days ago
+ghcr.io/nativechips/nc-apps-kibot:latest-20261222-215353 51bde87304e7 2 days ago
+ghcr.io/nativechips/nc-apps-kibot:latest-20261222-210221 47a2c4da5ba7 2 days ago
+ghcr.io/nativechips/nc-apps-kepler-formal:38a26b8daac08f581c79a154d3eb817432248d48 c6e4342bec73 2 days ago
+ghcr.io/nativechips/nc-apps-kepler-formal:38a26b8daac08f581c79a154d3eb817432248d48-20261222-215353 c6e4342bec73 2 days ago
+ghcr.io/nativechips/nc-apps-kepler-formal:latest c6e4342bec73 2 days ago
+ghcr.io/nativechips/nc-apps-kepler-formal:38a26b8daac08f581c79a154d3eb817432248d48-20261222-101322 c5513a602118 2 days ago
+ghcr.io/nativechips/nc-apps-kepler-formal:38a26b8daac08f581c79a154d3eb817432248d48-20261222-210221 2c848b749c0f 2 days ago
+ghcr.io/nativechips/nc-apps-kepler-formal:38a26b8daac08f581c79a154d3eb817432248d48-20261222-043505 1fe08903bf90 2 days ago
+ghcr.io/nativechips/nc-apps-kactus2:v3.14.2-20261222-101322 07ffe6f528eb 2 days ago
+ghcr.io/nativechips/nc-apps-kactus2:v3.14.2-20261222-210221 891dc031934c 2 days ago
+ghcr.io/nativechips/nc-apps-kactus2:latest e4a19566a10d 2 days ago
+ghcr.io/nativechips/nc-apps-kactus2:v3.14.2 e4a19566a10d 2 days ago
+ghcr.io/nativechips/nc-apps-kactus2:v3.14.2-20261222-215353 e4a19566a10d 2 days ago
+ghcr.io/nativechips/nc-apps-kactus2:v3.14.2-20261222-043505 cad7e425491d 2 days ago
+ghcr.io/nativechips/nc-apps-iverilog:587c033991b76b38e78f62803453f24dc7eef304-20261222-210221 81dae9e12f36 2 days ago
+ghcr.io/nativechips/nc-apps-iverilog:587c033991b76b38e78f62803453f24dc7eef304-20261222-043505 f4c461780c7d 2 days ago
+ghcr.io/nativechips/nc-apps-iverilog:587c033991b76b38e78f62803453f24dc7eef304-20261222-101322 c89475ac8c4a 2 days ago
+ghcr.io/nativechips/nc-apps-iverilog:587c033991b76b38e78f62803453f24dc7eef304 303e5b850878 2 days ago
+ghcr.io/nativechips/nc-apps-iverilog:587c033991b76b38e78f62803453f24dc7eef304-20261222-215353 303e5b850878 2 days ago
+ghcr.io/nativechips/nc-apps-iverilog:latest 303e5b850878 2 days ago
+ghcr.io/nativechips/nc-apps-irsim:037a1b97086ef8425bdd9379e38f6aada4f327e7-20261222-043505 7c1bc695b7cb 2 days ago
+ghcr.io/nativechips/nc-apps-irsim:037a1b97086ef8425bdd9379e38f6aada4f327e7-20261222-210221 4a60fe5f3a74 2 days ago
+ghcr.io/nativechips/nc-apps-irsim:037a1b97086ef8425bdd9379e38f6aada4f327e7 81eee73f3c8d 2 days ago
+ghcr.io/nativechips/nc-apps-irsim:037a1b97086ef8425bdd9379e38f6aada4f327e7-20261222-215353 81eee73f3c8d 2 days ago
+ghcr.io/nativechips/nc-apps-irsim:latest 81eee73f3c8d 2 days ago
+ghcr.io/nativechips/nc-apps-irsim:037a1b97086ef8425bdd9379e38f6aada4f327e7-20261222-101322 9010d5571d6c 2 days ago
+ghcr.io/nativechips/nc-apps-imagemagick:latest a3461de8db5d 2 days ago
+ghcr.io/nativechips/nc-apps-imagemagick:latest-20261222-215353 a3461de8db5d 2 days ago
+ghcr.io/nativechips/nc-apps-imagemagick:latest-20261222-043505 6f8fe8802675 2 days ago
+ghcr.io/nativechips/nc-apps-imagemagick:latest-20261222-210221 ed2ba403162b 2 days ago
+ghcr.io/nativechips/nc-apps-imagemagick:latest-20261222-101322 f757c26b21ae 2 days ago
+ghcr.io/nativechips/nc-apps-iic-ralf:latest 5f0dca9c98cc 2 days ago
+ghcr.io/nativechips/nc-apps-iic-ralf:main 5f0dca9c98cc 2 days ago
+ghcr.io/nativechips/nc-apps-iic-ralf:main-20261222-215353 5f0dca9c98cc 2 days ago
+ghcr.io/nativechips/nc-apps-iic-ralf:main-20261222-043505 293d1829d1ef 2 days ago
+ghcr.io/nativechips/nc-apps-iic-ralf:main-20261222-101322 93176b8383f4 2 days ago
+ghcr.io/nativechips/nc-apps-iic-ralf:main-20261222-210221 cb2b1e6cea3e 2 days ago
+ghcr.io/nativechips/nc-apps-gtkwave:e40ba7937336824f12f7db870ea36f6f090dd90d-20261222-101322 84a05e52838b 2 days ago
+ghcr.io/nativechips/nc-apps-gtkwave:e40ba7937336824f12f7db870ea36f6f090dd90d-20261222-043505 f0eecefde59a 2 days ago
+ghcr.io/nativechips/nc-apps-gtkwave:e40ba7937336824f12f7db870ea36f6f090dd90d-20261222-210221 ca0946daa603 2 days ago
+ghcr.io/nativechips/nc-apps-gtkwave:e40ba7937336824f12f7db870ea36f6f090dd90d 1ee52fa30f88 2 days ago
+ghcr.io/nativechips/nc-apps-gtkwave:e40ba7937336824f12f7db870ea36f6f090dd90d-20261222-215353 1ee52fa30f88 2 days ago
+ghcr.io/nativechips/nc-apps-gtkwave:latest 1ee52fa30f88 2 days ago
+ghcr.io/nativechips/nc-apps-gmsh:latest-20261222-210221 ce73ec0e0424 2 days ago
+ghcr.io/nativechips/nc-apps-gmsh:latest-20261222-101322 fc3a4e5cd3bd 2 days ago
+ghcr.io/nativechips/nc-apps-gmsh:latest 22a0a0063327 2 days ago
+ghcr.io/nativechips/nc-apps-gmsh:latest-20261222-215353 22a0a0063327 2 days ago
+ghcr.io/nativechips/nc-apps-gmsh:latest-20261222-043505 243172f367c2 2 days ago
+ghcr.io/nativechips/nc-apps-glayout-pypi:0.2.0-20261222-043505 805f7da3f3be 2 days ago
+ghcr.io/nativechips/nc-apps-glayout-pypi:0.2.0-20261222-210221 714284da4cff 2 days ago
+ghcr.io/nativechips/nc-apps-glayout-pypi:0.2.0 29a6e62591e2 2 days ago
+ghcr.io/nativechips/nc-apps-glayout-pypi:0.2.0-20261222-215353 29a6e62591e2 2 days ago
+ghcr.io/nativechips/nc-apps-glayout-pypi:latest 29a6e62591e2 2 days ago
+ghcr.io/nativechips/nc-apps-glayout-pypi:0.2.0-20261222-101322 5e317f489fe5 2 days ago
+ghcr.io/nativechips/nc-apps-glayout:latest 0f47b601d7cd 2 days ago
+ghcr.io/nativechips/nc-apps-glayout:main 0f47b601d7cd 2 days ago
+ghcr.io/nativechips/nc-apps-glayout:main-20261222-215353 0f47b601d7cd 2 days ago
+ghcr.io/nativechips/nc-apps-glayout:main-20261222-210221 c89f37c3d14f 2 days ago
+ghcr.io/nativechips/nc-apps-glayout:main-20261222-043505 1faa333342c0 2 days ago
+ghcr.io/nativechips/nc-apps-glayout:main-20261222-101322 06bf9a00b112 2 days ago
+ghcr.io/nativechips/nc-apps-ghdl-yosys-plugin:c21051d6e5a18b70d0ef7ce398758d7fbec5068e f0213fbc6e87 2 days ago
+ghcr.io/nativechips/nc-apps-ghdl-yosys-plugin:c21051d6e5a18b70d0ef7ce398758d7fbec5068e-20261222-215353 f0213fbc6e87 2 days ago
+ghcr.io/nativechips/nc-apps-ghdl-yosys-plugin:latest f0213fbc6e87 2 days ago
+ghcr.io/nativechips/nc-apps-ghdl-yosys-plugin:c21051d6e5a18b70d0ef7ce398758d7fbec5068e-20261222-101322 2c1ed3fc82a4 2 days ago
+ghcr.io/nativechips/nc-apps-ghdl-yosys-plugin:c21051d6e5a18b70d0ef7ce398758d7fbec5068e-20261222-043505 050a97556343 2 days ago
+ghcr.io/nativechips/nc-apps-ghdl-yosys-plugin:c21051d6e5a18b70d0ef7ce398758d7fbec5068e-20261222-210221 56f5d41e48d1 2 days ago
+ghcr.io/nativechips/nc-apps-ghdl:ae12eeebc23e7c210b6a2fd638e86eda096f7fb0-20261222-043505 b88828f3bc3b 2 days ago
+ghcr.io/nativechips/nc-apps-ghdl:ae12eeebc23e7c210b6a2fd638e86eda096f7fb0-20261222-210221 b7ef636b7897 2 days ago
+ghcr.io/nativechips/nc-apps-ghdl:ae12eeebc23e7c210b6a2fd638e86eda096f7fb0 5ec76385d0c7 2 days ago
+ghcr.io/nativechips/nc-apps-ghdl:ae12eeebc23e7c210b6a2fd638e86eda096f7fb0-20261222-215353 5ec76385d0c7 2 days ago
+ghcr.io/nativechips/nc-apps-ghdl:latest 5ec76385d0c7 2 days ago
+ghcr.io/nativechips/nc-apps-ghdl:ae12eeebc23e7c210b6a2fd638e86eda096f7fb0-20261222-101322 9be18d136e68 2 days ago
+ghcr.io/nativechips/nc-apps-gdstk:0.9.62-20261222-210221 fa4175492046 2 days ago
+ghcr.io/nativechips/nc-apps-gdstk:0.9.62-20261222-043505 197ce6a0d4ce 2 days ago
+ghcr.io/nativechips/nc-apps-gdstk:0.9.62 5c79e4edb097 2 days ago
+ghcr.io/nativechips/nc-apps-gdstk:0.9.62-20261222-215353 5c79e4edb097 2 days ago
+ghcr.io/nativechips/nc-apps-gdstk:latest 5c79e4edb097 2 days ago
+ghcr.io/nativechips/nc-apps-gdstk:0.9.62-20261222-101322 34eba4e9c3c9 2 days ago
+ghcr.io/nativechips/nc-apps-gdspy:latest 2e7c2b019581 2 days ago
+ghcr.io/nativechips/nc-apps-gdspy:latest-20261222-215353 2e7c2b019581 2 days ago
+ghcr.io/nativechips/nc-apps-gdspy:latest-20261222-101322 50132b6f2202 2 days ago
+ghcr.io/nativechips/nc-apps-gdspy:latest-20261222-210221 f129b2189b80 2 days ago
+ghcr.io/nativechips/nc-apps-gdspy:latest-20261222-043505 4fb3474a9341 2 days ago
+ghcr.io/nativechips/nc-apps-gdsfactory:9.51.0-20261222-101322 f02fd83a52fe 2 days ago
+ghcr.io/nativechips/nc-apps-gdsfactory:9.51.0-20261222-043505 d2bc23b280d6 2 days ago
+ghcr.io/nativechips/nc-apps-gdsfactory:9.51.0-20261222-210221 8adf6e4d93ed 2 days ago
+ghcr.io/nativechips/nc-apps-gdsfactory:9.51.0 efe406e3dd5d 2 days ago
+ghcr.io/nativechips/nc-apps-gdsfactory:9.51.0-20261222-215353 efe406e3dd5d 2 days ago
+ghcr.io/nativechips/nc-apps-gdsfactory:latest efe406e3dd5d 2 days ago
+ghcr.io/nativechips/nc-apps-gds3d:dc6d965225c9f5ed2a6faefb7ea30665429060fe 5ad053e27df6 2 days ago
+ghcr.io/nativechips/nc-apps-gds3d:dc6d965225c9f5ed2a6faefb7ea30665429060fe-20261222-215353 5ad053e27df6 2 days ago
+ghcr.io/nativechips/nc-apps-gds3d:latest 5ad053e27df6 2 days ago
+ghcr.io/nativechips/nc-apps-gds3d:dc6d965225c9f5ed2a6faefb7ea30665429060fe-20261222-101322 291f6e91667b 2 days ago
+ghcr.io/nativechips/nc-apps-gds3d:dc6d965225c9f5ed2a6faefb7ea30665429060fe-20261222-210221 041559e2f7b6 2 days ago
+ghcr.io/nativechips/nc-apps-gds3d:dc6d965225c9f5ed2a6faefb7ea30665429060fe-20261222-043505 88edd76f9f72 2 days ago
+ghcr.io/nativechips/nc-apps-gds-rs:2026.11-20261222-210221 96e2c61a261c 2 days ago
+ghcr.io/nativechips/nc-apps-gds-rs:2026.11-20261222-043505 1c4b0e38b35d 2 days ago
+ghcr.io/nativechips/nc-apps-gds-rs:2026.11-20261222-101322 7fff9be025c6 2 days ago
+ghcr.io/nativechips/nc-apps-gds-rs:2026.11 076382cbcaaa 2 days ago
+ghcr.io/nativechips/nc-apps-gds-rs:2026.11-20261222-215353 076382cbcaaa 2 days ago
+ghcr.io/nativechips/nc-apps-gds-rs:latest 076382cbcaaa 2 days ago
+ghcr.io/nativechips/nc-apps-fpga:latest-20261222-101322 82b1467425b9 2 days ago
+ghcr.io/nativechips/nc-apps-fpga:latest-20261222-210221 433ad603da25 2 days ago
+ghcr.io/nativechips/nc-apps-fpga:latest 7933db27e0e8 2 days ago
+ghcr.io/nativechips/nc-apps-fpga:latest-20261222-215353 7933db27e0e8 2 days ago
+ghcr.io/nativechips/nc-apps-fpga:latest-20261222-043505 98312ca1eb24 2 days ago
+ghcr.io/nativechips/nc-apps-ffmpeg:latest-20261222-210221 a1aca0c1b074 2 days ago
+ghcr.io/nativechips/nc-apps-ffmpeg:latest-20261222-101322 e64de3d0117c 2 days ago
+ghcr.io/nativechips/nc-apps-ffmpeg:latest 97a68f981146 2 days ago
+ghcr.io/nativechips/nc-apps-ffmpeg:latest-20261222-215353 97a68f981146 2 days ago
+ghcr.io/nativechips/nc-apps-ffmpeg:latest-20261222-043505 b3050d7b1f61 2 days ago
+ghcr.io/nativechips/nc-apps-fasthenry:363e43ed57ad3b9affa11cba5a86624fad0edaa9-20261222-101322 b615b13de8ca 2 days ago
+ghcr.io/nativechips/nc-apps-fasthenry:363e43ed57ad3b9affa11cba5a86624fad0edaa9-20261222-043505 e2be24efe3c8 2 days ago
+ghcr.io/nativechips/nc-apps-fasthenry:363e43ed57ad3b9affa11cba5a86624fad0edaa9 b3d84d397e34 2 days ago
+ghcr.io/nativechips/nc-apps-fasthenry:363e43ed57ad3b9affa11cba5a86624fad0edaa9-20261222-215353 b3d84d397e34 2 days ago
+ghcr.io/nativechips/nc-apps-fasthenry:latest b3d84d397e34 2 days ago
+ghcr.io/nativechips/nc-apps-fasthenry:363e43ed57ad3b9affa11cba5a86624fad0edaa9-20261222-210221 c22d47530f44 2 days ago
+ghcr.io/nativechips/nc-apps-gfx-kit:2026.12-20261222-101322 4f99bc0cce66 2 days ago
+ghcr.io/nativechips/nc-apps-gfx-kit:2026.12-20261222-043400 5924722b1d3a 2 days ago
+ghcr.io/nativechips/nc-apps-gfx-kit:2026.12-20261222-210221 1b5b102e4052 2 days ago
+ghcr.io/nativechips/nc-apps-gfx-kit:2026.12-20261222-043505 574f0da43044 2 days ago
+ghcr.io/nativechips/nc-apps-fastercap:v6.4.0-20261222-101322 4ec613307e11 2 days ago
+ghcr.io/nativechips/nc-apps-fastercap:latest b3153460658f 2 days ago
+ghcr.io/nativechips/nc-apps-fastercap:v6.4.0 b3153460658f 2 days ago
+ghcr.io/nativechips/nc-apps-fastercap:v6.4.0-20261222-215353 b3153460658f 2 days ago
+ghcr.io/nativechips/nc-apps-fastercap:v6.4.0-20261222-035956 3781f0983eb9 2 days ago
+ghcr.io/nativechips/nc-apps-fastercap:v6.4.0-20261222-043505 5ae5a2eb8cc8 2 days ago
+ghcr.io/nativechips/nc-apps-fastercap:v6.4.0-20261222-210221 0d480315fcfb 2 days ago
+ghcr.io/nativechips/nc-apps-xyce-pss-tnoise:69b987840a143cf20162421e5011db7a9580c437 df5876c4829f 2 days ago
+ghcr.io/nativechips/nc-apps-xyce-pss-tnoise:69b987840a143cf20162421e5011db7a9580c437-20261222-215353 df5876c4829f 2 days ago
+ghcr.io/nativechips/nc-apps-xyce-pss-tnoise:latest df5876c4829f 2 days ago
+ghcr.io/nativechips/nc-apps-xyce-pss-tnoise:69b987840a143cf20162421e5011db7a9580c437-20261222-210221 04b15e85881d 2 days ago
+ghcr.io/nativechips/nc-apps-xyce-pss-tnoise:69b987840a143cf20162421e5011db7a9580c437-20261222-043505 190cf793bc0d 2 days ago
+ghcr.io/nativechips/nc-apps-xyce-pss-tnoise:69b987840a143cf20162421e5011db7a9580c437-20261222-101322 abe3c78696eb 2 days ago
+ghcr.io/nativechips/nc-apps-xyce-pss-tnoise:69b987840a143cf20162421e5011db7a9580c437-20261222-040943 b732676a0db0 2 days ago
+ghcr.io/nativechips/nc-apps-faster-whisper:1.2.1-20261222-035956 57a361a84cf9 2 days ago
+ghcr.io/nativechips/nc-apps-faster-whisper:1.2.1-20261222-210221 576e55e29fd3 2 days ago
+ghcr.io/nativechips/nc-apps-faster-whisper:1.2.1-20261222-101322 0d2ee3582823 2 days ago
+ghcr.io/nativechips/nc-apps-faster-whisper:1.2.1-20261222-043505 b4c068ed6a0f 2 days ago
+ghcr.io/nativechips/nc-apps-faster-whisper:1.2.1 7169ba23a58e 2 days ago
+ghcr.io/nativechips/nc-apps-faster-whisper:1.2.1-20261222-215353 7169ba23a58e 2 days ago
+ghcr.io/nativechips/nc-apps-faster-whisper:latest 7169ba23a58e 2 days ago
+ghcr.io/nativechips/nc-apps-fastcap2:111f5a29274a9eec4fed4a24ed5532c0197f6d0d-20261222-043505 10ca4cbe1b28 2 days ago
+ghcr.io/nativechips/nc-apps-fastcap2:111f5a29274a9eec4fed4a24ed5532c0197f6d0d b69f1f30b827 2 days ago
+ghcr.io/nativechips/nc-apps-fastcap2:111f5a29274a9eec4fed4a24ed5532c0197f6d0d-20261222-215353 b69f1f30b827 2 days ago
+ghcr.io/nativechips/nc-apps-fastcap2:latest b69f1f30b827 2 days ago
+ghcr.io/nativechips/nc-apps-fastcap2:111f5a29274a9eec4fed4a24ed5532c0197f6d0d-20261222-101322 3e37d2b31505 2 days ago
+ghcr.io/nativechips/nc-apps-fastcap2:111f5a29274a9eec4fed4a24ed5532c0197f6d0d-20261222-210221 febdeac18c62 2 days ago
+ghcr.io/nativechips/nc-apps-fastcap2:111f5a29274a9eec4fed4a24ed5532c0197f6d0d-20261222-035956 6f592b3b9d3b 2 days ago
+ghcr.io/nativechips/nc-apps-elmer:release-26.2.1-20261222-035956 b3c6620ab365 2 days ago
+ghcr.io/nativechips/nc-apps-elmer:latest cf7c96bd104a 2 days ago
+ghcr.io/nativechips/nc-apps-elmer:release-26.2.1 cf7c96bd104a 2 days ago
+ghcr.io/nativechips/nc-apps-elmer:release-26.2.1-20261222-215353 cf7c96bd104a 2 days ago
+ghcr.io/nativechips/nc-apps-elmer:release-26.2.1-20261222-210221 53b3ef866bd3 2 days ago
+ghcr.io/nativechips/nc-apps-elmer:release-26.2.1-20261222-043505 4ebf70075df6 2 days ago
+ghcr.io/nativechips/nc-apps-elmer:release-26.2.1-20261222-101322 853b5033d1e4 2 days ago
+ghcr.io/nativechips/nc-apps-door:7be9ff60d538dbd07ac89c93b0e0ff3520a2e93b 6d745fb39225 2 days ago
+ghcr.io/nativechips/nc-apps-door:7be9ff60d538dbd07ac89c93b0e0ff3520a2e93b-20261222-215353 6d745fb39225 2 days ago
+ghcr.io/nativechips/nc-apps-door:latest 6d745fb39225 2 days ago
+ghcr.io/nativechips/nc-apps-door:7be9ff60d538dbd07ac89c93b0e0ff3520a2e93b-20261222-035956 3b9baf632f02 2 days ago
+ghcr.io/nativechips/nc-apps-door:7be9ff60d538dbd07ac89c93b0e0ff3520a2e93b-20261222-101322 31f403ad5329 2 days ago
+ghcr.io/nativechips/nc-apps-door:7be9ff60d538dbd07ac89c93b0e0ff3520a2e93b-20261222-210221 9dab202af65c 2 days ago
+ghcr.io/nativechips/nc-apps-door:7be9ff60d538dbd07ac89c93b0e0ff3520a2e93b-20261222-043505 a1461177dea1 2 days ago
+ghcr.io/nativechips/nc-apps-d2:v0.9.0-20261222-035956 8f43a958916f 2 days ago
+ghcr.io/nativechips/nc-apps-d2:v0.9.0-20261222-210221 b3fc5ec4def2 2 days ago
+ghcr.io/nativechips/nc-apps-d2:v0.9.0-20261222-043505 8f635c3f9792 2 days ago
+ghcr.io/nativechips/nc-apps-d2:v0.9.0-20261222-101322 88ae9489a416 2 days ago
+ghcr.io/nativechips/nc-apps-d2:latest 0236158629b7 2 days ago
+ghcr.io/nativechips/nc-apps-d2:v0.9.0 0236158629b7 2 days ago
+ghcr.io/nativechips/nc-apps-d2:v0.9.0-20261222-215353 0236158629b7 2 days ago
+ghcr.io/nativechips/nc-apps-cvc-rv:23c3867bb9c227ec395e2812b318379ffb9a0df9-20261222-210221 fec0ba2bece4 2 days ago
+ghcr.io/nativechips/nc-apps-cvc-rv:23c3867bb9c227ec395e2812b318379ffb9a0df9 b3a33d09eb9b 2 days ago
+ghcr.io/nativechips/nc-apps-cvc-rv:23c3867bb9c227ec395e2812b318379ffb9a0df9-20261222-215353 b3a33d09eb9b 2 days ago
+ghcr.io/nativechips/nc-apps-cvc-rv:latest b3a33d09eb9b 2 days ago
+ghcr.io/nativechips/nc-apps-cvc-rv:23c3867bb9c227ec395e2812b318379ffb9a0df9-20261222-101322 02c32dd556e7 2 days ago
+ghcr.io/nativechips/nc-apps-cvc-rv:23c3867bb9c227ec395e2812b318379ffb9a0df9-20261222-035956 cef56271f366 2 days ago
+ghcr.io/nativechips/nc-apps-cvc-rv:23c3867bb9c227ec395e2812b318379ffb9a0df9-20261222-043505 ea6da3fb96da 2 days ago
+ghcr.io/nativechips/nc-apps-cvc:b3e7fded6d4d79491886de40aec3a780efdd9d4e-20261222-035956 b4d28e56735a 2 days ago
+ghcr.io/nativechips/nc-apps-cvc:b3e7fded6d4d79491886de40aec3a780efdd9d4e-20261222-101322 8f3a22df89d0 2 days ago
+ghcr.io/nativechips/nc-apps-cvc:b3e7fded6d4d79491886de40aec3a780efdd9d4e-20261222-210221 b91da9c34533 2 days ago
+ghcr.io/nativechips/nc-apps-cvc:b3e7fded6d4d79491886de40aec3a780efdd9d4e-20261222-043505 a91c9c8acf7f 2 days ago
+ghcr.io/nativechips/nc-apps-cvc:b3e7fded6d4d79491886de40aec3a780efdd9d4e 8317195f14f0 2 days ago
+ghcr.io/nativechips/nc-apps-cvc:b3e7fded6d4d79491886de40aec3a780efdd9d4e-20261222-215353 8317195f14f0 2 days ago
+ghcr.io/nativechips/nc-apps-cvc:latest 8317195f14f0 2 days ago
+ghcr.io/nativechips/nc-apps-covered:19d30fc942642b14dc24e95331cd4777c8dcbad9-20261222-043505 cf05e92d800e 2 days ago
+ghcr.io/nativechips/nc-apps-covered:19d30fc942642b14dc24e95331cd4777c8dcbad9 4099c53de176 2 days ago
+ghcr.io/nativechips/nc-apps-covered:19d30fc942642b14dc24e95331cd4777c8dcbad9-20261222-215353 4099c53de176 2 days ago
+ghcr.io/nativechips/nc-apps-covered:latest 4099c53de176 2 days ago
+ghcr.io/nativechips/nc-apps-covered:19d30fc942642b14dc24e95331cd4777c8dcbad9-20261222-210221 cfcdd3e36471 2 days ago
+ghcr.io/nativechips/nc-apps-covered:19d30fc942642b14dc24e95331cd4777c8dcbad9-20261222-101322 949eafb039b2 2 days ago
+ghcr.io/nativechips/nc-apps-covered:19d30fc942642b14dc24e95331cd4777c8dcbad9-20261222-035956 69ebaa17fabd 2 days ago
+ghcr.io/nativechips/nc-apps-charlib:987e90f5286b11c3a548749f93b689a7b8723003 373db89ee490 2 days ago
+ghcr.io/nativechips/nc-apps-charlib:987e90f5286b11c3a548749f93b689a7b8723003-20261222-215353 373db89ee490 2 days ago
+ghcr.io/nativechips/nc-apps-charlib:latest 373db89ee490 2 days ago
+ghcr.io/nativechips/nc-apps-charlib:987e90f5286b11c3a548749f93b689a7b8723003-20261222-210221 ec3dd2ffeaa4 2 days ago
+ghcr.io/nativechips/nc-apps-charlib:987e90f5286b11c3a548749f93b689a7b8723003-20261222-101322 b0526b6deedc 2 days ago
+ghcr.io/nativechips/nc-apps-charlib:987e90f5286b11c3a548749f93b689a7b8723003-20261222-043505 c9a45e09920b 2 days ago
+ghcr.io/nativechips/nc-apps-charlib:987e90f5286b11c3a548749f93b689a7b8723003-20261222-035956 859b605f8614 2 days ago
+ghcr.io/nativechips/nc-apps-cace:main-20261222-210221 f491b6c9ce21 2 days ago
+ghcr.io/nativechips/nc-apps-cace:main-20261222-101322 169f4279f7c2 2 days ago
+ghcr.io/nativechips/nc-apps-cace:main-20261222-043505 f2a95dfc4824 2 days ago
+ghcr.io/nativechips/nc-apps-cace:main-20261222-035956 6dca87c2765d 2 days ago
+ghcr.io/nativechips/nc-apps-cace:latest 7c5628e1f37d 2 days ago
+ghcr.io/nativechips/nc-apps-cace:main 7c5628e1f37d 2 days ago
+ghcr.io/nativechips/nc-apps-cace:main-20261222-215353 7c5628e1f37d 2 days ago
+ghcr.io/nativechips/nc-apps-ngspice-pss-tnoise:b2a078b898f3fcbf2f2cfc6f9f12837714e32395-20261222-210221 c8ae454b8244 2 days ago
+ghcr.io/nativechips/nc-apps-ngspice-pss-tnoise:b2a078b898f3fcbf2f2cfc6f9f12837714e32395 714f9e934635 2 days ago
+ghcr.io/nativechips/nc-apps-ngspice-pss-tnoise:b2a078b898f3fcbf2f2cfc6f9f12837714e32395-20261222-215353 714f9e934635 2 days ago
+ghcr.io/nativechips/nc-apps-ngspice-pss-tnoise:latest 714f9e934635 2 days ago
+ghcr.io/nativechips/nc-apps-ngspice-pss-tnoise:b2a078b898f3fcbf2f2cfc6f9f12837714e32395-20261222-043505 c4a789ec2d18 2 days ago
+ghcr.io/nativechips/nc-apps-ngspice-pss-tnoise:b2a078b898f3fcbf2f2cfc6f9f12837714e32395-20261222-040943 b14aa697f751 2 days ago
+ghcr.io/nativechips/nc-apps-ngspice-pss-tnoise:b2a078b898f3fcbf2f2cfc6f9f12837714e32395-20261222-101322 ed48ab14f38f 2 days ago
+ghcr.io/nativechips/nc-apps-align:8d3cc2e9aa5511315203eb5cbfd00d2c88fdbd18-20261222-101322 a57acc82d240 2 days ago
+ghcr.io/nativechips/nc-apps-align:8d3cc2e9aa5511315203eb5cbfd00d2c88fdbd18-20261222-043505 503a56c6d23e 2 days ago
+ghcr.io/nativechips/nc-apps-align:8d3cc2e9aa5511315203eb5cbfd00d2c88fdbd18-20261222-035956 2f859e2956d2 2 days ago
+ghcr.io/nativechips/nc-apps-align:8d3cc2e9aa5511315203eb5cbfd00d2c88fdbd18-20261222-210221 3e9a0c680306 2 days ago
+ghcr.io/nativechips/nc-apps-align:8d3cc2e9aa5511315203eb5cbfd00d2c88fdbd18 c029eb60c470 2 days ago
+ghcr.io/nativechips/nc-apps-align:8d3cc2e9aa5511315203eb5cbfd00d2c88fdbd18-20261222-215353 c029eb60c470 2 days ago
+ghcr.io/nativechips/nc-apps-align:latest c029eb60c470 2 days ago
+ghcr.io/nativechips/nc-apps-gfx-kit:2026.12-20261222-035755 d2fa4585af0a 2 days ago
+ghcr.io/nativechips/nc-apps-gfx-kit:2026.12-20261222-035542 03341a0945e2 2 days ago
+nc-apps:pre-sizing-opt 5e4a9aaf3ad5 5 days ago
+vault.nativechips.cloud/nativechips/nc-apps:latest 5e4a9aaf3ad5 5 days ago
+ghcr.io/nativechips/nc-apps-circuitformer:5e085dcbd4f25e8883094205e5383bad6b4fc47e-20261219-045646 ae1a0c76bc5a 5 days ago
+ghcr.io/nativechips/nc-apps-circuitformer:5e085dcbd4f25e8883094205e5383bad6b4fc47e-20261222-101322 ffe6d1df85be 5 days ago
+ghcr.io/nativechips/nc-apps-circuitformer:5e085dcbd4f25e8883094205e5383bad6b4fc47e c9427ea1c8b2 5 days ago
+ghcr.io/nativechips/nc-apps-circuitformer:5e085dcbd4f25e8883094205e5383bad6b4fc47e-20261222-215353 c9427ea1c8b2 5 days ago
+ghcr.io/nativechips/nc-apps-circuitformer:latest c9427ea1c8b2 5 days ago
+ghcr.io/nativechips/nc-apps-circuitformer:5e085dcbd4f25e8883094205e5383bad6b4fc47e-20261222-210221 f27ee8ddf0c2 5 days ago
+ghcr.io/nativechips/nc-apps-circuitformer:5e085dcbd4f25e8883094205e5383bad6b4fc47e-20261222-043505 8895e8647585 5 days ago
+ghcr.io/nativechips/nc-apps-circuitformer:5e085dcbd4f25e8883094205e5383bad6b4fc47e-20261222-035956 838337bdd995 5 days ago
+ghcr.io/nativechips/nc-apps-tsumiki:208901a21cfc5fe50357c3208e33139b24e0b39c-20261222-215353 cc93b1e5abb1 5 days ago
+ghcr.io/nativechips/nc-apps-tsumiki:208901a21cfc5fe50357c3208e33139b24e0b39c-20261222-101322 90a271003e05 5 days ago
+ghcr.io/nativechips/nc-apps-tsumiki:208901a21cfc5fe50357c3208e33139b24e0b39c-20261222-210221 607f0e97fbbe 5 days ago
+ghcr.io/nativechips/nc-apps-tsumiki:208901a21cfc5fe50357c3208e33139b24e0b39c-20261219-044029 612559e9d390 5 days ago
+ghcr.io/nativechips/nc-apps-tsumiki:208901a21cfc5fe50357c3208e33139b24e0b39c-20261222-043505 6f6d700e46dc 5 days ago
+ghcr.io/nativechips/nc-apps-circuitformer:5e085dcbd4f25e8883094205e5383bad6b4fc47e-20261219-042359 3b3f89c164d0 5 days ago
+ghcr.io/nativechips/nc-apps-tsumiki:208901a21cfc5fe50357c3208e33139b24e0b39c-20261219-040707 dc359119ee7c 5 days ago
+ghcr.io/nativechips/nc-apps-pdk-sky130:8afc8346a57fe1ab7934ba5a6056ea8b43078e71-20261222-210221 1b7b8ff2ea4d 5 days ago
+ghcr.io/nativechips/nc-apps-pdk-sky130:8afc8346a57fe1ab7934ba5a6056ea8b43078e71-20261222-043505 7e184665c28a 5 days ago
+ghcr.io/nativechips/nc-apps-pdk-sky130:8afc8346a57fe1ab7934ba5a6056ea8b43078e71-20261222-101322 b6b01b4a74d7 5 days ago
+ghcr.io/nativechips/nc-apps-pdk-sky130:8afc8346a57fe1ab7934ba5a6056ea8b43078e71-20261219-042044 8ac92aaa0c60 5 days ago
+ghcr.io/nativechips/nc-apps-pdk-sky130:8afc8346a57fe1ab7934ba5a6056ea8b43078e71 e97d4a02e0a2 5 days ago
+ghcr.io/nativechips/nc-apps-pdk-sky130:8afc8346a57fe1ab7934ba5a6056ea8b43078e71-20261222-215353 e97d4a02e0a2 5 days ago
+ghcr.io/nativechips/nc-apps-pdk-sky130:latest e97d4a02e0a2 5 days ago
+ghcr.io/nativechips/nc-apps-llmpdf:2026.12 7467a1aafcaf 6 days ago
+ghcr.io/nativechips/nc-apps-llmpdf:2026.12-20261222-215353 7467a1aafcaf 6 days ago
+ghcr.io/nativechips/nc-apps-llmpdf:latest 7467a1aafcaf 6 days ago
+ghcr.io/nativechips/nc-apps-llmpdf:2026.12-20261222-210221 3de705862fbc 6 days ago
+ghcr.io/nativechips/nc-apps-llmpdf:2026.12-20261218-034627 df5947318afc 6 days ago
+ghcr.io/nativechips/nc-apps-llmpdf:2026.12-20261222-043505 35ea396721cc 6 days ago
+ghcr.io/nativechips/nc-apps-llmpdf:2026.12-20261222-101322 fe37b4dc1061 6 days ago
+nc-apps:pre-circuitformer-tsumiki e21ab70f5f9f 6 days ago
+nc-apps:pre-llmpdf 1cffc8210222 2 weeks ago
+ghcr.io/nativechips/nc-apps:20261210-233217 1cffc8210222 2 weeks ago
+nc-apps-pdk-sky130:latest 1ac0607d9891 2 weeks ago
+ghcr.io/nativechips/nc-apps-pdk-sky130:0fe599b2afb6708d281543108caf8310912f54af 1ac0607d9891 2 weeks ago
+ghcr.io/nativechips/nc-apps-pdk-sky130:20261207-122358-arm64 1ac0607d9891 2 weeks ago
+nc-apps-pdk-ihp-sg13g2:latest f058b6fcca86 2 weeks ago
+ghcr.io/nativechips/nc-apps-pdk-ihp-sg13g2:20261207-122239-arm64 f058b6fcca86 2 weeks ago
+nc-apps-pdk-gf180mcu:latest fb9b0d85e575 2 weeks ago
+ghcr.io/nativechips/nc-apps-pdk-gf180mcu:20261207-121841-arm64 fb9b0d85e575 2 weeks ago
+ghcr.io/nativechips/nc-apps-pdk-gf22fdx:latest a7887cde3b85 2 weeks ago
+vault.nativechips.cloud/nativechips/ams/experiments/rra7900x/nc-apps-pdk-gf22fdx:latest a7887cde3b85 2 weeks ago
+vault.nativechips.cloud/nativechips/nc-apps-pdk-gf22fdx:latest a7887cde3b85 2 weeks ago
+nc-apps-pdk-gf22fdx:latest a7887cde3b85 2 weeks ago
+---
+/** Docker command lines for the container backends. No VS Code imports, so the tests can load this. */
+
+export type Sandbox = "auto" | "bwrap" | "subprocess";
+
+/** Where the nc-apps image keeps its TSUMIKI Python environment. */
+const NC_VENV = "/nc/apps/tsumiki";
+const NC_APP = "/tsumiki-vscode";
+/** A local model server on the host, as a container sees it. */
+export const HOST_MODEL_URL = "http://host.docker.internal:8000/v1";
+
+export interface NcAppsOptions {
+  name: string;
+  image: string;
+  /** The SKY130 PDK image, mounted read-only at /nc/pdks. The nc-apps image itself has no PDK. */
+  pdkImage: string;
+  /** The extension's `python` folder: the launcher and the TSUMIKI code that matches the workbench. */
+  pythonDir: string;
+  sandbox: Sandbox;
+}
+
+/**
+ * `docker run` arguments that start the launcher inside the nc-apps image.
+ * The image supplies Python, the pinned packages, Magic, Netgen, KLayout and ngspice, so the host
+ * needs Docker and nothing else.
+ */
+export function ncAppsRunArgs(o: NcAppsOptions): string[] {
+  // Bubblewrap needs to create namespaces, which Docker's default profile forbids.
+  const bwrapFlags = o.sandbox === "subprocess" ? [] : ["--security-opt", "seccomp=unconfined", "--security-opt", "systempaths=unconfined", "--cap-add", "SYS_ADMIN"];
+  return [
+    "run", "--rm", "-i", "--name", o.name, // -i: the launcher stops when its stdin closes
+    "-e", "TSUMIKI_VSCODE_TOKEN", // value comes from the environment, so it stays out of process lists
+    "-p", "127.0.0.1::7860",
+    "--add-host", "host.docker.internal:host-gateway",
+    ...bwrapFlags,
+    "--mount", `type=bind,source=${o.pythonDir},target=${NC_APP},readonly`,
+    "--mount", `type=image,source=${o.pdkImage},target=/nc/pdks,readonly`,
+    "-e", "PDK_ROOT=/nc/pdks", "-e", "PDK=sky130A", "-e", "PDKPATH=/nc/pdks/sky130A",
+    "-e", `TSUMIKI_GUI_SANDBOX=${o.sandbox}`,
+    "-e", `TSUMIKI_9B_BASE_URL=${HOST_MODEL_URL}`, "-e", `TSUMIKI_27B_BASE_URL=${HOST_MODEL_URL}`,
+    "-e", "TSUMIKI_9B_MODEL", "-e", "TSUMIKI_27B_MODEL", // passed on only if set here: the names the model server knows its models by
+    "-e", "PYTHONDONTWRITEBYTECODE=1", "-e", "IIC_OSIC_TOOLS_QUIET=1",
+    o.image, "--skip", // --skip: the image's entry point runs the command instead of starting its desktop
+    "bash", "-c", `. ${NC_VENV}/bin/tsumiki-env; exec ${NC_VENV}/bin/python3 -B ${NC_APP}/vscode_server.py --host 0.0.0.0 --port 7860 --watch-stdin`,
+  ];
+}
+
+/** Inside a container, 127.0.0.1 is the container, so point local model servers at the host. */
+export function hostLoopback(body: any): any {
+  const fix = (o: any) => (o?.base_url ? { ...o, base_url: String(o.base_url).replace(/\/\/(127\.0\.0\.1|localhost)(?=[:/]|$)/, "//host.docker.internal") } : o);
+  return body?.llm_cfg ? { ...body, llm_cfg: fix(body.llm_cfg) } : fix(body);
+}
+
+/** What the workbench's built-in "Local TSUMIKI" entries send: a model server on this machine, with vLLM's names. */
+const STOCK_URL = "http://127.0.0.1:8000/v1";
+const STOCK_NAME: Record<string, string> = { tsumiki_9b: "tsumiki-9b", tsumiki_27b: "tsumiki-27b" };
+
+/**
+ * Leaves the stock address and model name out of a request, so the backend's own defaults apply.
+ * Those are the same values unless the backend was started with TSUMIKI_9B_BASE_URL, TSUMIKI_9B_MODEL
+ * or the 27B ones, which is how a model server in another container or under another name is chosen.
+ * Anything the user typed in Model Settings is different from the stock values and is kept.
+ */
+export function stockModelDefaults(body: any): any {
+  const fix = (o: any) => {
+    const name = STOCK_NAME[o?.provider];
+    if (!name) return o;
+    const { base_url, model, ...rest } = o;
+    return { ...rest, ...(base_url && base_url !== STOCK_URL ? { base_url } : {}), ...(model && model !== name ? { model } : {}) };
+  };
+  return body?.llm_cfg ? { ...body, llm_cfg: fix(body.llm_cfg) } : fix(body);
+}
+
+/** Turns a failed `docker` call into something the user can act on. */
+export function dockerProblem(stderr: string, image: string): string {
+  if (/cannot connect to the docker daemon|is the docker daemon running|docker desktop is not running|error during connect/i.test(stderr)) {
+    return "Docker is installed but not running. Start Docker, then try again.";
+  }
+  return `Docker image ${image} is not on this machine. Run: docker pull ${image}`;
+}

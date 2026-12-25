@@ -1,0 +1,58 @@
+/** Docker command lines for the container backends. No VS Code imports, so the tests can load this. */
+
+export type Sandbox = "auto" | "bwrap" | "subprocess";
+
+/** Where the nc-apps image keeps its TSUMIKI Python environment. */
+const NC_VENV = "/nc/apps/tsumiki";
+const NC_APP = "/tsumiki-vscode";
+/** A local model server on the host, as a container sees it. */
+export const HOST_MODEL_URL = "http://host.docker.internal:8000/v1";
+
+export interface NcAppsOptions {
+  name: string;
+  image: string;
+  /** The SKY130 PDK image, mounted read-only at /nc/pdks. The nc-apps image itself has no PDK. */
+  pdkImage: string;
+  /** The extension's `python` folder: the launcher and the TSUMIKI code that matches the workbench. */
+  pythonDir: string;
+  sandbox: Sandbox;
+}
+
+/**
+ * `docker run` arguments that start the launcher inside the nc-apps image.
+ * The image supplies Python, the pinned packages, Magic, Netgen, KLayout and ngspice, so the host
+ * needs Docker and nothing else.
+ */
+export function ncAppsRunArgs(o: NcAppsOptions): string[] {
+  // Bubblewrap needs to create namespaces, which Docker's default profile forbids.
+  const bwrapFlags = o.sandbox === "subprocess" ? [] : ["--security-opt", "seccomp=unconfined", "--security-opt", "systempaths=unconfined", "--cap-add", "SYS_ADMIN"];
+  return [
+    "run", "--rm", "-i", "--name", o.name, // -i: the launcher stops when its stdin closes
+    "-e", "TSUMIKI_VSCODE_TOKEN", // value comes from the environment, so it stays out of process lists
+    "-p", "127.0.0.1::7860",
+    "--add-host", "host.docker.internal:host-gateway",
+    ...bwrapFlags,
+    "--mount", `type=bind,source=${o.pythonDir},target=${NC_APP},readonly`,
+    "--mount", `type=image,source=${o.pdkImage},target=/nc/pdks,readonly`,
+    "-e", "PDK_ROOT=/nc/pdks", "-e", "PDK=sky130A", "-e", "PDKPATH=/nc/pdks/sky130A",
+    "-e", `TSUMIKI_GUI_SANDBOX=${o.sandbox}`,
+    "-e", `TSUMIKI_9B_BASE_URL=${HOST_MODEL_URL}`, "-e", `TSUMIKI_27B_BASE_URL=${HOST_MODEL_URL}`,
+    "-e", "PYTHONDONTWRITEBYTECODE=1", "-e", "IIC_OSIC_TOOLS_QUIET=1",
+    o.image, "--skip", // --skip: the image's entry point runs the command instead of starting its desktop
+    "bash", "-c", `. ${NC_VENV}/bin/tsumiki-env; exec ${NC_VENV}/bin/python3 -B ${NC_APP}/vscode_server.py --host 0.0.0.0 --port 7860 --watch-stdin`,
+  ];
+}
+
+/** Inside a container, 127.0.0.1 is the container, so point local model servers at the host. */
+export function hostLoopback(body: any): any {
+  const fix = (o: any) => (o?.base_url ? { ...o, base_url: String(o.base_url).replace(/\/\/(127\.0\.0\.1|localhost)(?=[:/]|$)/, "//host.docker.internal") } : o);
+  return body?.llm_cfg ? { ...body, llm_cfg: fix(body.llm_cfg) } : fix(body);
+}
+
+/** Turns a failed `docker` call into something the user can act on. */
+export function dockerProblem(stderr: string, image: string): string {
+  if (/cannot connect to the docker daemon|is the docker daemon running|docker desktop is not running|error during connect/i.test(stderr)) {
+    return "Docker is installed but not running. Start Docker, then try again.";
+  }
+  return `Docker image ${image} is not on this machine. Run: docker pull ${image}`;
+}

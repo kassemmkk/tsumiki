@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Build the MLX copy of TSUMIKI-9B that scripts/serve_tsumiki_9b_mlx.sh serves:
+#   1. download Qwen/Qwen3.5-9B and keio-csg/tsumiki-9b-lora (about 20 GB, HF cache)
+#   2. check the adapter against the repo's SHA256SUMS.txt
+#   3. merge the LoRA into the base weights (W + alpha/r * B @ A), torch + safetensors only
+#   4. convert the merged checkpoint to MLX, bfloat16
+#
+# Output: $MODELS/tsumiki-9b-merged (HF format) and $MODELS/tsumiki-9b-mlx (MLX).
+# Needs: hf (huggingface_hub CLI), uv, mlx_lm.convert. About 60 GB of free disk.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MODELS="${TSUMIKI_MODELS_DIR:-/Volumes/xwz/experiments-llm/models}"
+BASE_REPO="${TSUMIKI_9B_BASE_MODEL:-Qwen/Qwen3.5-9B}"
+ADAPTER_REPO="${TSUMIKI_9B_ADAPTER:-keio-csg/tsumiki-9b-lora}"
+MERGED="$MODELS/tsumiki-9b-merged"
+MLX_OUT="$MODELS/tsumiki-9b-mlx"
+export HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1
+
+mkdir -p "$MODELS"
+base_dir=$(hf download "$BASE_REPO" --quiet)
+adapter_dir=$(hf download "$ADAPTER_REPO" --quiet)
+
+echo "== checking adapter checksum"
+( cd "$adapter_dir" && grep ' adapter_model.safetensors$' SHA256SUMS.txt | shasum -a 256 -c - )
+
+echo "== merging LoRA into $MERGED"
+venv="$MODELS/.merge-venv"
+[[ -x "$venv/bin/python" ]] || { uv venv -q --python 3.12 "$venv"; uv pip install -q --python "$venv/bin/python" torch safetensors numpy; }
+"$venv/bin/python" "$SCRIPT_DIR/merge_lora.py" "$base_dir" "$adapter_dir" "$MERGED"
+
+echo "== converting to MLX in $MLX_OUT"
+rm -rf "$MLX_OUT"
+mlx_lm.convert --hf-path "$MERGED" --mlx-path "$MLX_OUT" --dtype bfloat16
+cp "$adapter_dir/chat_template.jinja" "$MLX_OUT/" 2>/dev/null || true
+echo "done: $MLX_OUT"

@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSUMIKI, explained</title>
+<meta name="claude:search" content="An illustrated explainer of the TSUMIKI open-source repository for analogue IC layout synthesis with local language models. Step through a Python floorplan program as it builds a two-stage OTA layout, follow the generate-compile-verify loop, and see the verifier gates, benchmark tracks, results and hierarchical assembler. Dark technical diagrams in the style of a layout editor; also a repo map and quickstart.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--bg2:#24162b;--bg3:#2f1f38;--ink:#f7eef5;--mute:#c4b3cc;--rose:#ff8fa3;--dusk:#8f7aa8;--line:#4a3654;
+--diff:#5fbf7a;--poly:#e0564f;--nw:#c9a46a;--m3:#5fd0e0;--m4:#f2b45a;--cap:#b48cff;--tap:#d9c27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.88em}
+html{scroll-padding-top:72px}
+h1,h2,h3{font-family:'Inter Tight',Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-weight:300;font-size:clamp(34px,5.4vw,56px);letter-spacing:-.01em}
+h2{font-weight:300;font-size:clamp(28px,3.6vw,40px);margin-bottom:14px}
+h3{font-weight:600;font-size:18px;margin:0 0 6px}
+a{color:var(--rose)}
+p{margin:0 0 12px;max-width:68ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+section{padding:56px 0;border-top:1px solid var(--line)}
+section.alt{background:var(--bg2)}
+.lede{color:var(--mute);font-size:17px}
+nav.scroll{display:flex;gap:6px;padding:10px 20px;max-width:1240px;margin:0 auto;white-space:nowrap}
+nav.scroll a{flex:none;color:var(--mute);text-decoration:none;padding:8px 12px;border-radius:999px;font-size:14px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--bg3);color:var(--ink)}
+@media(min-width:900px){.navbar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}}
+header{padding:40px 0 24px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;align-items:start;margin-top:26px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.code{background:#120a16;border-radius:12px;padding:10px 0;font:13px/1.5 'JetBrains Mono',monospace;max-height:520px;overflow:auto}
+.code button{display:block;width:100%;text-align:left;background:none;border:0;color:#d9cce0;font:inherit;padding:3px 14px 3px 10px;border-left:3px solid transparent;cursor:pointer;white-space:pre-wrap;overflow-wrap:anywhere}
+.code button:hover{background:#21142a}
+.code button.on{background:#2c1b35;border-left-color:var(--rose);color:#fff}
+.code button.done{color:#fff}
+.code .cm{color:#8f7aa8;padding:3px 14px 3px 13px;white-space:pre-wrap}
+.k{color:var(--rose)}.s{color:#9fe0b0}.n{color:var(--m4)}
+.stage{background:#120a16;border-radius:12px;padding:12px}
+.stage svg{width:100%;height:auto;display:block}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.ctl button,.tog button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg3);color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer}
+.ctl button:hover,.tog button:hover{border-color:var(--dusk)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.ctl .pos{color:var(--mute);font-size:14px;margin-left:4px}
+.cap{margin-top:10px;min-height:3.2em;color:var(--ink);font-size:15px}
+.cap b{color:var(--rose);font-weight:600}
+.legend-inline{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;color:var(--mute);font-size:13px}
+.legend-inline i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:30px}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi b{display:block;font:300 clamp(30px,4vw,44px)/1 'Inter Tight',sans-serif;color:var(--rose)}
+.kpi span{color:var(--mute);font-size:14px}
+figure{margin:20px 0 0}figure svg{width:100%;height:auto;display:block}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:80ch}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+.ladder{margin-top:18px;display:grid;gap:8px}
+.rung{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 4em;gap:12px;align-items:center}
+.rung .lab{font-weight:600;font-size:15px}
+.rung .lab small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.track{background:var(--bg3);border-radius:6px;height:28px;position:relative;overflow:hidden}
+.fill{height:100%;background:var(--dusk);border-radius:6px}
+.rung.last .fill{background:var(--rose)}
+.rung .v{font:500 15px 'JetBrains Mono',monospace;text-align:right}
+@media(max-width:600px){.rung{grid-template-columns:minmax(0,1fr) 3.5em}.rung .track{grid-column:1/-1;order:3}}
+.bars{display:grid;gap:7px;margin-top:16px}
+.bar{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:12px;align-items:center;font-size:14px}
+.bar .t{position:relative;height:26px;background:var(--bg3);border-radius:5px}
+.bar .f{height:100%;border-radius:5px;background:var(--dusk)}
+.bar.us .f{background:var(--rose)}.bar.base .f{background:#5a4766}
+.bar .t span{position:absolute;left:8px;top:3px;font:500 13px 'JetBrains Mono',monospace;color:#fff}
+.bar.us .nm{color:var(--rose);font-weight:600}
+@media(max-width:560px){.bar{grid-template-columns:minmax(0,1fr)}.bar .nm{margin-bottom:-4px}}
+.tog{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tog button[aria-pressed=true]{background:var(--rose);color:#1a0f1f;border-color:var(--rose)}
+.stackbar{display:flex;height:54px;border-radius:8px;overflow:hidden;margin-top:18px}
+.stackbar div{display:flex;align-items:center;justify-content:center;font:600 13px Inter;color:#1a0f1f;border-right:2px solid var(--bg)}
+.tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 28px;margin-top:20px}
+.tracks div{font-size:14px;color:var(--mute)}
+.tracks b{color:var(--ink);font-size:15px}
+.tracks i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin-top:14px}
+th{text-align:left;color:var(--mute);font-weight:500;font-size:13px;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{white-space:nowrap}
+.tree{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 36px;margin-top:16px}
+@media(max-width:800px){.tree{grid-template-columns:minmax(0,1fr)}}
+.dir{padding:12px 0;border-bottom:1px solid var(--line)}
+.dir a{font:500 15px 'JetBrains Mono',monospace;text-decoration:none}
+.dir p{margin:4px 0 0;color:var(--mute);font-size:14.5px}
+.dir code{color:var(--ink)}
+.pill{display:inline-block;font-size:12.5px;padding:1px 8px;border-radius:999px;background:var(--bg3);color:var(--mute);margin-left:6px;vertical-align:2px}
+pre{background:#120a16;border-radius:10px;padding:14px 16px;font:13px/1.55 'JetBrains Mono',monospace;margin:0;color:#e6d9ec}
+.cpy{position:relative}.cpy button{position:absolute;top:8px;right:8px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg3);color:var(--ink);font:500 13px Inter;cursor:pointer}
+.note{color:var(--mute);font-size:13.5px;margin-top:14px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;margin-top:20px}
+@media(max-width:800px){.split{grid-template-columns:minmax(0,1fr)}}
+.big{font:300 clamp(40px,6vw,64px)/1 'Inter Tight',sans-serif;color:var(--rose)}
+.arrow{color:var(--mute);font-size:28px;margin:0 8px}
+footer{padding:36px 0 60px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+svg text{font-family:Inter,sans-serif}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<div class="navbar"><nav class="scroll" aria-label="Sections">
+<a href="#build">Build a layout</a><a href="#loop">The loop</a><a href="#gates">Verifier gates</a><a href="#api">Layout API</a><a href="#repo">Repo map</a><a href="#bench">Benchmark</a><a href="#results">Results</a><a href="#hier">Hierarchy</a><a href="#firewall">Behind the firewall</a><a href="#run">Run it</a>
+</nav></div>
+
+<header class="wrap" id="build">
+<h1>TSUMIKI: a small local model writes the floorplan, a compiler draws the masks, and an independent checker grades only the GDS</h1>
+<p class="lede" style="margin-top:16px">TSUMIKI (積み木, “building blocks”) is an open-source system from Keio University for laying out analogue chip circuits automatically, on the open SKY130 process. A language model never draws polygons. It writes a short Python <code>build(c)</code> program saying where the transistors go: grouping, symmetry, guard rings, power. A fixed compiler turns that into real mask geometry. Step through the shipped two-stage Miller OTA example below to watch the blocks stack up.</p>
+
+<div class="hero">
+ <div>
+  <div class="code" id="code" role="list" aria-label="examples/ota_2stage_miller.py, click a line to build up to it"></div>
+ </div>
+ <div>
+  <div class="stage"><svg id="lay" viewBox="0 0 560 420" role="img" aria-label="Stylised SKY130 layout of a two-stage OTA built up one API call at a time"></svg></div>
+  <div class="ctl">
+   <button id="prev" aria-label="Previous step">Back</button>
+   <button id="play">Play</button>
+   <button id="next" aria-label="Next step">Next</button>
+   <span class="pos" id="pos"></span>
+  </div>
+  <div class="cap" id="cap" aria-live="polite"></div>
+  <div class="legend-inline">
+   <span><i style="background:var(--diff)"></i>diffusion</span><span><i style="background:var(--poly)"></i>poly gate / resistor</span><span><i style="background:var(--nw);opacity:.5"></i>n-well</span><span><i style="background:var(--tap)"></i>guard ring tap</span><span><i style="background:var(--m3)"></i>met3</span><span><i style="background:var(--m4)"></i>met4</span><span><i style="background:var(--cap)"></i>MIM cap</span>
+  </div>
+ </div>
+</div>
+<p class="note">Stylised drawing, not to scale. Device names and call order are from <code>examples/ota_2stage_miller.py</code> in the repo. The model never passes W, L or net names: those are bound from the task JSON automatically.</p>
+
+<div class="kpis">
+ <div class="kpi"><b>253</b><span>public SKY130 tasks, 154 circuit families</span></div>
+ <div class="kpi"><b>92.7%</b><span>Leaf-164 best-of-4, local TSUMIKI-27B</span></div>
+ <div class="kpi"><b>12 / 16</b><span>58–110-device subsystems, via hierarchy</span></div>
+ <div class="kpi"><b>0 bytes</b><span>sent to the cloud: weights run on 1–2 local GPUs</span></div>
+</div>
+</header>
+
+<section id="loop" class="alt"><div class="wrap">
+<h2>One task is a closed loop of up to 5 rounds, run 4 times</h2>
+<p class="lede">The harness in <code>eval/eval_vllm.py</code> sends the API doc and the task to a locally served model, runs the returned program in a locked-down sandbox, then grades the GDS file it produced. The grader's structured feedback becomes the next user turn. A task counts as solved (“best-of-4”) if any of 4 seeded runs passes within 5 rounds.</p>
+<figure>
+<svg viewBox="0 0 1000 330" role="img" aria-label="Loop: task and API doc go to a local model, which writes a Python program; the sandboxed compiler turns it into output.gds; the mask-only verifier grades the GDS and returns JSON feedback to the model for the next round. Everything runs on-premise.">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c4b3cc"/></marker>
+<marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8fa3"/></marker></defs>
+<rect x="6" y="6" width="988" height="318" rx="16" fill="none" stroke="#8f7aa8" stroke-dasharray="6 6"/>
+<text x="22" y="30" fill="#8f7aa8" font-size="13">On-premise boundary: model, compiler and verifier all run locally</text>
+<g font-size="13" fill="#f7eef5">
+<rect x="24" y="64" width="150" height="104" rx="10" fill="#2f1f38"/>
+<text x="99" y="92" text-anchor="middle" font-weight="600">Prompt</text>
+<text x="99" y="114" text-anchor="middle" fill="#c4b3cc">API_DOC.md</text>
+<text x="99" y="132" text-anchor="middle" fill="#c4b3cc">+ task JSON</text>
+<text x="99" y="150" text-anchor="middle" fill="#c4b3cc">(devices, nets, rules)</text>
+<rect x="214" y="64" width="160" height="104" rx="10" fill="#ff8fa3"/>
+<text x="294" y="92" text-anchor="middle" font-weight="600" fill="#1a0f1f">Local model</text>
+<text x="294" y="114" text-anchor="middle" fill="#1a0f1f">TSUMIKI-27B / 9B</text>
+<text x="294" y="132" text-anchor="middle" fill="#1a0f1f">served by vLLM</text>
+<text x="294" y="150" text-anchor="middle" fill="#1a0f1f">think on repair rounds</text>
+<rect x="414" y="64" width="176" height="104" rx="10" fill="#2f1f38"/>
+<text x="502" y="92" text-anchor="middle" font-weight="600">bwrap sandbox</text>
+<text x="502" y="114" text-anchor="middle" fill="#c4b3cc">static check of build(c)</text>
+<text x="502" y="132" text-anchor="middle" fill="#c4b3cc">SKY130 PCells + router</text>
+<text x="502" y="150" text-anchor="middle" fill="#c4b3cc">45 s CPU, 3 GiB, no net</text>
+<rect x="630" y="88" width="104" height="56" rx="10" fill="#120a16" stroke="#5fd0e0"/>
+<text x="682" y="121" text-anchor="middle" font-weight="600" fill="#5fd0e0">output.gds</text>
+<rect x="774" y="64" width="200" height="104" rx="10" fill="#2f1f38"/>
+<text x="874" y="92" text-anchor="middle" font-weight="600">Mask-only verifier</text>
+<text x="874" y="114" text-anchor="middle" fill="#c4b3cc">Magic DRC, Netgen LVS</text>
+<text x="874" y="132" text-anchor="middle" fill="#c4b3cc">constraints, area, density</text>
+<text x="874" y="150" text-anchor="middle" fill="#c4b3cc">R+C extract + ngspice</text>
+</g>
+<g stroke="#c4b3cc" stroke-width="1.6" fill="none">
+<line x1="174" y1="116" x2="210" y2="116" marker-end="url(#ah)"/>
+<line x1="374" y1="116" x2="410" y2="116" marker-end="url(#ah)"/>
+<line x1="590" y1="116" x2="626" y2="116" marker-end="url(#ah)"/>
+<line x1="734" y1="116" x2="770" y2="116" marker-end="url(#ah)"/>
+</g>
+<g font-size="12" fill="#c4b3cc">
+<text x="392" y="56" text-anchor="middle">program.py</text>
+<text x="752" y="56" text-anchor="middle">only this crosses</text>
+</g>
+<path d="M874 168 V250 H294 V172" fill="none" stroke="#ff8fa3" stroke-width="2" marker-end="url(#ahr)"/>
+<text x="584" y="240" text-anchor="middle" font-size="13" fill="#ff8fa3">FEEDBACK.json: DRC rule hits, LVS mismatch detail, failed constraints, ρ, PEX</text>
+<text x="584" y="276" text-anchor="middle" font-size="13" fill="#f7eef5">round 2…5: “Verifier feedback from the previous submission (deterministic)”</text>
+<text x="584" y="300" text-anchor="middle" font-size="12" fill="#8f7aa8">stop on first full pass · repeat with 4 seeds · best-of-4 = solved</text>
+</svg>
+<figcaption>The verifier never sees the program or the API's intent calls: it re-reads the flattened GDS from disk, so a layout can't pass by declaring something it didn't draw.</figcaption>
+</figure>
+<div class="split">
+ <div><h3>Why intent, not polygons</h3><p class="lede" style="font-size:15.5px">Asking a model for raw GDSII is fragile; hand-written generators hide decisions. TSUMIKI splits the job: the model picks floorplan intent (rows, interdigitation, common-centroid, guards, power, shielding) and the deterministic compiler instantiates unmodified foundry PCells and routes Manhattan wires. <code>eval/eval_raw_gds.py</code> is the ablation that asks for raw geometry instead.</p></div>
+ <div><h3>Two routing levels</h3><p class="lede" style="font-size:15.5px"><b>L1</b> (default): the model only places; the harness checks completeness, auto-routes every net, labels pins and saves. <code>route</code>, <code>wire</code> and <code>via</code> are blocked. <b>L2</b>: the model may also call <code>c.route(net, ports, waypoints)</code>. Calls to <code>route_all</code>, <code>save</code>, <code>finish</code> and friends are always refused.</p></div>
+</div>
+</div></section>
+
+<section id="gates"><div class="wrap">
+<h2>The verifier is a ladder: each gate must pass before the next runs</h2>
+<p class="lede">From <code>verifier/verify.py</code>. With early exit on, a failure stops grading and the partial reward below is what reinforcement learning sees. The same ladder grades every model, cloud or local.</p>
+<div class="ladder" id="ladder"></div>
+<div class="two" style="margin-top:30px">
+ <div><h3>Beyond the strict pass</h3><p class="lede" style="font-size:15.5px"><b>Density ρ</b> (active area ÷ bounding box) must reach 0.10 for leaf blocks and 0.09 for subsystems, with aspect ratio ≤ 4 and area ≤ 1.5× the task bound. <b>Electrical tracks</b> then run zero-threshold Magic R+C extraction and the task's <code>ngspice</code> testbenches (AC open-loop, DC follower and so on) on the extracted netlist.</p></div>
+ <div><h3>Built not to be gamed</h3><p class="lede" style="font-size:15.5px">Structure is checked <i>unmerged</i>: the count and W/L of physical gate fingers in the GDS must match the schematic exactly, so Netgen's device merging can't hide a missing finger. Same-name labels never connect. Results are cached by the SHA-256 of the GDS, verifier source and PDK files.</p></div>
+</div>
+</div></section>
+
+<section id="api" class="alt"><div class="wrap">
+<h2>The layout API: about 20 calls the model can make</h2>
+<p class="lede">Documented in <code>tsumiki/docs/API_DOC.md</code>, which is pasted verbatim into the system prompt. Units are µm on a 0.005 µm grid. The model owns placement decisions; device sizes and connectivity are bound from the task and can't be overridden.</p>
+<table class="stack">
+<thead><tr><th>Group</th><th>Calls</th><th>What it decides</th></tr></thead>
+<tbody id="apiT"></tbody>
+</table>
+<div class="split">
+<div><h3>Typed errors become feedback</h3><p class="lede" style="font-size:15.5px"><code>OffGridError</code>, <code>DeviceOverlapError</code>, <code>TaskSpecOverrideError</code> (passing <code>w</code>/<code>l</code>), <code>WrongConnectionError</code>, <code>ImpossibleSharingError</code>, <code>LegacyAPIError</code>, <code>RoutingError</code>. Each comes back to the model as a precise message rather than a crash.</p></div>
+<div><h3>Sandbox rules</h3><p class="lede" style="font-size:15.5px">Only <code>import math</code> and <code>Port</code>. No classes, try/except, <code>with</code>, generators, <code>getattr</code>, files or network. Runs in Bubblewrap with libseccomp (Linux only); 45 s CPU, 60 s wall, 3 GiB RAM. It fails closed: no sandbox, no run.</p></div>
+</div>
+</div></section>
+
+<section id="repo"><div class="wrap">
+<h2>Repository map</h2>
+<p class="lede">Three pillars (the API and compiler, the verifier, the benchmark and harnesses), plus a GUI and the experimental hierarchical assembler.</p>
+<div class="tree" id="tree"></div>
+</div></section>
+
+<section id="bench" class="alt"><div class="wrap">
+<h2>253 tasks across 8 tracks, from 2-transistor mirrors to 110-device subsystems</h2>
+<p class="lede">All in <code>benchmarks/</code> and mirrored on Hugging Face as <code>keio-csg/tsumiki-sky130-bench</code>: inputs only, no reference solutions. Each task carries the SPICE netlist, ports, devices with W/L/nf/m, an area bound and constraints such as symmetric pairs, matching groups and external pins.</p>
+<div class="stackbar" id="sb" role="img" aria-label="Task counts by track: Easy 108, Medium plus Constrained 45, Electrical 20, Subsystem 16, Confirmation 6, Blind-Elec 26, Macro 20, Hard-12 RC-PEX 12"></div>
+<div class="tracks" id="tracks"></div>
+</div></section>
+
+<section id="results"><div class="wrap">
+<h2>Local TSUMIKI-27B matches Claude Sonnet 5.5 on leaf blocks and runs on 1–2 GPUs</h2>
+<p class="lede">Same prompt, API doc, task JSON and 4-run × 5-round budget for every model. Pick a metric. Rose bars are the released TSUMIKI weights; grey bars are non-LLM placers driving the same compiler.</p>
+<div class="tog" id="tog" role="group" aria-label="Metric"></div>
+<div class="bars" id="bars"></div>
+<p class="note" id="barnote"></p>
+<div class="split" style="margin-top:34px">
+ <div><h3>Blind-Elec-26: post-layout electrical signoff</h3><p class="lede" style="font-size:15.5px">26 topologies frozen by SHA-256 before evaluation; pass requires DRC, LVS and the ngspice testbenches on extracted R+C.</p><div class="bars" id="blind"></div></div>
+ <div><h3>Why the base model isn't enough</h3><p class="lede" style="font-size:15.5px">The 27B base (Qwen3.8-27B) with reasoning on solves 56.1% of Leaf-164 using 32.1 model calls per solved task. After verifier-guided self-play and RL it solves 92.7% at 13.4 calls. The 9B is distilled from the 27B and fits a single 12–32 GB GPU.</p></div>
+</div>
+<p class="note">Figures as reported in the repository README for release v3.0; not re-run for this page.</p>
+</div></section>
+
+<section id="hier" class="alt"><div class="wrap">
+<h2>Big circuits: flat synthesis collapses, hierarchy restores it</h2>
+<p class="lede">At 58–110 devices every model but one scores 0/16 writing a single flat program. <code>tsumiki/experimental/hier/</code> splits the problem, has the model lay out each leaf, then assembles them without touching what the leaves guaranteed.</p>
+<figure>
+<svg viewBox="0 0 1000 250" role="img" aria-label="Five-stage hierarchical flow: partition the flat netlist into 3 to 6 leaves, compile and verify each leaf with the model, shelf-pack the leaf blocks by translation only, route power on M5 and signals with an A-star router, then grade the flattened GDS with the unchanged flat verifier.">
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c4b3cc"/></marker></defs>
+<g id="hsteps"></g>
+<g stroke="#c4b3cc" stroke-width="1.6"><line x1="186" y1="90" x2="208" y2="90" marker-end="url(#ah2)"/><line x1="386" y1="90" x2="408" y2="90" marker-end="url(#ah2)"/><line x1="586" y1="90" x2="608" y2="90" marker-end="url(#ah2)"/><line x1="786" y1="90" x2="808" y2="90" marker-end="url(#ah2)"/></g>
+</svg>
+<figcaption>Leaves move by pure (dx, dy) translation on the 5 nm grid, never rotated or mirrored, so symmetry, common-centroid and guard-ring properties proven at leaf level still hold in the final chip.</figcaption>
+</figure>
+<div class="split">
+ <div><div class="big">0 → 12 <span style="font-size:.45em;color:var(--mute)">of 16</span></div><p class="lede" style="font-size:15.5px;margin-top:8px">Subsystem-16 for local TSUMIKI-27B, flat versus hierarchical. The 9B reaches 6/16 hierarchically. On 6 further unseen subsystems (Confirmation-6) the 27B gets 2/6.</p></div>
+ <div><p class="lede" style="font-size:15.5px">The partitioner (<code>partition_subcircuits.py</code>) cuts with constraint-atomic graph partitioning plus Fiduccia–Mattheyses refinement: never splits a symmetric pair or matching group, covers every device exactly once, and derives leaf ports from the nets shared across blocks. Run it with <code>eval/eval_hier_vllm.py</code>.</p></div>
+</div>
+</div></section>
+
+<section id="firewall"><div class="wrap">
+<h2>Behind the foundry firewall: keep the API, swap the backend</h2>
+<p class="lede">Commercial process files can't leave the fab. Because the model only speaks layout intent, the same policy moves to a restricted process by swapping the local compiler and checking tools, then adapting on-premise with self-play. These backends and adapters are not in the public repo.</p>
+<figure>
+<svg viewBox="0 0 1000 220" role="img" aria-label="The same intent program feeds three interchangeable backends: open SKY130 with Magic, Netgen and ngspice, which is in the repo; and on-premise 65-nanometre and 16-nanometre FinFET backends with Calibre and HSPICE, which are not.">
+<defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c4b3cc"/></marker></defs>
+<rect x="330" y="14" width="340" height="58" rx="10" fill="#ff8fa3"/>
+<text x="500" y="40" text-anchor="middle" font-weight="600" font-size="15" fill="#1a0f1f">Same intent program: def build(c)</text>
+<text x="500" y="60" text-anchor="middle" font-size="13" fill="#1a0f1f">rows · guards · symmetry · power · shielding</text>
+<g stroke="#c4b3cc" stroke-width="1.6" fill="none"><path d="M500 72 V96 H170 V122" marker-end="url(#ah3)"/><path d="M500 96 V122" marker-end="url(#ah3)"/><path d="M500 96 H830 V122" marker-end="url(#ah3)"/></g>
+<g font-size="13">
+<rect x="40" y="126" width="260" height="84" rx="10" fill="#2f1f38" stroke="#5fd0e0"/>
+<text x="170" y="152" text-anchor="middle" font-weight="600" fill="#f7eef5">SKY130 (open, 130 nm)</text>
+<text x="170" y="174" text-anchor="middle" fill="#c4b3cc">Magic · Netgen · ngspice</text>
+<text x="170" y="196" text-anchor="middle" fill="#5fd0e0">in this repo</text>
+<rect x="370" y="126" width="260" height="84" rx="10" fill="#2f1f38"/>
+<text x="500" y="152" text-anchor="middle" font-weight="600" fill="#f7eef5">65 nm planar CMOS</text>
+<text x="500" y="174" text-anchor="middle" fill="#c4b3cc">Calibre DRC/LVS/xRC · HSPICE</text>
+<text x="500" y="196" text-anchor="middle" fill="#8f7aa8">on-premise only</text>
+<rect x="700" y="126" width="260" height="84" rx="10" fill="#2f1f38"/>
+<text x="830" y="152" text-anchor="middle" font-weight="600" fill="#f7eef5">16 nm FinFET</text>
+<text x="830" y="174" text-anchor="middle" fill="#c4b3cc">Calibre · HSPICE</text>
+<text x="830" y="196" text-anchor="middle" fill="#8f7aa8">on-premise only</text>
+</g>
+</svg>
+</figure>
+<div class="split">
+ <div><h3>Warm start from SKY130 versus cold start (Transfer-32)</h3><div class="bars" id="xfer"></div></div>
+ <div><h3>A layout that passes every check can still fail</h3><p class="lede" style="font-size:15.5px">On a 65 nm current-steering DAC that passed Calibre DRC, LVS and capacitance checks, separate n-well islands per device made simulated bias current jump +324% through the well-proximity effect. Merging them into one well sheet brought it from 676 µA back to 141 µA with no change in capacitance. On unmodified human tape-out schematics, the adapted model reached 6/7 strictly unseen blocks.</p></div>
+</div>
+</div></section>
+
+<section id="run" class="alt"><div class="wrap">
+<h2>Run it</h2>
+<p class="lede">Needs Linux (for the sandbox), Magic, Netgen, ngspice, bubblewrap and the SKY130A PDK, with <code>PDK_ROOT</code> and <code>PDK=sky130A</code> set.</p>
+<div class="two">
+<div>
+<h3>1. Install and run the OTA example</h3>
+<div class="cpy"><pre id="c1">git clone https://github.com/Keio-CSG/tsumiki.git
+cd tsumiki
+pip install -e ".[dev]"
+python examples/run_example.py --example ota_2stage_miller
+pytest tests/test_unit.py</pre><button data-c="c1">Copy</button></div>
+<h3 style="margin-top:22px">2. Serve a model locally</h3>
+<div class="cpy"><pre id="c2">export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1 HF_HUB_DISABLE_TELEMETRY=1
+vllm serve keio-csg/tsumiki-27b-fp8 \
+  --language-model-only --served-model-name tsumiki-27b \
+  --max-model-len 16384 --port 8000
+# single GPU: bash scripts/serve_tsumiki_9b.sh</pre><button data-c="c2">Copy</button></div>
+</div>
+<div>
+<h3>3. Evaluate</h3>
+<div class="cpy"><pre id="c3">python eval/eval_vllm.py \
+  --tasks-json benchmarks/easy_108.json \
+  --out-dir runs/eval_easy \
+  --base-url http://127.0.0.1:8000 \
+  --model-name tsumiki-27b \
+  --rounds 5 --seeds 4 --thinking-mode repair_only
+# add --functional-pex for electrical tracks
+# eval/eval_hier_vllm.py for Subsystem-16</pre><button data-c="c3">Copy</button></div>
+<h3 style="margin-top:22px">Released weights</h3>
+<table class="stack"><thead><tr><th>Model</th><th>What it is</th><th>Hardware</th></tr></thead><tbody>
+<tr><td><code>tsumiki-27b-fp8</code></td><td>Merged block-FP8, 27.6 GiB, no LoRA flag needed</td><td>1× 48–96 GB or 2× 24–32 GB</td></tr>
+<tr><td><code>tsumiki-27b-lora</code></td><td>Qwen3.8-27B + rank-32 LoRA (609 MB)</td><td>1× 48–96 GB or 2× 32 GB</td></tr>
+<tr><td><code>tsumiki-9b-lora</code></td><td>Qwen3.5-9B + rank-32 LoRA (223 MB), distilled</td><td>1× 12–32 GB</td></tr>
+</tbody></table>
+</div>
+</div>
+</div></section>
+
+<footer><div class="wrap">
+<p>Source: <a href="https://github.com/Keio-CSG/tsumiki/tree/main">github.com/Keio-CSG/tsumiki</a>, release v3.0 (Apache-2.0). Paper: <a href="https://arxiv.org/abs/2612.03056">arXiv 2612.03056</a>, Yoshioka, 2026. Code structure read from the repository; benchmark and transfer figures are as reported in its README.</p>
+</div></footer>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const steps=[
+ {c:'<span class="k">def</span> build(c):',cap:'<b>Start.</b> The task supplies 11 devices with fixed sizes and nets. The program only decides where they go.'},
+ {c:'    r_bias = c.row([<span class="s">"XM_b0"</span>, <span class="s">"XM_tail"</span>], 0.0, 0.0, guard=<span class="n">False</span>)',cap:'<b>c.row</b> puts the bias mirror and tail source in one shared-diffusion row: neighbouring fingers share a source/drain strip, which saves area and improves matching.'},
+ {c:'    x_in, y_in = c.align_block([r_bias], side=<span class="s">"top"</span>, gap=1.2)\n    r_in = c.row([<span class="s">"XM_in_p"</span>, <span class="s">"XM_in_n"</span>], x_in, y_in, guard=<span class="n">False</span>)',cap:'<b>c.align_block</b> returns a snapped point 1.2 µm above the bias row, and the differential input pair goes there. Positions are relative, so the model never computes raw coordinates.'},
+ {c:'    d_s2n = c.place(<span class="s">"XM_s2_n"</span>, x_s2n, y_s2n, guard=<span class="n">False</span>)',cap:'<b>c.place</b> drops the second-stage NMOS to the right of both rows.'},
+ {c:'    g_n = c.shared_guard(<span class="s">"nfet"</span>, <span class="s">"VSS"</span>, [r_bias, r_in, d_s2n], margin=0.6)',cap:'<b>c.shared_guard</b> wraps all NMOS in one P+ tap ring tied to VSS, isolating them from noise and setting the body potential.'},
+ {c:'    r_ld = c.row([<span class="s">"XM_ld_p"</span>, <span class="s">"XM_ld_n"</span>, <span class="s">"XM_ld_n"</span>, <span class="s">"XM_ld_p"</span>,\n                  <span class="s">"XM_ld_p"</span>, <span class="s">"XM_ld_n"</span>, <span class="s">"XM_ld_n"</span>, <span class="s">"XM_ld_p"</span>], x_p, y_p)',cap:'<b>Interdigitation.</b> The PMOS mirror load is written finger by finger as A B B A A B B A, a common-centroid pattern: both devices share the same centre, so process gradients cancel.'},
+ {c:'    d_s2p = c.place(<span class="s">"XM_s2_p"</span>, x_s2p, y_s2p, guard=<span class="n">False</span>)',cap:'The second-stage PMOS sits beside the load row.'},
+ {c:'    g_p = c.shared_guard(<span class="s">"pfet"</span>, <span class="s">"VDD"</span>, [r_ld, d_s2p], margin=0.6)',cap:'<b>PMOS guard.</b> An N+ ring to VDD plus the n-well that PMOS devices need. It was placed 2.6 µm above the NMOS ring, the minimum bare n/p gap in SKY130.'},
+ {c:'    d_rz = c.place(<span class="s">"XR_z"</span>, x_rz, y_rz, guard=<span class="n">True</span>)',cap:'The nulling resistor for Miller compensation is a poly resistor with its own guard ring, aligned to the right of both domains.'},
+ {c:'    c.place(<span class="s">"XC_m"</span>, x_cm, y_cm, guard=<span class="n">False</span>)',cap:'The Miller capacitor is a metal-insulator-metal (MIM) cap built on met3, so it can sit beside the transistors.'},
+ {c:'    c.diff_pair(<span class="s">"INP"</span>, <span class="s">"INN"</span>)',cap:'<b>c.diff_pair</b> routes the two inputs first, as matched symmetric tracks, so both see the same parasitics.'},
+ {c:'    c.shield_net(<span class="s">"N1"</span>, shield=<span class="s">"VSS"</span>)',cap:'<b>c.shield_net</b> flanks the sensitive first-stage output N1 with grounded wires to block coupling.'},
+ {c:'    c.power_ring(<span class="s">"VDD"</span>, <span class="s">"VSS"</span>, width=1.2, margin=0.9, via_size=1.0)',cap:'<b>c.power_ring</b> adds wide met3 rails, VDD on top and VSS at the bottom, with multi-cut vias down to the guard rings.'},
+ {c:'<span style="color:#8f7aa8"># harness (L1): route every remaining net, label pins, write output.gds</span>',cap:'<b>Compiler takes over.</b> In L1 the harness checks every device was placed exactly once, routes all remaining nets on Manhattan met3/met4, labels pins and writes <code>output.gds</code>, the only thing the verifier will read.'}
+];
+// Layout shapes: s = step at which it appears
+const S=[];
+const R=(s,x,y,w,h,a)=>S.push({s,t:'rect',x,y,w,h,a});
+const T=(s,x,y,txt,a)=>S.push({s,t:'text',x,y,txt,a});
+const L=(s,pts,a)=>S.push({s,t:'poly',pts,a});
+function row(s,x,y,w,h,labels){
+ R(s,x,y,w,h,{fill:'#5fbf7a',opacity:.85,rx:2});
+ const n=labels.length,g=w/(n+0.0);
+ labels.forEach((l,i)=>{
+  const cx=x+g*i+g/2;
+  R(s,cx-3,y-7,6,h+14,{fill:'#e0564f'});
+  if(l)T(s,cx,y+h+20,l,{fill:'#f7eef5','font-size':10,'text-anchor':'middle'});
+ });
+}
+// 1 bias row
+row(1,70,318,150,30,['b0','b0','tail','tail']);
+// 2 input row
+row(2,70,262,150,30,['in_p','in_n','in_n','in_p']);
+// 3 s2n
+row(3,246,262,60,86,['s2','s2']);
+// 4 N guard
+R(4,48,236,276,140,{fill:'none',stroke:'#d9c27a','stroke-width':7,rx:3});
+T(4,58,230,'P+ guard · VSS',{fill:'#d9c27a','font-size':11});
+// 7 nwell + P guard (drawn under PMOS, step 7)
+R(7,44,58,292,150,{fill:'#c9a46a',opacity:.16,rx:3});
+R(7,52,66,276,134,{fill:'none',stroke:'#d9c27a','stroke-width':7,rx:3});
+T(7,58,54,'n-well + N+ guard · VDD',{fill:'#d9c27a','font-size':11});
+// 5 load row ABBA ABBA
+row(5,70,104,196,44,['A','B','B','A','A','B','B','A']);
+T(5,168,92,'XM_ld: common centroid',{fill:'#c4b3cc','font-size':10,'text-anchor':'middle'});
+// 6 s2p
+row(6,282,90,36,80,['s2p']);
+// 8 Rz
+R(8,360,90,58,260,{fill:'none',stroke:'#d9c27a','stroke-width':6,rx:3});
+R(8,378,108,22,224,{fill:'#e0564f',opacity:.9,rx:2});
+R(8,378,108,22,12,{fill:'#5fd0e0'});R(8,378,320,22,12,{fill:'#5fd0e0'});
+T(8,389,366,'XR_z',{fill:'#f7eef5','font-size':11,'text-anchor':'middle'});
+// 9 Cm
+R(9,438,150,92,104,{fill:'#5fd0e0',opacity:.35,rx:2});
+R(9,448,160,72,84,{fill:'#b48cff',opacity:.9,rx:2});
+T(9,484,206,'XC_m',{fill:'#1a0f1f','font-size':12,'font-weight':600,'text-anchor':'middle'});
+T(9,484,272,'MIM',{fill:'#c4b3cc','font-size':10,'text-anchor':'middle'});
+// 10 diff pair
+L(10,[[6,272],[40,272],[40,258],[88,258]],{stroke:'#5fd0e0','stroke-width':4,fill:'none'});
+L(10,[[6,284],[30,284],[30,226],[56,226],[56,250],[146,250],[146,258]],{stroke:'#5fd0e0','stroke-width':4,fill:'none'});
+T(10,8,266,'INP',{fill:'#5fd0e0','font-size':10});T(10,8,300,'INN',{fill:'#5fd0e0','font-size':10});
+// 11 shield N1
+L(11,[[196,218],[440,218]],{stroke:'#f2b45a','stroke-width':4,fill:'none'});
+L(11,[[196,210],[440,210]],{stroke:'#8f7aa8','stroke-width':2.5,fill:'none'});
+L(11,[[196,226],[440,226]],{stroke:'#8f7aa8','stroke-width':2.5,fill:'none'});
+T(11,430,240,'N1 + VSS shields',{fill:'#f2b45a','font-size':10,'text-anchor':'end'});
+// 12 power ring
+R(12,20,14,520,16,{fill:'#5fd0e0',rx:2});R(12,20,392,520,16,{fill:'#5fd0e0',rx:2});
+T(12,28,26,'VDD',{fill:'#1a0f1f','font-size':11,'font-weight':600});T(12,28,404,'VSS',{fill:'#1a0f1f','font-size':11,'font-weight':600});
+[[100,30,66],[260,30,66],[100,376,392],[260,376,392],[389,30,90],[389,350,392]].forEach(([x,y1,y2])=>{L(12,[[x,y1],[x,y2]],{stroke:'#f2b45a','stroke-width':5,fill:'none'});R(12,x-5,y2-6,10,10,{fill:'#fff',opacity:.8})});
+// 13 router
+[[[145,104],[145,78],[300,78],[300,90]],[[300,170],[300,190],[340,190],[340,150],[438,150]],[[180,292],[180,306]],[[220,330],[238,330],[238,300],[246,300]],[[276,262],[276,218]],[[400,218],[438,218]],[[110,148],[110,190],[196,190],[196,218]]].forEach(p=>L(13,p,{stroke:'#f2b45a','stroke-width':2,fill:'none','stroke-dasharray':'5 3'}));
+T(13,548,190,'auto-routed',{fill:'#f2b45a','font-size':10,'text-anchor':'end'});
+
+const svg=document.getElementById('lay');
+const els=S.map(o=>{
+ let e;
+ if(o.t==='rect'){e=document.createElementNS(NS,'rect');e.setAttribute('x',o.x);e.setAttribute('y',o.y);e.setAttribute('width',o.w);e.setAttribute('height',o.h)}
+ else if(o.t==='text'){e=document.createElementNS(NS,'text');e.setAttribute('x',o.x);e.setAttribute('y',o.y);e.textContent=o.txt}
+ else{e=document.createElementNS(NS,'polyline');e.setAttribute('points',o.pts.map(p=>p.join(',')).join(' '));e.setAttribute('stroke-linejoin','round')}
+ for(const k in o.a)e.setAttribute(k,o.a[k]);
+ e.style.transition='opacity .35s';
+ svg.appendChild(e);return [o.s,e,+(o.a.opacity??1)];
+});
+const code=document.getElementById('code');
+code.innerHTML=steps.map((s,i)=>`<button role="listitem" data-i="${i}">${s.c}</button>`).join('');
+const btns=[...code.querySelectorAll('button')];
+let cur=0,timer=null;
+function show(n){
+ cur=Math.max(0,Math.min(steps.length-1,n));
+ els.forEach(([s,e,op])=>{e.style.opacity=s>cur?0:(s===cur||cur===steps.length-1?op:op*0.55)});
+ btns.forEach((b,i)=>{b.classList.toggle('on',i===cur);b.classList.toggle('done',i<cur)});
+ document.getElementById('cap').innerHTML=steps[cur].cap;
+ document.getElementById('pos').textContent=`Step ${cur} of ${steps.length-1}`;
+}
+function stop(){clearInterval(timer);timer=null;document.getElementById('play').textContent='Play'}
+code.addEventListener('click',e=>{const b=e.target.closest('button');if(b){stop();show(+b.dataset.i)}});
+document.getElementById('prev').onclick=()=>{stop();show(cur-1)};
+document.getElementById('next').onclick=()=>{stop();show(cur+1)};
+document.getElementById('play').onclick=()=>{
+ if(timer){stop();return}
+ if(cur>=steps.length-1)show(0);
+ document.getElementById('play').textContent='Pause';
+ timer=setInterval(()=>{if(cur>=steps.length-1){stop();return}show(cur+1)},1700);
+};
+document.querySelector('.hero').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){stop();show(cur+1)}if(e.key==='ArrowLeft'){stop();show(cur-1)}});
+show(steps.length-1);
+
+// Gate ladder
+const gates=[
+ ['Program runs','compiles in sandbox, writes GDS',0],
+ ['GDS precheck','safe cell names, geometry, pins',0.05],
+ ['Magic DRC','full rule deck, zero violations',0.10],
+ ['Structure + Netgen LVS','unmerged W/L/nf/m, unique match',0.25],
+ ['Constraints','symmetry, common-centroid, guards',0.50],
+ ['Area bound','≤ task bound, aspect ≤ 4',0.75],
+ ['Strict pass','reward rises as area shrinks',1.0]
+];
+document.getElementById('ladder').innerHTML=gates.map((g,i)=>`<div class="rung${i===gates.length-1?' last':''}"><div class="lab">${g[0]}<small>${g[1]}</small></div><div class="track"><div class="fill" style="width:${Math.max(g[2]*100,1.5)}%"></div></div><div class="v">${i===gates.length-1?'0.85–1':g[2].toFixed(2)}</div></div>`).join('')+'<p class="note">Reward a submission earns if it stops at that gate (<code>gated_reward</code>). Failing to run scores 0.</p>';
+
+// API table
+const api=[
+ ['Place','<code>c.place</code>, <code>c.row</code>','One device, or a shared-diffusion row; finger order, rotation, mirror, flip, contact options'],
+ ['Compose','<code>c.align_block</code>, <code>c.floorplan</code>, <code>c.footprint</code>, <code>c.bounds</code>, <code>c.snap</code>','Relative placement of blocks; footprints before placing; grid snapping'],
+ ['Isolate','<code>c.shared_guard</code>','One tap ring and well around a group; separate wells for distinct PMOS bulk nets'],
+ ['Power','<code>c.power_ring</code>, <code>c.power_bus</code>, <code>c.net_rule</code>, <code>c.floorplan_rail</code>','Wide met3/met4 rails, wider nets and multi-cut vias for current'],
+ ['Analogue routing','<code>c.diff_pair</code>, <code>c.shield_net</code>','Matched symmetric tracks; grounded shields around sensitive nets'],
+ ['Pins and checks','<code>c.external_pin</code>, <code>c.pin_access</code>','Pin pads on the boundary; ask whether a terminal is reachable before routing'],
+ ['Route (L2 only)','<code>c.route</code>','Route one net through chosen ports and waypoints']
+];
+document.getElementById('apiT').innerHTML=api.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+
+// Repo tree
+const GH='https://github.com/Keio-CSG/tsumiki/tree/main/';
+const tree=[
+ ['tsumiki/api','API and sandbox','<code>layout_api_v2.py</code> is the API the model calls; <code>task_binding.py</code> binds sizes and nets from the task; <code>sandbox_v2.py</code> does the static check and bwrap run; <code>errors.py</code> holds the typed errors.'],
+ ['tsumiki/backends','compiler','<code>sky130_backend.py</code> instantiates foundry PCells and routes; <code>sky130_tech.json</code> holds the rules. This is the part swapped for commercial processes.'],
+ ['verifier','grader','<code>verify.py</code> is the gate ladder; <code>pipeline.py</code> is the single entry adding density and RC-PEX; <code>lvs_feedback.py</code> turns mismatches into readable feedback; <code>electrical.py</code> runs ngspice.'],
+ ['benchmarks','253 tasks','Task JSON per track, ngspice testbenches for the electrical tracks, SHA-256 manifests freezing Blind-Elec-26.'],
+ ['eval','harnesses','<code>eval_vllm.py</code> multi-round loop; <code>eval_hier_vllm.py</code> hierarchy; <code>eval_non_llm.py</code> greedy, random and annealing baselines; <code>eval_raw_gds.py</code> raw-polygon ablation; <code>prompts.py</code>.'],
+ ['tsumiki/experimental/hier','hierarchy','Partitioner, leaf-to-chip compiler with A* router and M5 power, flat grader.'],
+ ['gui','web workbench','Local or Hugging Face Spaces app: code editor, SPICE parser, schematic-to-layout view, model engine, grading worker, replays. Launch with <code>scripts/run_gui.sh</code>.'],
+ ['examples','start here','<code>ota_2stage_miller.py</code>, <code>ota_5t_diff.py</code> and <code>run_example.py</code>, which compiles and signs off end to end.'],
+ ['scripts','serving','vLLM serve scripts for 27B and 9B (BF16 and 4-bit), GUI launcher, clean-room auditor.'],
+ ['tests','tests','Unit tests and an end-to-end Magic, Netgen and ngspice smoke test.']
+];
+document.getElementById('tree').innerHTML=tree.map(t=>`<div class="dir"><a href="${GH}${t[0]}">${t[0]}/</a><span class="pill">${t[1]}</span><p>${t[2]}</p></div>`).join('');
+
+// Benchmark
+const tr=[
+ ['Easy',108,'#5fbf7a','single blocks: op-amps, comparators, mirrors, DACs, references','DRC, LVS, structure, constraints, density'],
+ ['Medium + Constrained',45,'#5fd0e0','36 multi-block macros + 9 with power-rail width limits','adds multi-block constraints'],
+ ['Electrical',20,'#b48cff','RC-PEX circuits','adds R+C extraction and ngspice'],
+ ['Subsystem-16',16,'#ff8fa3','58–110 devices','flat signoff, ρ ≥ 0.09'],
+ ['Confirmation-6',6,'#ffb3c1','70–90 devices, unseen','frozen hierarchical assembler'],
+ ['Blind-Elec-26',26,'#f2b45a','SHA-256-frozen topologies','strictly blind RC-PEX'],
+ ['Macro-20',20,'#8f7aa8','44–72-device stress macros','flat signoff'],
+ ['Hard-12',12,'#c9a46a','28–38-device stress circuits','RC-PEX']
+];
+const tot=tr.reduce((a,b)=>a+b[1],0);
+document.getElementById('sb').innerHTML=tr.map(t=>`<div style="flex:${t[1]};background:${t[2]}" title="${t[0]}: ${t[1]}">${t[1]>=16?t[1]:''}</div>`).join('');
+document.getElementById('tracks').innerHTML=tr.map(t=>`<div><i style="background:${t[2]}"></i><b>${t[0]} · ${t[1]}</b><br>${t[3]}. ${t[4]}.</div>`).join('');
+
+// Results
+const M=['Base-27B, reasoning off','Base-27B, reasoning on','claude-haiku-5-5','claude-sonnet-5-5','gpt-6.1-terra','gpt-6.1-sol','TSUMIKI-9B (local)','TSUMIKI-27B (local)','Greedy rows','Random legal','Simulated annealing'];
+const kind=[0,0,0,0,0,0,1,1,2,2,2];
+const metrics={
+ 'Leaf-164 best-of-4':{u:'%',max:100,v:[26.8,56.1,69.5,92.7,93.9,95.7,81.7,92.7,32.9,42.7,72.0],note:'Share of 164 leaf tasks solved by any of 4 runs. Baselines from README text.'},
+ 'Leaf-164 single run':{u:'%',max:100,v:[10.4,27.4,52.9,77.7,79.1,88.9,58.1,69.1],note:'Average pass rate of one run (5 rounds).'},
+ 'Subsystem-16':{u:'/16',max:16,v:[0,0,3,7,10,15,6,12,null,null,1],note:'Best-of-4 hierarchical composition on 58–110-device subsystems. Annealing figure is its flat result.'},
+ 'Model calls per solved task':{u:'',max:75,v:[71.2,32.1,19.4,12.4,12.5,9.4,16.3,13.4],note:'Lower is better: total generations divided by tasks solved.'}
+};
+const tog=document.getElementById('tog');
+tog.innerHTML=Object.keys(metrics).map((k,i)=>`<button aria-pressed="${i===0}" data-k="${k}">${k}</button>`).join('');
+function bars(el,rows){el.innerHTML=rows.map(r=>`<div class="bar ${r.c||''}"><div class="nm">${r.n}</div><div class="t"><div class="f" style="width:${Math.max(r.p,0.8)}%"></div><span>${r.l}</span></div></div>`).join('')}
+function drawM(k){
+ const m=metrics[k];
+ bars(document.getElementById('bars'),M.map((n,i)=>({n,v:m.v[i],c:['','us','base'][kind[i]]})).filter(r=>r.v!=null).map(r=>({n:r.n,c:r.c,p:r.v/m.max*100,l:m.u==='%'?r.v.toFixed(1)+'%':m.u?`${r.v}${m.u}`:r.v.toFixed(1)})));
+ document.getElementById('barnote').textContent=m.note;
+ tog.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));
+}
+tog.addEventListener('click',e=>{const b=e.target.closest('button');if(b)drawM(b.dataset.k)});
+drawM('Leaf-164 best-of-4');
+bars(document.getElementById('blind'),[['TSUMIKI-27B (local)',22,'us'],['TSUMIKI-9B (local)',21,'us'],['Simulated annealing',19,'base'],['Base-27B',16,'']].map(([n,v,c])=>({n,c,p:v/26*100,l:`${v}/26 · ${(v/26*100).toFixed(1)}%`})));
+bars(document.getElementById('xfer'),[['16 nm, cold start',9,''],['16 nm, warm from SKY130',23,'us'],['65 nm, cold start',25,''],['65 nm, warm from SKY130',29,'us']].map(([n,v,c])=>({n,c,p:v/32*100,l:`${v}/32 · ${(v/32*100).toFixed(1)}%`})));
+
+// Hierarchy panels
+const H=[
+ ['Partition','flat netlist → 3–6 leaves',g=>{let s='';const pts=[[30,60],[55,45],[80,70],[40,95],[70,100],[100,50],[120,85],[95,115],[140,60],[150,105],[60,125],[130,130]];const grp=[0,0,0,1,1,2,2,1,2,2,1,1];const col=['#5fbf7a','#5fd0e0','#b48cff'];pts.forEach((p,i)=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="${col[grp[i]]}"/>`);s+='<path d="M90 30 Q85 90 110 145" stroke="#ff8fa3" stroke-dasharray="4 3" fill="none"/><path d="M20 110 Q70 80 105 95" stroke="#ff8fa3" stroke-dasharray="4 3" fill="none"/>';return s}],
+ ['Leaf layout','model writes build(c) per leaf, leaf verified',g=>`<rect x="20" y="40" width="60" height="45" fill="#5fbf7a" opacity=".8" rx="3"/><rect x="95" y="40" width="65" height="70" fill="#5fd0e0" opacity=".8" rx="3"/><rect x="20" y="100" width="60" height="40" fill="#b48cff" opacity=".8" rx="3"/><text x="50" y="66" text-anchor="middle" font-size="11" fill="#1a0f1f">DRC ✓</text><text x="127" y="80" text-anchor="middle" font-size="11" fill="#1a0f1f">LVS ✓</text>`],
+ ['Shelf pack','translate only, ≥ 2.1 µm well spacing',g=>`<rect x="16" y="50" width="70" height="45" fill="#5fbf7a" opacity=".8" rx="3"/><rect x="92" y="50" width="72" height="72" fill="#5fd0e0" opacity=".8" rx="3"/><rect x="16" y="101" width="70" height="35" fill="#b48cff" opacity=".8" rx="3"/><rect x="10" y="44" width="160" height="98" fill="none" stroke="#c4b3cc" stroke-dasharray="4 3"/>`],
+ ['Route','M5 power, A* on M3/M4/M5',g=>`<rect x="16" y="50" width="70" height="45" fill="#5fbf7a" opacity=".5" rx="3"/><rect x="92" y="50" width="72" height="72" fill="#5fd0e0" opacity=".5" rx="3"/><rect x="16" y="101" width="70" height="35" fill="#b48cff" opacity=".5" rx="3"/><rect x="8" y="34" width="164" height="7" fill="#ff8fa3"/><rect x="8" y="146" width="164" height="7" fill="#ff8fa3"/><polyline points="86,72 92,72" stroke="#f2b45a" stroke-width="3"/><polyline points="50,95 50,101" stroke="#f2b45a" stroke-width="3"/><polyline points="86,118 128,118 128,122" stroke="#f2b45a" stroke-width="3" fill="none"/>`],
+ ['Flat signoff','one flattened GDS, same verifier',g=>`<rect x="30" y="40" width="120" height="100" rx="6" fill="#2f1f38" stroke="#5fd0e0"/><text x="90" y="80" text-anchor="middle" font-size="13" font-weight="600" fill="#5fd0e0">output.gds</text><text x="90" y="104" text-anchor="middle" font-size="12" fill="#c4b3cc">DRC · LVS · ρ ≥ 0.09</text><text x="90" y="124" text-anchor="middle" font-size="12" fill="#c4b3cc">8 constraints · area</text>`]
+];
+document.getElementById('hsteps').innerHTML=H.map((h,i)=>`<g transform="translate(${i*200+6},0)"><rect x="0" y="0" width="180" height="160" rx="12" fill="#120a16"/>${h[2]()}<text x="90" y="186" text-anchor="middle" font-size="15" font-weight="600" fill="#f7eef5">${i+1}. ${h[0]}</text><text x="90" y="208" text-anchor="middle" font-size="12" fill="#c4b3cc">${h[1]}</text></g>`).join('');
+
+// Copy buttons
+document.querySelectorAll('.cpy button').forEach(b=>b.addEventListener('click',async()=>{
+ try{await navigator.clipboard.writeText(document.getElementById(b.dataset.c).textContent);b.textContent='Copied'}catch(e){b.textContent='Select and copy'}
+ setTimeout(()=>b.textContent='Copy',1600);
+}));
+}
+</script>
+</body>
+</html>

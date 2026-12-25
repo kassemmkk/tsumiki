@@ -1,0 +1,254 @@
+#!/usr/bin/env bash
+# TSUMIKI host installer. It ships inside the nc-apps image and sets up the machine that
+# runs the image, in one command:
+#
+#   docker run --rm --entrypoint cat ghcr.io/nativechips/nc-apps:latest /nc/apps/tsumiki/host/install.sh | bash
+#
+# What it does, in order:
+#   1. checks Docker (28 or newer, running, an arm64 machine: the image is arm64 only)
+#   2. pulls the nc-apps image and the sky130 PDK image, if they are not here yet
+#   3. copies the host scripts out of the image into ~/.local/share/tsumiki/kit and writes
+#      the commands `tsumiki-code` and `tsumiki-model` into ~/.local/bin
+#   4. on an Apple-silicon Mac, installs mlx-lm (the model server) if it is missing
+#   5. builds a TSUMIKI model for it, unless one is built or a model server is already
+#      answering: a download of about 18 GB from Hugging Face, and about 45 GB of disk
+#   6. starts VS Code in the browser (`tsumiki-code`) on a workspace folder
+#
+# Every step is skipped when it is already done, so running this again is safe; it is also
+# how to pick up the scripts of a newer image.
+#
+# Options go after `bash -s --`, for example `... | bash -s -- --no-start`:
+#   --no-start     stop after installing; start later with `tsumiki-code`
+#   --no-build     do not download and build a model (`tsumiki-model build 9b-8bit` later)
+#   --no-model     skip steps 4 and 5 entirely
+#   --pull         pull both images even if they are here, to update them
+#   --dir DIR      the workspace folder step 6 opens       (default ~/tsumiki-workspace)
+#   --bin DIR      where the two commands go               (default ~/.local/bin)
+#   --force        replace a command file this installer did not write
+#   --uninstall    remove the two commands and the kit; images and models are left alone
+#
+# Settings (environment variables, recorded in the commands it writes):
+#   TSUMIKI_NC_IMAGE       the nc-apps image to use        (default ghcr.io/nativechips/nc-apps:latest)
+#   TSUMIKI_PDK_IMAGE      the sky130 PDK image            (default: the commit TSUMIKI is checked against)
+#   TSUMIKI_HOME           where the kit and models go     (default ~/.local/share/tsumiki)
+#   TSUMIKI_MODELS_DIR     where the MLX models are        (default: the folder of the model a running
+#                          server on port 8000 serves, else $TSUMIKI_HOME/models)
+#   TSUMIKI_MODEL_VARIANT  the model to build and serve    (default: build 9b-8bit, or 9b-4bit under
+#                          24 GB of memory; serve the first one that is built)
+#
+# The image named in the `docker run` above and TSUMIKI_NC_IMAGE must be the same image.
+# To use one built on this machine:
+#   docker run --rm --entrypoint cat nc-apps:latest /nc/apps/tsumiki/host/install.sh | TSUMIKI_NC_IMAGE=nc-apps:latest bash
+set -euo pipefail
+
+IMAGE="${TSUMIKI_NC_IMAGE:-ghcr.io/nativechips/nc-apps:latest}"
+PDK_IMAGE="${TSUMIKI_PDK_IMAGE:-ghcr.io/nativechips/nc-apps-pdk-sky130:0fe599b2afb6708d281543108caf8310912f54af}"
+HOME_DIR="${TSUMIKI_HOME:-$HOME/.local/share/tsumiki}"
+MODELS="${TSUMIKI_MODELS_DIR:-$HOME_DIR/models}"
+VARIANT="${TSUMIKI_MODEL_VARIANT:-}"
+MLX_PORT="${TSUMIKI_MLX_PORT:-8000}"
+KIT="$HOME_DIR/kit"
+KIT_FILES="install.sh tsumiki-code tsumiki-model merge_lora.py"
+BIN="$HOME/.local/bin"
+WORK="$HOME/tsumiki-workspace"
+MARK="# TSUMIKI launcher, written by the TSUMIKI host installer"
+START=1 BUILD=1 MODEL=1 PULL=0 FORCE=0 UNINSTALL=0
+
+say()  { echo "tsumiki-install: $*" >&2; }
+step() { echo >&2; echo "== $*" >&2; }
+die()  { say "$*"; exit 2; }
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-start)  START=0; shift ;;
+    --no-build)  BUILD=0; shift ;;
+    --no-model)  MODEL=0; shift ;;
+    --pull)      PULL=1; shift ;;
+    --force)     FORCE=1; shift ;;
+    --uninstall) UNINSTALL=1; shift ;;
+    --dir)       [ $# -ge 2 ] || die "--dir needs a value"; WORK=$2; shift 2 ;;
+    --dir=*)     WORK=${1#--dir=}; shift ;;
+    --bin)       [ $# -ge 2 ] || die "--bin needs a value"; BIN=$2; shift 2 ;;
+    --bin=*)     BIN=${1#--bin=}; shift ;;
+    -h|--help)   if [ -f "${BASH_SOURCE[0]:-}" ]; then sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'
+                 else echo "options: --no-start --no-build --no-model --pull --dir DIR --bin DIR --force --uninstall"; fi; exit 0 ;;
+    *)           die "unknown option $1" ;;
+  esac
+done
+
+ours() { [ -f "$1" ] && [ ! -L "$1" ] && grep -qF "$MARK" "$1" 2>/dev/null; }
+
+if [ "$UNINSTALL" = 1 ]; then
+  for target in "$BIN/tsumiki-code" "$BIN/tsumiki-model"; do
+    if ours "$target"; then /bin/rm -f "$target"; say "removed $target"
+    elif [ -e "$target" ] || [ -L "$target" ]; then say "left $target alone: this installer did not write it"; fi
+  done
+  if [ -f "$KIT/tsumiki-code" ]; then
+    for f in $KIT_FILES; do /bin/rm -f "$KIT/$f"; done
+    if rmdir "$KIT" 2>/dev/null; then say "removed $KIT"; else say "left $KIT: it holds other files"; fi
+  fi
+  say "left alone: the Docker images, the models in $MODELS, mlx-lm"
+  exit 0
+fi
+
+# ---- 1. Docker ---------------------------------------------------------------------
+step "1/6 Docker"
+command -v docker >/dev/null || die "docker not found. Install Docker Desktop (https://docs.docker.com/get-docker/) and run this again."
+docker info >/dev/null 2>&1 || die "Docker is installed but not running. Start it and run this again."
+server_version="$(docker version --format '{{.Server.Version}}')"
+case "${server_version%%.*}" in
+  ''|*[!0-9]*) say "could not read the Docker version ($server_version); going on" ;;
+  *) [ "${server_version%%.*}" -ge 28 ] || die "Docker $server_version is too old: the PDK is mounted from an image, which needs Docker 28 or newer." ;;
+esac
+arch="$(docker info --format '{{.Architecture}}')"
+case "$arch" in
+  aarch64|arm64) ;;
+  *) die "this Docker runs $arch containers and the nc-apps image is built for arm64 only (Apple silicon, or an arm64 Linux machine)." ;;
+esac
+say "Docker $server_version, $arch"
+
+# ---- 2. images ---------------------------------------------------------------------
+step "2/6 images"
+for img in "$IMAGE" "$PDK_IMAGE"; do
+  if [ "$PULL" = 1 ] || ! docker image inspect "$img" >/dev/null 2>&1; then
+    say "pulling $img"
+    docker pull "$img" >&2 || die "could not pull $img. For a private image, sign in first: docker login ghcr.io"
+  else
+    say "have $img"
+  fi
+done
+
+# ---- 3. host scripts and commands --------------------------------------------------
+step "3/6 host scripts"
+mkdir -p "$KIT" "$BIN"
+docker run --rm --entrypoint tar "$IMAGE" -C /nc/apps/tsumiki/host -cf - $KIT_FILES 2>/dev/null | tar -xf - -C "$KIT" 2>/dev/null \
+  && [ -f "$KIT/tsumiki-code" ] \
+  || die "$IMAGE has no TSUMIKI host kit (/nc/apps/tsumiki/host). Use an nc-apps image that has it, and name it in TSUMIKI_NC_IMAGE."
+chmod 755 "$KIT/install.sh" "$KIT/tsumiki-code" "$KIT/tsumiki-model"
+say "scripts in $KIT"
+
+if [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ]; then MAC=1; else MAC=0; fi
+if [ -z "$VARIANT" ]; then
+  VARIANT=9b-8bit
+  if [ "$MAC" = 1 ] && [ "$(( $(sysctl -n hw.memsize) / 1073741824 ))" -lt 24 ]; then VARIANT=9b-4bit; fi
+fi
+
+# With no models folder named: the one a model server running here serves from, when its
+# model is one of ours. That is what `tsumiki-code` then starts when no server is running.
+if [ -z "${TSUMIKI_MODELS_DIR:-}" ]; then
+  served="$(curl -fsS -m 3 "http://127.0.0.1:${MLX_PORT}/v1/models" 2>/dev/null | tr -d '\n' |
+    sed -n 's/.*"data" *: *\[ *{[^}]*"id" *: *"\([^"]*\)"[^}]*} *\].*/\1/p' || true)"
+  case "$(basename "${served:-x}")" in
+    tsumiki-*-mlx|tsumiki-*-mlx-?bit)
+      if [ -f "$served/config.json" ]; then MODELS="$(dirname "$served")"; say "models folder: $MODELS (where the running model server serves from)"; fi ;;
+  esac
+fi
+
+# write_command NAME: a small file of its own, holding the settings of this install.
+write_command() {
+  local target="$BIN/$1"
+  if [ -L "$target" ]; then
+    /bin/rm -f "$target"; say "removed the link at $target"
+  elif [ -e "$target" ] && ! ours "$target" && [ "$FORCE" != 1 ]; then
+    say "kept $target: it exists and this installer did not write it (--force replaces it)"
+    return 0
+  fi
+  {
+    echo '#!/usr/bin/env bash'
+    echo "$MARK"
+    echo "# Settings of this install; a variable set in the environment wins."
+    printf ': "${TSUMIKI_NC_IMAGE:=%s}"\n' "$IMAGE"
+    printf ': "${TSUMIKI_PDK_IMAGE:=%s}"\n' "$PDK_IMAGE"
+    printf ': "${TSUMIKI_HOME:=%s}"\n' "$HOME_DIR"
+    printf ': "${TSUMIKI_MODELS_DIR:=%s}"\n' "$MODELS"
+    echo 'export TSUMIKI_NC_IMAGE TSUMIKI_PDK_IMAGE TSUMIKI_HOME TSUMIKI_MODELS_DIR'
+    if [ -n "${TSUMIKI_MODEL_VARIANT:-}" ]; then
+      printf ': "${TSUMIKI_MODEL_VARIANT:=%s}"; export TSUMIKI_MODEL_VARIANT\n' "$TSUMIKI_MODEL_VARIANT"
+    fi
+    printf 'exec "%s/%s" "$@"\n' "$KIT" "$1"
+  } > "$target"
+  chmod 755 "$target"
+  say "wrote $target"
+}
+case "$IMAGE$PDK_IMAGE$HOME_DIR$MODELS${TSUMIKI_MODEL_VARIANT:-}" in
+  *[\"\$\`\\]*) die "a path or image name holds one of \" \$ \` \\, which the command files cannot carry" ;;
+esac
+write_command tsumiki-code
+write_command tsumiki-model
+export TSUMIKI_NC_IMAGE="$IMAGE" TSUMIKI_PDK_IMAGE="$PDK_IMAGE" TSUMIKI_HOME="$HOME_DIR" TSUMIKI_MODELS_DIR="$MODELS"
+
+# ---- 4. mlx-lm ---------------------------------------------------------------------
+answering() { curl -fsS -m 3 -o /dev/null "http://127.0.0.1:${MLX_PORT}/v1/models" 2>/dev/null; }
+have_mlx() { command -v mlx_lm.server >/dev/null || [ -x "$HOME_DIR/venv/bin/mlx_lm.server" ]; }
+new_python() { command -v python3 >/dev/null && python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; }
+
+step "4/6 model server (mlx-lm)"
+if [ "$MODEL" = 0 ]; then
+  say "skipped (--no-model)"
+elif [ "$MAC" = 0 ]; then
+  MODEL=0
+  say "skipped: MLX needs an Apple-silicon Mac. Serve the model on any machine with an OpenAI-style"
+  say "API and name it when you start: TSUMIKI_MODEL_URL=http://HOST:PORT/v1 tsumiki-code"
+elif have_mlx; then
+  say "have mlx-lm"
+elif command -v brew >/dev/null; then
+  say "brew install mlx-lm"
+  brew install mlx-lm >&2 || true
+elif command -v uv >/dev/null; then
+  say "installing mlx-lm with uv into $HOME_DIR/venv"
+  { uv venv -q --python 3.12 "$HOME_DIR/venv" && uv pip install -q --python "$HOME_DIR/venv/bin/python" mlx-lm; } >&2 || true
+elif new_python; then
+  say "installing mlx-lm with pip into $HOME_DIR/venv"
+  { python3 -m venv "$HOME_DIR/venv" && "$HOME_DIR/venv/bin/python" -m pip install -q mlx-lm; } >&2 || true
+else
+  say "could not install mlx-lm: this Mac has no Homebrew, no uv and no python3 of 3.10 or newer."
+  say "Install Homebrew (https://brew.sh) and run this again. Going on without a model."
+  MODEL=0
+fi
+if [ "$MODEL" = 1 ] && ! have_mlx; then say "mlx-lm did not install; going on without a model"; MODEL=0; fi
+
+# ---- 5. a model ---------------------------------------------------------------------
+step "5/6 model"
+if [ "$MODEL" = 0 ]; then
+  say "skipped"
+elif "$KIT/tsumiki-model" which >/dev/null 2>&1; then
+  say "have $("$KIT/tsumiki-model" which)"
+elif answering; then
+  say "a model server is already answering on port $MLX_PORT; building none"
+elif [ "$BUILD" = 0 ]; then
+  say "skipped (--no-build). Build one later with: tsumiki-model build $VARIANT"
+else
+  mkdir -p "$MODELS"
+  free_gb=$(( $(df -k "$MODELS" | awk 'NR==2 {print $4}') / 1048576 ))
+  case "$VARIANT" in *27b*) need_gb=140 ;; *) need_gb=50 ;; esac
+  if [ "$free_gb" -lt "$need_gb" ]; then
+    say "not building $VARIANT: it needs about $need_gb GB free and $MODELS has $free_gb GB."
+    say "Free some space or set TSUMIKI_MODELS_DIR, then: tsumiki-model build $VARIANT"
+  else
+    if ! command -v uv >/dev/null && ! new_python && command -v brew >/dev/null; then
+      say "brew install uv (for the Python environment that merges the model)"
+      brew install uv >&2 || true
+    fi
+    say "building TSUMIKI $VARIANT in $MODELS: a large download from Hugging Face, then a merge and a conversion"
+    "$KIT/tsumiki-model" build "$VARIANT" >&2 \
+      || say "the model build failed; the rest is installed. Try again with: tsumiki-model build $VARIANT"
+  fi
+fi
+
+# ---- 6. start ----------------------------------------------------------------------
+step "6/6 start"
+case ":$PATH:" in
+  *":$BIN:"*) code_cmd=tsumiki-code ;;
+  *) code_cmd="$BIN/tsumiki-code"
+     say "$BIN is not on your PATH. Add it (for zsh: echo 'export PATH=\"$BIN:\$PATH\"' >> ~/.zshrc), or use the full path." ;;
+esac
+say "installed. Start: $code_cmd [DIR]    Stop: $code_cmd stop    Models: ${code_cmd%code}model list"
+if [ "$START" = 0 ]; then exit 0; fi
+if "$KIT/tsumiki-code" status >/dev/null 2>&1; then
+  say "VS Code is already running; leaving it. ($code_cmd stop, then $code_cmd)"
+  exit 0
+fi
+mkdir -p "$WORK"
+say "starting VS Code on $WORK"
+# This script may be arriving on standard input; the server must not read it.
+exec "$KIT/tsumiki-code" "$WORK" </dev/null

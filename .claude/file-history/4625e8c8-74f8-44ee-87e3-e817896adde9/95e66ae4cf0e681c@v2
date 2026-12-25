@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Copy xschem's symbol library and the PDKs' xschem symbol folders out of the
+# nc-apps image, so editors on this machine (the TSUMIKI Workbench schematic
+# view) can resolve devices/*.sym, sky130_fd_pr/*.sym, symbols/*.sym (gf180mcu)
+# and sg13g2_pr/*.sym. Point tsumiki.xschem.libraryPath at the folders printed.
+#
+#   scripts/sync_xschem_libs.sh [DEST]     (default ~/.local/share/tsumiki/xschem-libs)
+set -euo pipefail
+dest=${1:-$HOME/.local/share/tsumiki/xschem-libs}
+mkdir -p "$dest"
+cd "$dest"   # ncc mounts the current folder at /work
+
+ncc -i bash -c 'rm -rf xschem_library && cp -rL /nc/apps/xschem/share/xschem/xschem_library xschem_library'
+for pdk in sky130 gf180mcu ihp-sg13g2; do
+  NC_PDK=$pdk ncc -i bash -c 'rm -rf "$PDK" && mkdir -p "$PDK" && cp -rL "$PDK_ROOT/$PDK/libs.tech/xschem/." "$PDK/"'
+done
+
+echo "xschem libraries in $dest:"
+for d in xschem_library sky130A gf180mcuD ihp-sg13g2; do
+  [ -d "$dest/$d" ] && echo "  $dest/$d"
+done

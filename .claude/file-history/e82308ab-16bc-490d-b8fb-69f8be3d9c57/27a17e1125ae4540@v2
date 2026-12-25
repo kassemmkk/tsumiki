@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+"""Keep the windows of a desktop session in step with the size of its screen.
+
+A VNC viewer that resizes the session (noVNC resize=remote, an editor's VNC
+tab) changes the X screen, and xfwm4 answers by moving the panel and keeping
+maximized windows maximized. Every other window stays where it was, at the
+size it had: on a smaller screen it hangs off the edge, on a larger one it
+sits in a corner. This watches the root window and, when the screen changes
+size, gives each ordinary window the same share of the new work area that it
+had of the old one, then makes sure it is inside it.
+
+    python3 flows/lib/x11_fit.py           watch the display, until it closes
+    python3 flows/lib/x11_fit.py --once    bring windows that do not fit inside
+                                           the screen as it is now, then exit
+
+Windows are moved through the window manager (_NET_MOVERESIZE_WINDOW), so its
+own rules still apply: minimum sizes, a terminal's whole character cells.
+Maximized and fullscreen windows, the panel and the desktop are left alone.
+Run inside the session: it needs DISPLAY and a window manager, nothing else.
+"""
+
+from __future__ import annotations
+
+import ctypes
+import select
+import sys
+import time
+
+StructureNotifyMask = 1 << 17
+SubstructureNotifyMask = 1 << 19
+SubstructureRedirectMask = 1 << 20
+ConfigureNotify = 22
+ClientMessage = 33
+XA_ATOM, XA_CARDINAL, XA_WINDOW = 4, 6, 33
+NorthWestGravity = 1
+
+# One window is never made smaller than this, whatever the screen shrinks to.
+MIN_W, MIN_H = 160, 100
+# A screen that is being dragged to a new size changes many times a second.
+SETTLE = 0.35
+
+
+class XConfigureEvent(ctypes.Structure):
+    _fields_ = [
+        ("type", ctypes.c_int), ("serial", ctypes.c_ulong), ("send_event", ctypes.c_int),
+        ("display", ctypes.c_void_p), ("event", ctypes.c_ulong), ("window", ctypes.c_ulong),
+        ("x", ctypes.c_int), ("y", ctypes.c_int), ("width", ctypes.c_int), ("height", ctypes.c_int),
+        ("border_width", ctypes.c_int), ("above", ctypes.c_ulong), ("override_redirect", ctypes.c_int),
+    ]
+
+
+class XClientMessageEvent(ctypes.Structure):
+    _fields_ = [
+        ("type", ctypes.c_int), ("serial", ctypes.c_ulong), ("send_event", ctypes.c_int),
+        ("display", ctypes.c_void_p), ("window", ctypes.c_ulong), ("message_type", ctypes.c_ulong),
+        ("format", ctypes.c_int), ("l", ctypes.c_long * 5),
+    ]
+
+
+class XEvent(ctypes.Union):
+    _fields_ = [("type", ctypes.c_int), ("configure", XConfigureEvent),
+                ("client", XClientMessageEvent), ("pad", ctypes.c_long * 24)]
+
+
+ERROR_HANDLER = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)
+
+
+def load_xlib():
+    lib = None
+    for name in ("/usr/lib/aarch64-linux-gnu/libX11.so.6", "/usr/lib/x86_64-linux-gnu/libX11.so.6",
+                 "libX11.so.6", "/opt/X11/lib/libX11.6.dylib"):
+        try:
+            lib = ctypes.CDLL(name)
+            break
+        except OSError:
+            continue
+    if lib is None:
+        return None
+    p, ul, i = ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int
+    ptr = ctypes.POINTER
+    lib.XOpenDisplay.restype = p
+    lib.XOpenDisplay.argtypes = [ctypes.c_char_p]
+    lib.XDefaultRootWindow.restype = ul
+    lib.XDefaultRootWindow.argtypes = [p]
+    lib.XConnectionNumber.argtypes = [p]
+    lib.XPending.argtypes = [p]
+    lib.XNextEvent.argtypes = [p, ptr(XEvent)]
+    lib.XSelectInput.argtypes = [p, ul, ctypes.c_long]
+    lib.XFlush.argtypes = [p]
+    lib.XSync.argtypes = [p, i]
+    lib.XFree.argtypes = [p]
+    lib.XInternAtom.restype = ul
+    lib.XInternAtom.argtypes = [p, ctypes.c_char_p, i]
+    lib.XGetGeometry.argtypes = [p, ul, ptr(ul), ptr(i), ptr(i), ptr(ctypes.c_uint), ptr(ctypes.c_uint),
+                                 ptr(ctypes.c_uint), ptr(ctypes.c_uint)]
+    lib.XTranslateCoordinates.argtypes = [p, ul, ul, i, i, ptr(i), ptr(i), ptr(ul)]
+    lib.XGetWindowProperty.argtypes = [p, ul, ul, ctypes.c_long, ctypes.c_long, i, ul, ptr(ul), ptr(i),
+                                       ptr(ul), ptr(ul), ptr(p)]
+    lib.XSendEvent.argtypes = [p, ul, i, ctypes.c_long, ptr(XEvent)]
+    lib.XSetErrorHandler.argtypes = [ERROR_HANDLER]
+    lib.XSetErrorHandler.restype = p
+    return lib
+
+
+class Session:
+    def __init__(self, lib, dpy):
+        self.lib, self.dpy = lib, dpy
+        self.root = lib.XDefaultRootWindow(dpy)
+        self.atoms: dict[str, int] = {}
+
+    def atom(self, name: str) -> int:
+        if name not in self.atoms:
+            self.atoms[name] = self.lib.XInternAtom(self.dpy, name.encode(), 0)
+        return self.atoms[name]
+
+    def prop(self, win: int, name: str, kind: int) -> list[int]:
+        """A 32-bit property as a list of numbers; empty when the window has none."""
+        actual, fmt = ctypes.c_ulong(), ctypes.c_int()
+        count, left, data = ctypes.c_ulong(), ctypes.c_ulong(), ctypes.c_void_p()
+        status = self.lib.XGetWindowProperty(
+            self.dpy, win, self.atom(name), 0, 4096, 0, kind, ctypes.byref(actual), ctypes.byref(fmt),
+            ctypes.byref(count), ctypes.byref(left), ctypes.byref(data))
+        if status != 0 or not data.value:
+            return []
+        try:
+            if fmt.value != 32:
+                return []
+            # Xlib hands 32-bit items back as C longs, 8 bytes each on a 64-bit build.
+            return list(ctypes.cast(data, ctypes.POINTER(ctypes.c_long * count.value)).contents)
+        finally:
+            self.lib.XFree(data)
+
+    def screen(self) -> tuple[int, int]:
+        root, x, y = ctypes.c_ulong(), ctypes.c_int(), ctypes.c_int()
+        w, h, b, d = ctypes.c_uint(), ctypes.c_uint(), ctypes.c_uint(), ctypes.c_uint()
+        self.lib.XGetGeometry(self.dpy, self.root, ctypes.byref(root), ctypes.byref(x), ctypes.byref(y),
+                              ctypes.byref(w), ctypes.byref(h), ctypes.byref(b), ctypes.byref(d))
+        return w.value, h.value
+
+    def workarea(self, strict: bool = False) -> tuple[int, int, int, int] | None:
+        """The screen less the panel: x, y, width, height. The whole screen when the window
+        manager's figure is missing or is still the one of another screen size (None if strict)."""
+        area = self.prop(self.root, "_NET_WORKAREA", XA_CARDINAL)
+        w, h = self.screen()
+        if len(area) >= 4 and area[2] > 0 and area[3] > 0 and area[0] + area[2] <= w and area[1] + area[3] <= h:
+            return area[0], area[1], area[2], area[3]
+        return None if strict else (0, 0, w, h)
+
+    def settled_workarea(self, old: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
+        """The work area of the new screen size. The panel moves a moment after the screen
+        changes, and only then is the figure right: wait for it to change and then hold still."""
+        last, same = None, 0
+        for _ in range(16):
+            now = self.workarea(strict=True)
+            same = same + 1 if now is not None and now == last else 0
+            if now is not None and same >= 2 and (now != old or _ >= 8):
+                return now
+            last = now
+            time.sleep(0.15)
+        return self.workarea()
+
+    def windows(self) -> list[dict]:
+        """Each ordinary window: its outline on the screen and what its frame adds to it."""
+        skip_type = {self.atom("_NET_WM_WINDOW_TYPE_" + t) for t in
+                     ("DOCK", "DESKTOP", "SPLASH", "MENU", "DROPDOWN_MENU", "POPUP_MENU", "TOOLTIP",
+                      "NOTIFICATION", "COMBO", "DND", "TOOLBAR")}
+        skip_state = {self.atom("_NET_WM_STATE_" + s) for s in
+                      ("FULLSCREEN", "MAXIMIZED_VERT", "MAXIMIZED_HORZ")}
+        out = []
+        for win in self.prop(self.root, "_NET_CLIENT_LIST", XA_WINDOW):
+            if set(self.prop(win, "_NET_WM_WINDOW_TYPE", XA_ATOM)) & skip_type:
+                continue
+            if set(self.prop(win, "_NET_WM_STATE", XA_ATOM)) & skip_state:
+                continue
+            root, x, y = ctypes.c_ulong(), ctypes.c_int(), ctypes.c_int()
+            w, h, b, d = ctypes.c_uint(), ctypes.c_uint(), ctypes.c_uint(), ctypes.c_uint()
+            if not self.lib.XGetGeometry(self.dpy, win, ctypes.byref(root), ctypes.byref(x), ctypes.byref(y),
+                                         ctypes.byref(w), ctypes.byref(h), ctypes.byref(b), ctypes.byref(d)):
+                continue
+            ax, ay, child = ctypes.c_int(), ctypes.c_int(), ctypes.c_ulong()
+            if not self.lib.XTranslateCoordinates(self.dpy, win, self.root, 0, 0, ctypes.byref(ax),
+                                                  ctypes.byref(ay), ctypes.byref(child)):
+                continue
+            # The window manager's frame is outside the window. A window that draws its own
+            # title bar has an invisible margin for its shadow inside it instead.
+            frame = (self.prop(win, "_NET_FRAME_EXTENTS", XA_CARDINAL) + [0, 0, 0, 0])[:4]
+            shadow = (self.prop(win, "_GTK_FRAME_EXTENTS", XA_CARDINAL) + [0, 0, 0, 0])[:4]
+            left, right, top, bottom = (frame[k] - shadow[k] for k in range(4))
+            out.append({"win": win, "x": ax.value - left, "y": ay.value - top,
+                        "w": w.value + left + right, "h": h.value + top + bottom,
+                        "frame": frame, "shadow": shadow})
+        return out
+
+    def place(self, item: dict, x: int, y: int, w: int, h: int) -> None:
+        """Ask the window manager for this outline. x and y are the frame's corner, the size the window's."""
+        frame, shadow = item["frame"], item["shadow"]
+        left, right, top, bottom = (frame[k] - shadow[k] for k in range(4))
+        ev = XEvent()
+        ev.client.type = ClientMessage
+        ev.client.window = item["win"]
+        ev.client.message_type = self.atom("_NET_MOVERESIZE_WINDOW")
+        ev.client.format = 32
+        # gravity, the four of x/y/width/height given, and "from a pager", which a window
+        # manager obeys where it may refuse an application moving itself
+        ev.client.l[0] = NorthWestGravity | (0xF << 8) | (2 << 12)
+        ev.client.l[1] = x - shadow[0]
+        ev.client.l[2] = y - shadow[2]
+        ev.client.l[3] = max(1, w - left - right)
+        ev.client.l[4] = max(1, h - top - bottom)
+        self.lib.XSendEvent(self.dpy, self.root, 0, SubstructureRedirectMask | SubstructureNotifyMask,
+                            ctypes.byref(ev))
+
+
+def inside(x: int, y: int, w: int, h: int, area: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
+    """The outline made to fit the area: no larger than it, and wholly within it."""
+    ax, ay, aw, ah = area
+    w = max(min(w, aw), min(MIN_W, aw))
+    h = max(min(h, ah), min(MIN_H, ah))
+    x = min(max(x, ax), ax + aw - w)
+    y = min(max(y, ay), ay + ah - h)
+    return x, y, w, h
+
+
+def fit(session: Session, old: tuple[int, int, int, int] | None, new: tuple[int, int, int, int]) -> int:
+    """Give every window its old share of the new area (or only bring it inside, with no old one)."""
+    moved = 0
+    for item in session.windows():
+        x, y, w, h = item["x"], item["y"], item["w"], item["h"]
+        if old and old[2] > 0 and old[3] > 0 and old != new:
+            sx, sy = new[2] / old[2], new[3] / old[3]
+            x = new[0] + round((x - old[0]) * sx)
+            y = new[1] + round((y - old[1]) * sy)
+            w, h = round(w * sx), round(h * sy)
+        x, y, w, h = inside(x, y, w, h, new)
+        if (x, y, w, h) != (item["x"], item["y"], item["w"], item["h"]):
+            session.place(item, x, y, w, h)
+            moved += 1
+    session.lib.XFlush(session.dpy)
+    return moved
+
+
+def say(text: str) -> None:
+    print(time.strftime("%H:%M:%S"), text, flush=True)
+
+
+def main() -> int:
+    once = "--once" in sys.argv
+    lib = load_xlib()
+    if lib is None:
+        print("x11_fit: libX11 not found", file=sys.stderr)
+        return 1
+    dpy = None
+    for _ in range(30):
+        dpy = lib.XOpenDisplay(None)
+        if dpy:
+            break
+        time.sleep(1)
+    if not dpy:
+        print("x11_fit: no display", file=sys.stderr)
+        return 1
+    # A window can close between being listed and being asked about. Xlib's own answer to
+    # that error is to exit; this one carries on with the next window.
+    handler = ERROR_HANDLER(lambda _d, _e: 0)
+    lib.XSetErrorHandler(handler)
+    session = Session(lib, dpy)
+    lib.XSelectInput(dpy, session.root, StructureNotifyMask)
+    size, area = session.screen(), session.workarea()
+    moved = fit(session, None, area)
+    say(f"screen {size[0]}x{size[1]}, work area {area[2]}x{area[3]}: {moved} window(s) brought inside")
+    if once:
+        lib.XSync(dpy, 0)
+        return 0
+    fd = lib.XConnectionNumber(dpy)
+    ev = XEvent()
+    while True:
+        if not lib.XPending(dpy):
+            select.select([fd], [], [])
+        changed = False
+        while lib.XPending(dpy):
+            lib.XNextEvent(dpy, ctypes.byref(ev))
+            if ev.type == ConfigureNotify and ev.configure.window == session.root:
+                changed = True
+        if not changed or session.screen() == size:
+            continue
+        # Wait until the size has stopped changing, and the panel has taken its new place:
+        # the work area the windows are fitted to is the screen less the panel.
+        while True:
+            now = session.screen()
+            time.sleep(SETTLE)
+            while lib.XPending(dpy):
+                lib.XNextEvent(dpy, ctypes.byref(ev))
+            if session.screen() == now:
+                break
+        new_size, new_area = session.screen(), session.settled_workarea(area)
+        moved = fit(session, area, new_area)
+        say(f"screen {size[0]}x{size[1]} -> {new_size[0]}x{new_size[1]}, work area {new_area[2]}x{new_area[3]}: "
+            f"{moved} window(s) fitted")
+        size, area = new_size, new_area
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except KeyboardInterrupt:
+        raise SystemExit(0)

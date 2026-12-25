@@ -1,0 +1,68 @@
+// Reader for Magic's .mag layout files: the paint of each layer as rectangles, the cells it
+// uses with their placement, its labels and its properties. Coordinates stay in the file's
+// own units; `scale` (magscale a b) says how many lambda one unit is: a / b.
+'use strict'
+
+/** sections of a .mag file that are not paint */
+const NOT_PAINT = new Set(['labels', 'properties', 'end', 'checkpaint', 'error_p', 'error_s', 'error_ps'])
+
+const nums = (words) => words.map(Number)
+
+function parseMag(text) {
+  const out = { ok: false, tech: null, scale: [1, 1], layers: {}, tris: {}, uses: [], labels: [], props: {} }
+  let section = null
+  let paint = null
+  let use = null
+  let label = null
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (!line) continue
+    const w = line.split(/\s+/)
+    switch (w[0]) {
+      case 'magic': out.ok = true; break
+      case 'tech': out.tech = w[1] || null; break
+      case 'magscale': out.scale = [Number(w[1]) || 1, Number(w[2]) || 1]; break
+      case '<<':
+        section = w[1]
+        use = null
+        paint = NOT_PAINT.has(section) ? null : (out.layers[section] ||= [])
+        break
+      case 'rect':
+        if (paint && w.length >= 5) paint.push(+w[1], +w[2], +w[3], +w[4])
+        break
+      case 'tri':
+        // a right triangle in the box: `s` puts it at the bottom, `e` at the right
+        if (paint && w.length >= 5) (out.tris[section] ||= []).push([+w[1], +w[2], +w[3], +w[4], w[5] || ''])
+        break
+      case 'use':
+        use = { cell: w[1], inst: w[2] || w[1], dir: w[3] || null, t: [1, 0, 0, 0, 1, 0], array: null, box: null }
+        out.uses.push(use)
+        break
+      case 'array': if (use && w.length >= 7) use.array = nums(w.slice(1, 7)); break
+      case 'transform': if (use && w.length >= 7) use.t = nums(w.slice(1, 7)); break
+      case 'box': if (use && w.length >= 5) use.box = nums(w.slice(1, 5)); break
+      case 'rlabel':
+      case 'flabel': {
+        // rlabel layer [s] x1 y1 x2 y2 pos text…   flabel layer [s] x1 y1 x2 y2 pos font size rot dx dy text…
+        const k = w[2] === 's' ? 3 : 2
+        const skip = w[0] === 'flabel' ? 6 : 1
+        label = { layer: w[1], box: nums(w.slice(k, k + 4)), text: w.slice(k + 4 + skip).join(' '), port: null }
+        if (label.box.every(Number.isFinite) && label.text) out.labels.push(label)
+        break
+      }
+      case 'port': if (label) label.port = w[1] ?? ''; break
+      case 'string': if (section === 'properties' && w[1]) out.props[w[1]] = w.slice(2).join(' '); break
+      default: break
+    }
+  }
+  return out
+}
+
+/** the cell names a .mag file uses, without reading the rest of it */
+function usesOf(text) {
+  const names = new Set()
+  for (const m of text.matchAll(/^use\s+(\S+)/gm)) names.add(m[1])
+  return [...names]
+}
+
+module.exports = { parseMag, usesOf, NOT_PAINT }

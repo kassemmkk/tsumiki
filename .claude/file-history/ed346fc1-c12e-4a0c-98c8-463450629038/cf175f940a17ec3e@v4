@@ -1,0 +1,189 @@
+import { execFile, spawn } from "node:child_process";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import * as vscode from "vscode";
+import { type AppId, APPS, appCommand, appFor, insidePath, type Mount } from "./apps";
+import { cfg, errorText, searchPath, which } from "./util";
+
+const NO_SCREEN = "No app screen is running. Start the nc-apps desktop in a terminal with `ncc desktop vnc`, then run this again. (`tsumiki-code` starts a screen of its own.)";
+
+/** Where the GUI programs run: on this machine's own X display, or in the container of a running `ncc desktop`. */
+type Place =
+  | { kind: "local"; url: string; display: string }
+  | { kind: "desktop"; url: string; docker: string; container: string; mounts: Mount[]; pdk?: string; pdkFiles: Set<string>; ncc: boolean };
+
+const run = (program: string, args: string[], timeout = 15000) => new Promise<string>((ok, fail) =>
+  execFile(program, args, { env: { ...process.env, PATH: searchPath() }, timeout, maxBuffer: 4 << 20 }, (e, out, err) => (e ? fail(new Error(err.trim() || e.message)) : ok(out))));
+
+/** The title the viewer page gives its tab: the desktop's name, then this. */
+const VIEWER_TAB = / - noVNC$/;
+
+/**
+ * The app screen: an X display that KLayout, Magic and xschem draw on, and the VNC viewer page that shows it.
+ * There are two kinds. `tsumiki-code` starts one beside the editor and names it in TSUMIKI_SCREEN_DISPLAY and
+ * TSUMIKI_SCREEN_URL. Otherwise it is the desktop of `ncc desktop`: an nc-apps container that publishes the
+ * viewer page (`tsumiki.screen.url`), where programs are started with `docker exec`.
+ */
+export class Screen implements vscode.Disposable {
+  private readonly watch: vscode.Disposable;
+  /** Set when the screen of `tsumiki-code` was stopped from here: its addresses are still in the environment. */
+  private ownStopped = false;
+
+  constructor(private readonly log: vscode.LogOutputChannel, private readonly pdkPath: () => string | undefined) {
+    this.watch = vscode.window.tabGroups.onDidChangeTabs(() => this.markViewer());
+    this.markViewer();
+  }
+  dispose(): void { this.watch.dispose(); }
+
+  private tabs(): vscode.Tab[] { return vscode.window.tabGroups.all.flatMap((g) => g.tabs); }
+  private viewerTabs(): vscode.Tab[] { return this.tabs().filter((t) => t === this.tab || VIEWER_TAB.test(t.label)); }
+  /** Says whether a viewer tab is open, which is what puts the Stop button on it. */
+  private markViewer(): void { void vscode.commands.executeCommand("setContext", "tsumiki.screenViewer", this.viewerTabs().length > 0); }
+
+  private get own(): { url: string; display: string } | undefined {
+    const url = process.env.TSUMIKI_SCREEN_URL, display = process.env.TSUMIKI_SCREEN_DISPLAY;
+    return url && display && !this.ownStopped ? { url, display } : undefined;
+  }
+  /** Whether a screen can be there at all: this editor has its own, or Docker is here to look for a desktop. */
+  get possible(): boolean { return !!this.own || !!which("docker"); }
+
+  private async place(): Promise<Place> {
+    const own = this.own;
+    if (own) return { kind: "local", ...own };
+    const url = cfg<string>("screen.url"), docker = which("docker");
+    let port = "";
+    try { const u = new URL(url); port = u.port || (u.protocol === "https:" ? "443" : "80"); } catch { throw new Error(`The setting tsumiki.screen.url is not an address: ${url}`); }
+    if (!docker) throw new Error("Docker was not found on this machine, so there is no nc-apps desktop to show.");
+    const container = (await run(docker, ["ps", "-q", "--filter", `publish=${port}`])).trim().split("\n")[0];
+    if (!container) throw new Error(NO_SCREEN);
+    const info = JSON.parse(await run(docker, ["inspect", container]))[0];
+    const mounts: Mount[] = (info.Mounts ?? []).filter((m: any) => m.Type === "bind").map((m: any) => [m.Source, m.Destination]);
+    // One call tells where the PDK is in the container and which of its setup files are there.
+    const listed = (await run(docker, ["exec", container, "sh", "-c", 'p="${PDK_ROOT:-/nc/pdks}/${PDK:-sky130A}"; echo "$p"; ls -1 "$p"/libs.tech/klayout/tech/* "$p"/libs.tech/magic/*.magicrc "$p"/libs.tech/xschem/xschemrc 2>/dev/null; true'])).trim().split("\n");
+    const ncc = (info.Config?.Cmd ?? []).join(" ").includes("desktop/xfce");
+    return { kind: "desktop", url, docker, container, mounts, pdk: listed[0] || undefined, pdkFiles: new Set(listed.slice(1)), ncc };
+  }
+
+  /**
+   * Stops the screen: the VNC server, every program on it and, for the nc-apps desktop, its container.
+   * The screen of `tsumiki-code` is in the editor's own container, so there the choice is the screen alone or both.
+   */
+  async stop(): Promise<void> {
+    const place = await this.place();
+    const detail = "Programs running on it close at once, and changes not saved in them are lost.";
+    if (place.kind === "desktop") {
+      if (await vscode.window.showWarningMessage("Stop the nc-apps desktop and its container?", { modal: true, detail }, "Stop") !== "Stop") return;
+      await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: "Stopping the nc-apps desktop" }, async () => {
+        // This container exactly, not whichever desktop a launcher would find.
+        await run(place.docker, ["stop", "-t", "3", place.container], 30000);
+        // The launcher's own stop then tidies what it started beside the container, such as its browser window.
+        const ncc = place.ncc && which("ncc");
+        if (ncc) await run(ncc, ["desktop", "stop"], 30000).catch((e) => this.log.info(`ncc desktop stop: ${errorText(e)}`));
+      });
+      this.log.info(`Stopped the nc-apps desktop (container ${place.container})`);
+    } else {
+      const both = "Stop Editor and Screen", only = "Stop the Screen Only";
+      const choice = await vscode.window.showWarningMessage("Stop the app screen?", { modal: true, detail: `${detail} The screen is in the same container as this editor: stopping the container closes the editor too, as \`tsumiki-code stop\` does.` }, only, both);
+      if (!choice) return;
+      // Process 1 is the container's init, which passes the signal on to the editor's server.
+      if (choice === both) return void process.kill(1, "SIGTERM");
+      const pkill = which("pkill");
+      if (!pkill) throw new Error("pkill was not found, so the screen's programs cannot be stopped from here. `tsumiki-code stop` stops the container.");
+      for (const name of ["Xtigervnc", "websockify"]) await run(pkill, name === "websockify" ? ["-f", "websockify --web"] : ["-x", name]).catch(() => undefined);
+      this.ownStopped = true;
+      this.log.info("Stopped the app screen of this editor");
+    }
+    const open = this.viewerTabs();
+    if (open.length) await vscode.window.tabGroups.close(open);
+    this.tab = undefined;
+    this.markViewer();
+    void vscode.window.showInformationMessage(place.kind === "desktop" ? "The nc-apps desktop and its container are stopped. `ncc desktop vnc` starts it again." : "The app screen is stopped. It starts again with the next `tsumiki-code`.");
+  }
+
+  /** Opens the viewer in the integrated browser. */
+  async show(): Promise<void> { await this.reveal((await this.place()).url); }
+
+  /** The viewer tab this opened last. */
+  private tab?: vscode.Tab;
+
+  private async reveal(url: string): Promise<void> {
+    // In an editor that itself runs in a web browser, the integrated browser is a frame served from another site, and
+    // browsers (Chrome's local network access check) do not let such a frame load a page of this machine. A tab of
+    // the web browser can. Passed as text: a Uri would encode the "=" and "&" of the address, and the viewer would not read them.
+    if (vscode.env.uiKind === vscode.UIKind.Web) return void await vscode.env.openExternal(url as unknown as vscode.Uri);
+    const tabs = () => this.tabs();
+    // Each viewer sets the desktop to its own size, so there is only ever one: the last one this opened, and any
+    // that the editor brought back from an earlier session. Those are known by the title the viewer page gives its tab.
+    const old = this.viewerTabs();
+    if (old.length) await vscode.window.tabGroups.close(old);
+    const before = new Set(tabs());
+    // Called without asking first whether the command is there: the Simple Browser registers it only when it is first called.
+    // The address is not logged: the one of `tsumiki-code` carries the display's password.
+    try { await vscode.commands.executeCommand("simpleBrowser.show", url); } catch (e) {
+      this.log.info(`The integrated browser is not available (${errorText(e)}); opening the app screen in the system browser`);
+      // Passed as text: a Uri would encode the "=" and "&" of the address, and the viewer would not read them.
+      await vscode.env.openExternal(url as unknown as vscode.Uri);
+      return;
+    }
+    // The new tab is known to this side a moment after the command returns.
+    for (let i = 0; i < 20 && !(this.tab = tabs().find((t) => !before.has(t))); i++) await new Promise((r) => setTimeout(r, 100));
+    this.markViewer();
+  }
+
+  /** Asks which program to start, then starts it empty in the workspace folder. */
+  async pick(): Promise<void> {
+    const place = await this.place();
+    const choice = await vscode.window.showQuickPick(APPS.map((a) => ({ label: a.label, detail: a.detail, id: a.id })), { title: "Run on the app screen" });
+    if (choice) await this.start(place, choice.id);
+  }
+
+  /** Opens a file in the program that edits it. */
+  async open(uri: vscode.Uri | undefined): Promise<void> {
+    if (!uri || uri.scheme !== "file") throw new Error("Select a layout or schematic file that is saved on disk, then run this again.");
+    const id = appFor(uri.fsPath);
+    if (!id) throw new Error(`No program is set for ${path.extname(uri.fsPath) || "this kind of"} files. KLayout opens .gds and .oas, Magic opens .mag, xschem opens .sch and .sym.`);
+    await this.start(await this.place(), id, uri.fsPath);
+  }
+
+  private async start(place: Place, id: AppId, file?: string): Promise<void> {
+    const app = APPS.find((a) => a.id === id)!;
+    const folder = vscode.workspace.workspaceFolders?.find((f) => f.uri.scheme === "file")?.uri.fsPath ?? os.homedir();
+    let program: string, args: string[], cwd: string | undefined, env = process.env;
+    if (place.kind === "local") {
+      const cmd = appCommand(id, file, folder, this.pdkPath(), fs.existsSync);
+      const found = which(cmd.program);
+      if (!found) throw new Error(`${app.label} (${cmd.program}) was not found on this machine's PATH.`);
+      [program, args, cwd, env] = [found, cmd.args, cmd.cwd, { ...process.env, DISPLAY: place.display }];
+    } else {
+      // The desktop shows some folders of this machine under other paths. The command is made of the paths in the container.
+      const seen = (p: string) => insidePath(p, place.mounts);
+      const inFile = file && seen(file), inFolder = seen(folder) ?? place.mounts.find(([, to]) => to === "/nc/designs")?.[1] ?? "/";
+      if (file && !inFile) throw new Error(`The desktop cannot see ${file}. It shows ${place.mounts.map(([from]) => from).join(" and ") || "no folder of this machine"}; start \`ncc desktop vnc\` in a folder that holds the file.`);
+      const back = new Map(place.mounts.map(([from, to]) => [to, from] as Mount));
+      const exists = (p: string) => { const m = [...back].find(([to]) => p === to || p.startsWith(`${to}/`)); return m ? fs.existsSync(m[1] + p.slice(m[0].length)) : place.pdkFiles.has(p); };
+      const cmd = appCommand(id, inFile || undefined, inFolder, place.pdk, exists);
+      [program, args] = [place.docker, ["exec", "-e", "DISPLAY=:1", "-w", cmd.cwd, place.container, cmd.program, ...cmd.args]];
+    }
+    // Output goes to a file, not to this process: the program has to outlive a reload of the window.
+    const logFile = path.join(os.tmpdir(), "tsumiki-screen", `${id}.log`);
+    fs.mkdirSync(path.dirname(logFile), { recursive: true });
+    const out = fs.openSync(logFile, "w");
+    const child = spawn(program, args, { cwd, env, detached: true, stdio: ["ignore", out, out] });
+    fs.closeSync(out);
+    // A program that cannot start says so at once. One that is still running after a moment has its window.
+    const early = await new Promise<number | Error | undefined>((done) => {
+      child.once("error", done);
+      child.once("exit", (code) => done(code ?? 1));
+      setTimeout(() => done(undefined), 1500);
+    });
+    if (early instanceof Error) throw new Error(`${app.label} did not start: ${early.message}`);
+    if (early) {
+      const last = fs.readFileSync(logFile, "utf8").trim().split("\n").slice(-3).join(" ");
+      throw new Error(`${app.label} stopped right after it started${last ? `: ${last}` : "."}`);
+    }
+    child.unref();
+    this.log.info(`Started ${app.label} on the app screen${place.kind === "desktop" ? " of the nc-apps desktop" : ""}: ${program} ${args.join(" ")} (output in ${logFile})`);
+    await this.reveal(place.url);
+  }
+}

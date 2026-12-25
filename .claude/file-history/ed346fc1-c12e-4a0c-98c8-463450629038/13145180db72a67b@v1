@@ -1,0 +1,2 @@
+- [Mac + MLX only, no GPU](mac-mlx-inference-only.md) — run TSUMIKI on the Mac with mlx_lm.server; never suggest vLLM/CUDA
+- [Extension source and nc-apps repo locations](tsumiki-vscode-extension-and-nc-apps-locations.md) — ~/Downloads/tsumiki-vscode and /Users/mox/platform/apps/nc-apps

@@ -1,0 +1,177 @@
+// Bias annotation: the operating point of the circuit, written on the schematic.
+//
+//   opNetlist    the netlist of the design with its analyses replaced by one `.op`
+//   parseRawOp   the operating point out of the result file ngspice wrote
+//   BiasIndex    value of a net, current of an instance
+//   si           1.234e-5 -> "12.3µ"
+
+/** dot commands that start an analysis, print or limit what is saved: not wanted in an operating point run */
+const DROPPED = /^\s*\.(tran|ac|dc|noise|tf|pz|sens|disto|pss|four|fourier|meas|measure|print|plot|probe|save|op)\b/i
+
+/**
+ * The same circuit, asked for its operating point only: analyses and `.control` blocks become
+ * comments (with their continuation lines), and `.op` with the currents of every device is
+ * added before `.end`. Initial conditions and options are kept.
+ */
+export function opNetlist(text: string): string {
+  const out: string[] = []
+  let dropping = false
+  let control = false
+  let ended = false
+  const add = ['.option savecurrents', '.op']
+  for (const line of text.split('\n')) {
+    if (control) {
+      out.push(`* [op] ${line}`)
+      if (/^\s*\.endc\b/i.test(line)) control = false
+      continue
+    }
+    if (/^\s*\.control\b/i.test(line)) { control = true; dropping = false; out.push(`* [op] ${line}`); continue }
+    if (dropping && /^\s*\+/.test(line)) { out.push(`* [op] ${line}`); continue }
+    dropping = DROPPED.test(line)
+    if (dropping) { out.push(`* [op] ${line}`); continue }
+    if (!ended && /^\s*\.end\s*$/i.test(line)) { out.push(...add); ended = true }
+    out.push(line)
+  }
+  if (!ended) out.push(...add, '.end')
+  return out.join('\n')
+}
+
+const ascii = (b: Uint8Array, from: number, to: number): string => {
+  let s = ''
+  for (let i = from; i < to; i++) s += String.fromCharCode(b[i])
+  return s
+}
+
+function indexOf(b: Uint8Array, text: string, from: number): number {
+  outer: for (let i = from; i <= b.length - text.length; i++) {
+    for (let j = 0; j < text.length; j++) if (b[i + j] !== text.charCodeAt(j)) continue outer
+    return i
+  }
+  return -1
+}
+
+/**
+ * The operating point in an ngspice raw file (binary or ASCII): vector name, in lower case, to
+ * value. A file holds one plot per analysis; the one taken is the "Operating Point" plot, else
+ * the first real plot with a single point. Null when there is none.
+ */
+export function parseRawOp(bytes: Uint8Array): Record<string, number> | null {
+  let pos = 0
+  let fallback: Record<string, number> | null = null
+  while (pos < bytes.length) {
+    const bin = indexOf(bytes, 'Binary:\n', pos)
+    const asc = indexOf(bytes, 'Values:\n', pos)
+    const binary = bin >= 0 && (asc < 0 || bin < asc)
+    const mark = binary ? bin : asc
+    if (mark < 0) break
+    const head = ascii(bytes, pos, mark)
+    const field = (name: string): string => new RegExp(`^${name}:[ \\t]*(.*)$`, 'mi').exec(head)?.[1].trim() ?? ''
+    const nv = parseInt(field('No\\. Variables'), 10)
+    const np = parseInt(field('No\\. Points'), 10)
+    const complex = /complex/i.test(field('Flags'))
+    const names: string[] = []
+    const vars = head.slice(head.search(/^Variables:/m))
+    for (const m of vars.matchAll(/^\s*(\d+)\s+(\S+)\s+\S+/gm)) names[parseInt(m[1], 10)] = m[2].toLowerCase()
+    const data = mark + 8
+    if (!(nv > 0) || !(np >= 0) || names.length !== nv) break
+    const values: Record<string, number> = {}
+    let next: number
+    if (binary) {
+      const width = complex ? 16 : 8
+      next = data + nv * np * width
+      if (next > bytes.length) break
+      if (!complex && np === 1) {
+        const view = new DataView(bytes.buffer, bytes.byteOffset + data, nv * 8)
+        for (let i = 0; i < nv; i++) values[names[i]] = view.getFloat64(i * 8, true)
+      }
+    } else {
+      // "<point>\t<value>" then one value per line; the next plot starts with "Title:"
+      const end = indexOf(bytes, '\nTitle:', data)
+      next = end < 0 ? bytes.length : end + 1
+      if (!complex && np === 1) {
+        const nums = ascii(bytes, data, next).trim().split(/\s+/).slice(1).map(Number)
+        for (let i = 0; i < nv && i < nums.length; i++) values[names[i]] = nums[i]
+      }
+    }
+    if (!complex && np === 1) {
+      if (/operating point/i.test(field('Plotname'))) return values
+      fallback ??= values
+    }
+    pos = next
+  }
+  return fallback
+}
+
+export interface InstCurrent { value: number; what: string }
+
+/** which current stands for a device, in order of preference: drain, collector, the branch */
+const QUANTITY = ['id', 'ic', 'i']
+
+/** The operating point by net and by instance. Names are those of the netlist; case does not matter. */
+export class BiasIndex {
+  private volts = new Map<string, number>()
+  private sources = new Map<string, number>()
+  /** instance path (x1.m1) -> quantity -> value */
+  private devices = new Map<string, Map<string, number>>()
+
+  constructor(values: Record<string, number>) {
+    for (const [raw, value] of Object.entries(values)) {
+      const name = raw.toLowerCase()
+      let m = /^v\((.*)\)$/.exec(name)
+      if (m) { this.volts.set(m[1], value); continue }
+      const inner = /^i\((.*)\)$/.exec(name)?.[1] ?? name
+      m = /^@(.+)\[(\w+)\]$/.exec(inner)
+      if (m) {
+        // @r1[i] at the top level; @m.x1.m1[id] inside x1; @m.xmn0.msky130_fd_pr__nfet_01v8[id]
+        // for a PDK device that is itself a subcircuit, named after the instance that holds it
+        const parts = m[1].split('.')
+        const paths = parts.length === 1 ? [parts[0]] : [parts.slice(1).join('.'), parts.slice(1, -1).join('.')]
+        for (const p of paths) {
+          if (!p) continue
+          let q = this.devices.get(p)
+          if (!q) this.devices.set(p, q = new Map())
+          // a subcircuit with several devices has no one current: marked by NaN
+          q.set(m[2], p !== paths[0] && q.has(m[2]) ? NaN : value)
+        }
+        continue
+      }
+      m = /^(.*)#branch$/.exec(inner)
+      if (m) { this.sources.set(m[1], value); continue }
+      if (/^i\(/.test(name)) this.sources.set(inner, value)
+      else if (!name.includes('#')) this.volts.set(name, value)
+    }
+  }
+
+  get size(): number { return this.volts.size }
+
+  /** voltage of a net; ground is 0 */
+  volt(net: string): number | undefined {
+    const n = net.toLowerCase()
+    return n === '0' || n === 'gnd' ? (this.volts.get(n) ?? 0) : this.volts.get(n)
+  }
+
+  /** current of an instance, by its path below the simulated top level (`x1.m1`) */
+  current(path: string): InstCurrent | undefined {
+    const p = path.toLowerCase()
+    const q = this.devices.get(p)
+    if (q) {
+      for (const what of QUANTITY) { const v = q.get(what); if (v !== undefined && !Number.isNaN(v)) return { value: v, what } }
+    }
+    // a source inside a subcircuit is v.x1.v1
+    const src = this.sources.get(p) ?? this.sources.get(`${p[0]}.${p}`)
+    return src === undefined ? undefined : { value: src, what: 'i' }
+  }
+}
+
+const PREFIX: [number, string][] = [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p'], [1e-15, 'f'], [1e-18, 'a']]
+
+/** a value with an SI prefix and three significant digits: 0.0000123 -> "12.3µ" */
+export function si(value: number, unit = ''): string {
+  if (!Number.isFinite(value)) return `?${unit}`
+  const a = Math.abs(value)
+  if (a < 1e-18) return `0${unit}`
+  const [scale, prefix] = PREFIX.find(([s]) => a >= s * 0.9995) ?? PREFIX[PREFIX.length - 1]
+  const n = value / scale
+  const digits = Math.abs(n) >= 99.95 ? 0 : Math.abs(n) >= 9.995 ? 1 : 2
+  return `${parseFloat(n.toFixed(digits))}${prefix}${unit}`
+}

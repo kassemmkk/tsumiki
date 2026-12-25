@@ -1,0 +1,139 @@
+{
+    "files.associations": {
+        "**/.posit/ai/providers.json": "jsonc",
+        "**/.posit/ai/auth/data.json": "jsonc",
+        "**/.posit/assistant/settings.json": "jsonc",
+        "renv.lock": "json",
+        "*.gds": "binary",
+        // SPICE file types the SpiceSchem grammar (language id "spice") does not claim itself.
+        // *.lib also matches Liberty timing files; remove that line if they should stay plain text.
+        "*.lib": "spice",
+        "*.inc": "spice",
+        "*.mod": "spice",
+        "*.mdl": "spice",
+        "*.model": "spice",
+        "*.net": "spice",
+        "*.pex": "spice",
+        ".spiceinit": "spice"
+    },
+    "ai.mcp.enabled": true,
+
+    // Workspace Trust off: every folder opens fully trusted, no "Restricted Mode" prompt.
+    // Tasks, debug configs and extensions in any folder you open can run code. Set to true to turn it back on.
+    "security.workspace.trust.enabled": false,
+    "security.workspace.trust.startupPrompt": "never",
+    "security.workspace.trust.untrustedFiles": "open",
+    "security.workspace.trust.banner": "never",
+    "security.workspace.trust.emptyWindow": true,
+    "security.promptForLocalFileProtocolHandling": false,
+    "security.promptForRemoteFileProtocolHandling": false,
+    "claudeCode.newLook": true,
+
+    // Startup layout: no terminal, Claude Code in the side bar, README shown on open.
+    "terminal.integrated.hideOnStartup": "always",
+    // No R/Python session auto-starts, so the console does not pop open and startup is fast.
+    // Start one from the Console when needed. Window restores the layout it was closed with.
+    "interpreters.startupBehavior": "manual",
+    "window.title": "POSITRON — ${activeEditorShort}${separator}${rootName}",
+    "claudeCode.preferredLocation": "sidebar",
+    "workbench.secondarySideBar.defaultVisibility": "visible",
+
+    // Single click on a README in Explorer opens it rendered (readable), not as source.
+    "workbench.list.openMode": "singleClick",
+    "workbench.editorAssociations": {
+        "README.md": "vscode.markdown.preview.editor",
+        "readme.md": "vscode.markdown.preview.editor",
+        "*.sch": "spiceschem.editor",
+        "*.copilotmd": "vscode.markdown.preview.editor",
+        "*.md": "vscode.markdown.preview.editor",
+        "*.svg": "imagePreview.previewEditor",
+        "*.mermaid": "mermaid-editor.preview",
+        "*.mmd": "mermaid-editor.preview",
+        "*.d2": "default",
+        "*.pdf": "pdf.view",
+        "*.html": "workbench.editor.browser",
+        "*.mag": "ncMagic.view",
+        "*.gds2": "ncKlayout.view",
+        "*.oasis": "ncKlayout.view",
+        "*.gds": "ncKlayout.view",
+        "*.gdsii": "ncKlayout.view",
+        "*.oas": "ncKlayout.view"
+    },
+
+    // ---- Imported from VS Code (API-related settings deliberately left out:
+    //      claudeCode.claudeProcessWrapper, claudeCode.disableLoginPrompt, claudeCode.environmentVariables,
+    //      vscode-acp.nativechips.serverUrl, chat.utilityModel / chat.utilitySmallModel) ----
+    // Files double-clicked in Finder open in the existing Positron window, so its layout is kept.
+    "window.openFilesInNewWindow": "off",
+    "mermaidMmdTools.useSinglePreview": true,
+    "git.enableSmartCommit": true,
+    "git.confirmSync": false,
+    "window.autoDetectColorScheme": false,
+    "explorer.confirmDragAndDrop": false,
+    "extensions.ignoreRecommendations": true,
+    "git.openRepositoryInParentFolders": "never",
+    "workbench.colorTheme": "Light Red Status Bar (Light)",
+    // BURGUNDY status bar = POSITRON (VSCodium is red). Not on the zero-data-retention API login.
+    "workbench.colorCustomizations": {
+        "statusBar.background": "#800020",
+        "statusBar.foreground": "#ffffff",
+        "statusBar.border": "#5c0017",
+        "statusBar.noFolderBackground": "#800020",
+        "statusBar.noFolderForeground": "#ffffff",
+        "statusBar.debuggingBackground": "#5c0017",
+        "statusBar.debuggingForeground": "#ffffff",
+        "statusBarItem.hoverBackground": "#ffffff33",
+        "statusBarItem.remoteBackground": "#5c0017",
+        "statusBarItem.remoteForeground": "#ffffff"
+    },
+    // Own Claude login folder (shared with VSCodium, separate from VS Code and ~/.claude).
+    "claudeCode.environmentVariables": [
+        { "name": "CLAUDE_CONFIG_DIR", "value": "/Users/zeus/.claude-teams" }
+    ],
+    "claudeCode.archiveInactiveSessions": 0,
+    "claudeCode.hideOnboarding": true,
+    "liveHtmlPreview.previewTheme": "auto",
+    "extensions.autoUpdate": "off",
+    "extensions.autoCheckUpdates": false,
+    "editor.accessibilitySupport": "off",
+    "hediet.vscode-drawio.resizeImages": null,
+    "chat.viewSessions.orientation": "stacked",
+    "chat.tools.terminal.autoApprove": {
+        "/^python3$/": true,
+        "/^python3 -m json\\.tool apps/bin/eda_tools\\.json$/": true,
+        "mkdir": true,
+        "chmod": true,
+        "ln": true,
+        "shuf": true,
+        "yes": true,
+        "awk": true,
+        "/^python3 apps/bin/validate\\.py$/": true,
+        "./flows/desktop/stop.sh": true,
+        "./flows/desktop/start.sh": true,
+        "top": true,
+        "pmset": true,
+        "/^python3 -I /tmp/v4linkscan/scan\\.py /Users/mox/platform/apps/nc-batch-prompting/nc-wf-test-v4 25$/": true,
+        "gh": true
+    },
+    "vscode-acp.diagnostics.enabled": true,
+    "vscode-acp.nativechips.permissionMode": "allowAll",
+    "parallels-desktop.extension.path": "/Users/zeus/.parallels-desktop-vscode",
+    "parallels-desktop.git.path": "/usr/bin/git",
+    "parallels-desktop.prlctl.path": "/usr/local/bin/prlctl",
+    "parallels-desktop.brew.path": "/opt/homebrew/bin/brew",
+    "parallels-desktop.devops-service.path": "/Users/zeus/.parallels-desktop-vscode/tools/prldevops",
+    "workbench.startupEditor": "none",
+    "python.createEnvironment.trigger": "off",
+    "roo-cline.debug": false,
+    "roo-cline.allowedCommands": [
+        "git log",
+        "git diff",
+        "git show"
+    ],
+    "roo-cline.deniedCommands": [],
+
+    // ---- Settings of the extensions copied from VSCodium (2026-12-25) ----
+    "gdsPreview.layerPropertiesFile": "/Users/mox/platform/pdks/sky130A/libs.tech/klayout/tech/sky130A.lyp",
+    "tsumiki.backend.type": "nc-apps",
+    "remoteVnc.resizeSession": true
+}

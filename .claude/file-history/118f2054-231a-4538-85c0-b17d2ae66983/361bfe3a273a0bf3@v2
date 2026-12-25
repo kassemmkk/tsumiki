@@ -1,0 +1,224 @@
+#!/usr/bin/env bash
+# tsumiki-model -- build and serve the TSUMIKI models with MLX on an Apple-silicon Mac.
+#
+#   tsumiki-model serve [VARIANT] [mlx_lm.server args ...]   OpenAI-style API on this machine
+#   tsumiki-model build VARIANT [VARIANT ...]                download, merge and convert a model
+#   tsumiki-model list                                       the variants, and which are built
+#   tsumiki-model which [VARIANT]                            the folder `serve` would load
+#
+# The model runs here on the Mac, not in the nc-apps container: a container on macOS has
+# no access to the Apple GPU. The container reaches this server as
+# http://host.docker.internal:8000/v1.
+#
+# VARIANT       what it is                                         MLX size  folder under the models dir
+#   9b-8bit     TSUMIKI-9B, 8-bit                                    ~9 GB    tsumiki-9b-mlx-8bit
+#   9b          TSUMIKI-9B (Qwen3.5-9B + tsumiki-9b-lora), bf16     ~17 GB    tsumiki-9b-mlx
+#   9b-4bit     TSUMIKI-9B, 4-bit                                    ~5 GB    tsumiki-9b-mlx-4bit
+#   27b-8bit    TSUMIKI-27B, 8-bit                                  ~29 GB    tsumiki-27b-mlx-8bit
+#   27b         TSUMIKI-27B (Qwen3.8-27B + tsumiki-27b-lora), bf16  ~54 GB    tsumiki-27b-mlx
+#   27b-4bit    TSUMIKI-27B, 4-bit                                  ~15 GB    tsumiki-27b-mlx-4bit
+#   base-9b     Qwen3.5-9B without the LoRA, bf16 (baseline)        ~17 GB    qwen3.5-9b-mlx
+#   base-27b    Qwen3.8-27B without the LoRA, bf16 (baseline)       ~54 GB    qwen3.8-27b-mlx
+#
+# serve: with no VARIANT it loads TSUMIKI_MODEL_VARIANT, or else the first variant in the
+# table that is built. One server serves every built model: a request names the model by
+# its folder path and mlx_lm.server loads it, swapping out the previous one. It answers on
+# http://127.0.0.1:8000/v1 and runs until Ctrl-C.
+#
+# build: downloads the base model and the LoRA adapter from Hugging Face (into its cache),
+# checks the adapter against the repo's SHA256SUMS.txt, merges the LoRA into the base
+# weights once (W + alpha/r * B @ A, merge_lora.py) into tsumiki-{9b,27b}-merged, and
+# converts that to MLX. The bf16, 8-bit and 4-bit variants share the merged copy. A 9B
+# build needs about 18 GB of download, 18 GB merged and the MLX output; a 27B build about
+# 55 GB, 55 GB and the output. It needs uv, or a python3 of 3.10 or newer, for the Python
+# environment that does the merge.
+#
+# Settings (environment variables):
+#   TSUMIKI_HOME           where the installer put things       (default ~/.local/share/tsumiki)
+#   TSUMIKI_MODELS_DIR     where the models are                 (default $TSUMIKI_HOME/models)
+#   TSUMIKI_MODEL_VARIANT  the variant `serve` loads by default
+#   TSUMIKI_MLX_MODEL_DIR  serve this folder, whatever the variant
+#   TSUMIKI_MLX_HOST, TSUMIKI_MLX_PORT   where `serve` listens  (default 127.0.0.1, 8000)
+#   TSUMIKI_9B_BASE_MODEL, TSUMIKI_9B_ADAPTER, TSUMIKI_27B_BASE_MODEL, TSUMIKI_27B_ADAPTER
+#   TSUMIKI_MLX_FORCE=1    rebuild an output that exists
+set -euo pipefail
+
+KIT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HOME_DIR="${TSUMIKI_HOME:-$HOME/.local/share/tsumiki}"
+MODELS="${TSUMIKI_MODELS_DIR:-$HOME_DIR/models}"
+HOST="${TSUMIKI_MLX_HOST:-127.0.0.1}"
+PORT="${TSUMIKI_MLX_PORT:-8000}"
+BASE_9B="${TSUMIKI_9B_BASE_MODEL:-Qwen/Qwen3.5-9B}"
+ADAPTER_9B="${TSUMIKI_9B_ADAPTER:-keio-csg/tsumiki-9b-lora}"
+BASE_27B="${TSUMIKI_27B_BASE_MODEL:-Qwen/Qwen3.8-27B}"
+ADAPTER_27B="${TSUMIKI_27B_ADAPTER:-keio-csg/tsumiki-27b-lora}"
+VARIANTS="9b-8bit 9b 9b-4bit 27b-8bit 27b 27b-4bit base-9b base-27b"
+export HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1
+
+usage() { sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'; }
+die() { echo "tsumiki-model: $*" >&2; exit 2; }
+
+# folder_of VARIANT -> the folder name under the models dir.
+folder_of() {
+  case "$1" in
+    9b)       echo tsumiki-9b-mlx ;;
+    9b-8bit)  echo tsumiki-9b-mlx-8bit ;;
+    9b-4bit)  echo tsumiki-9b-mlx-4bit ;;
+    27b)      echo tsumiki-27b-mlx ;;
+    27b-8bit) echo tsumiki-27b-mlx-8bit ;;
+    27b-4bit) echo tsumiki-27b-mlx-4bit ;;
+    base-9b)  echo qwen3.5-9b-mlx ;;
+    base-27b) echo qwen3.8-27b-mlx ;;
+    *) die "unknown variant '$1' (tsumiki-model list shows them)" ;;
+  esac
+}
+built() { [[ -f "$MODELS/$(folder_of "$1")/config.json" ]]; }
+
+# tool NAME -> path of an mlx-lm program: on PATH, or in the environment the installer made.
+tool() {
+  command -v "$1" 2>/dev/null && return 0
+  [[ -x "$HOME_DIR/venv/bin/$1" ]] && { echo "$HOME_DIR/venv/bin/$1"; return 0; }
+  return 1
+}
+need_mac() {
+  [[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 ]] || die "MLX needs an Apple-silicon Mac; on this machine point TSUMIKI_MODEL_URL at an OpenAI-style server instead"
+}
+
+# model_dir [VARIANT] -> the folder to serve, or an explanation on stderr and status 2.
+model_dir() {
+  if [[ -n "${TSUMIKI_MLX_MODEL_DIR:-}" ]]; then
+    [[ -f "$TSUMIKI_MLX_MODEL_DIR/config.json" ]] || die "no MLX model at $TSUMIKI_MLX_MODEL_DIR"
+    echo "$TSUMIKI_MLX_MODEL_DIR"; return
+  fi
+  local v="${1:-${TSUMIKI_MODEL_VARIANT:-}}"
+  if [[ -z "$v" ]]; then
+    for v in $VARIANTS ""; do [[ -n "$v" ]] && built "$v" && break; done
+    [[ -n "$v" ]] || die "no model is built in $MODELS; build one with: tsumiki-model build 9b-8bit"
+  fi
+  built "$v" || die "no MLX model at $MODELS/$(folder_of "$v"); build it with: tsumiki-model build $v"
+  echo "$MODELS/$(folder_of "$v")"
+}
+
+# The Python environment for the merge (and for `hf` when it is not installed).
+VENV="$MODELS/.merge-venv"
+merge_env() {
+  if [[ ! -x "$VENV/bin/python" ]]; then
+    echo "== making the merge environment in $VENV" >&2
+    if command -v uv >/dev/null; then
+      uv venv -q --python 3.12 "$VENV"
+    elif command -v python3 >/dev/null && python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+      python3 -m venv "$VENV"
+    else
+      die "the merge needs uv or a python3 of 3.10 or newer (brew install uv)"
+    fi
+  fi
+  local want=() m
+  for m in torch safetensors numpy; do "$VENV/bin/python" -c "import $m" 2>/dev/null || want+=("$m"); done
+  command -v hf >/dev/null || [[ -x "$VENV/bin/hf" ]] || want+=(huggingface_hub)
+  [[ ${#want[@]} -eq 0 ]] && return 0
+  if command -v uv >/dev/null; then uv pip install -q --python "$VENV/bin/python" "${want[@]}"
+  else "$VENV/bin/python" -m pip install -q "${want[@]}"; fi
+}
+hf_cli() { if command -v hf >/dev/null; then hf "$@"; else "$VENV/bin/hf" "$@"; fi; }
+
+# A merged dir is complete when every shard its index names is present.
+merged_complete() {
+  local d="$1"
+  [[ -f "$d/config.json" && -f "$d/model.safetensors.index.json" ]] || return 1
+  "$VENV/bin/python" - "$d" <<'EOF'
+import json, sys
+from pathlib import Path
+d = Path(sys.argv[1])
+shards = set(json.loads((d / "model.safetensors.index.json").read_text())["weight_map"].values())
+sys.exit(0 if all((d / s).is_file() for s in shards) else 1)
+EOF
+}
+
+# merge SIZE BASE_REPO ADAPTER_REPO -> prints the merged dir; reuses a complete one.
+merge() {
+  local size="$1" base_repo="$2" adapter_repo="$3"
+  local merged="$MODELS/tsumiki-$size-merged"
+  merge_env
+  if merged_complete "$merged"; then
+    echo "== using merged $merged" >&2
+  else
+    echo "== downloading $base_repo and $adapter_repo" >&2
+    local base_dir adapter_dir
+    base_dir=$(hf_cli download "$base_repo" --quiet)
+    adapter_dir=$(hf_cli download "$adapter_repo" --quiet)
+    echo "== checking adapter checksum" >&2
+    ( cd "$adapter_dir" && grep ' adapter_model.safetensors$' SHA256SUMS.txt | shasum -a 256 -c - ) >&2
+    echo "== merging LoRA into $merged" >&2
+    rm -rf "$merged"
+    "$VENV/bin/python" "$KIT/merge_lora.py" "$base_dir" "$adapter_dir" "$merged" >&2
+  fi
+  echo "$merged"
+}
+
+# convert SRC VARIANT BITS(0 = bf16)
+convert() {
+  local src="$1" out bits="$3"
+  out="$MODELS/$(folder_of "$2")"
+  if [[ -f "$out/config.json" && "${TSUMIKI_MLX_FORCE:-0}" != 1 ]]; then
+    echo "== $out exists, skipping (TSUMIKI_MLX_FORCE=1 to rebuild)"
+    return
+  fi
+  echo "== converting to MLX in $out" "$( [[ $bits == 0 ]] && echo '(bf16)' || echo "($bits-bit)")"
+  rm -rf "$out"
+  local q=()
+  [[ $bits != 0 ]] && q=(-q --q-bits "$bits" --q-group-size 64)
+  "$CONVERT" --hf-path "$src" --mlx-path "$out" --dtype bfloat16 ${q[@]+"${q[@]}"}
+  # The LoRA repos ship their own chat template; the merged dir carries it.
+  [[ -f "$src/chat_template.jinja" ]] && cp "$src/chat_template.jinja" "$out/"
+  echo "done: $out"
+}
+
+cmd="${1:-}"; [[ $# -gt 0 ]] && shift
+case "$cmd" in
+  ""|-h|--help|help) usage; [[ -n "$cmd" ]] || exit 2; exit 0 ;;
+
+  list)
+    echo "models dir: $MODELS"
+    for v in $VARIANTS; do
+      if built "$v"; then printf '  %-9s built    %s\n' "$v" "$MODELS/$(folder_of "$v")"
+      else printf '  %-9s -\n' "$v"; fi
+    done ;;
+
+  which)
+    need_mac
+    tool mlx_lm.server >/dev/null || die "mlx_lm.server not found (brew install mlx-lm)"
+    model_dir "${1:-}" ;;
+
+  serve)
+    need_mac
+    variant=""
+    if [[ $# -gt 0 && "$1" != -* ]]; then variant="$1"; shift; fi
+    dir="$(model_dir "$variant")"
+    server="$(tool mlx_lm.server)" || die "mlx_lm.server not found (brew install mlx-lm)"
+    echo "serving $dir on http://$HOST:$PORT/v1 (other built models load on request)" >&2
+    exec "$server" --model "$dir" --host "$HOST" --port "$PORT" --max-tokens 16384 "$@" ;;
+
+  build)
+    need_mac
+    [[ $# -gt 0 ]] || die "build needs a variant (tsumiki-model list shows them)"
+    for v in "$@"; do folder_of "$v" >/dev/null; done
+    CONVERT="$(tool mlx_lm.convert)" || die "mlx_lm.convert not found (brew install mlx-lm)"
+    mkdir -p "$MODELS"
+    for v in "$@"; do
+      if built "$v" && [[ "${TSUMIKI_MLX_FORCE:-0}" != 1 ]]; then
+        echo "== $MODELS/$(folder_of "$v") exists, skipping (TSUMIKI_MLX_FORCE=1 to rebuild)"; continue
+      fi
+      case "$v" in
+        9b)        convert "$(merge 9b "$BASE_9B" "$ADAPTER_9B")"    "$v" 0 ;;
+        9b-8bit)   convert "$(merge 9b "$BASE_9B" "$ADAPTER_9B")"    "$v" 8 ;;
+        9b-4bit)   convert "$(merge 9b "$BASE_9B" "$ADAPTER_9B")"    "$v" 4 ;;
+        27b)       convert "$(merge 27b "$BASE_27B" "$ADAPTER_27B")" "$v" 0 ;;
+        27b-8bit)  convert "$(merge 27b "$BASE_27B" "$ADAPTER_27B")" "$v" 8 ;;
+        27b-4bit)  convert "$(merge 27b "$BASE_27B" "$ADAPTER_27B")" "$v" 4 ;;
+        base-9b)   convert "$BASE_9B"  "$v" 0 ;;
+        base-27b)  convert "$BASE_27B" "$v" 0 ;;
+      esac
+    done ;;
+
+  *) die "unknown command '$cmd' (see --help)" ;;
+esac

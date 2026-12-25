@@ -1,0 +1,81 @@
+// One open layout: which technology it is shown with, and the conversation with its panel.
+// The panel (common/view.js) sends {id, op, ...}; it gets {id, result} or {id, error} back,
+// and events ({event: 'loading' | 'doc' | 'error' | 'changed'}) in between.
+'use strict'
+
+const path = require('path')
+const { techFor } = require('./ncc.js')
+
+class Session {
+  /**
+   * @param {object} o
+   * @param {object} o.backend        KlayoutBackend or MagicBackend
+   * @param {string} o.file           the layout on disk
+   * @param {string} o.root           the folder mounted in the container
+   * @param {{get: (k: string) => any, set: (k: string, v: any) => void}} o.store  remembered choices
+   * @param {(m: object) => void} o.post
+   * @param {() => string} o.defaultTech
+   */
+  constructor(o) {
+    Object.assign(this, o)
+    this.tech = null
+    this.generation = 0
+    this.loading = Promise.resolve()
+  }
+
+  ctx() { return { file: this.file, root: this.root, tech: this.tech } }
+
+  choose() {
+    const chosen = this.store.get(`tech:${this.file}`)
+    if (chosen && techFor(chosen)) return [techFor(chosen).key, 'chosen for this file']
+    const found = this.backend.detect(this.file)
+    if (found) return [found, 'named by the file']
+    const def = techFor(this.defaultTech())
+    return [def ? def.key : 'sky130A', 'the default']
+  }
+
+  start(fresh) {
+    const mine = ++this.generation
+    const [tech, why] = this.choose()
+    if (this.tech && this.tech !== tech) this.backend.close(this.ctx())
+    this.tech = tech
+    const techs = this.backend.techs()
+    this.post({ event: 'loading', tech, techs, text: `Opening ${path.basename(this.file)} with ${tech}…` })
+    this.loading = this.backend.load(this.ctx(), fresh).then(
+      (doc) => { if (mine === this.generation) this.post({ event: 'doc', doc: { ...doc, techs, techWhy: why } }) },
+      (e) => { if (mine === this.generation) this.post({ event: 'error', message: String(e && e.message || e), tech, techs }) },
+    )
+    return this.loading
+  }
+
+  async handle(msg) {
+    if (!msg || typeof msg.op !== 'string') return
+    try {
+      if (msg.op === 'ready') { void this.start(false); return }
+      if (msg.op === 'reload') { void this.start(true); return }
+      // what the back end keeps of the technology is dropped and asked of the image again
+      if (msg.op === 'reloadTech') { if (this.tech && this.backend.forget) this.backend.forget(this.tech); void this.start(true); return }
+      if (msg.op === 'setTech') {
+        const t = techFor(msg.tech)
+        if (!t) throw new Error(`unknown technology ${msg.tech}`)
+        this.store.set(`tech:${this.file}`, t.key)
+        void this.start(false)
+        return
+      }
+      await this.loading
+      const result = await this.backend.call(this.ctx(), msg.op, msg.args || {})
+      this.post({ id: msg.id, result })
+    } catch (e) {
+      this.post({ id: msg.id, error: String(e && e.message || e) })
+    }
+  }
+
+  changed() { this.post({ event: 'changed' }) }
+
+  dispose() {
+    this.generation++
+    if (this.tech) this.backend.close(this.ctx())
+  }
+}
+
+module.exports = { Session }

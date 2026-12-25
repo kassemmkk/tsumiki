@@ -1,0 +1,15 @@
+---
+name: tsumiki-vscode-extension-and-nc-apps-locations
+description: Where the TSUMIKI Workbench VS Code extension source and the nc-apps image build repo live (both outside this repo)
+metadata:
+  node_type: memory
+  type: reference
+  originSessionId: 118f2054-231a-4538-85c0-b17d2ae66983
+  modified: 2026-12-24T21:30:08.280Z
+---
+
+- **TSUMIKI Workbench extension source:** `~/Downloads/tsumiki-vscode` (`~/Downloads` is a symlink to `/Users/mox/downloads`, so `find`/Spotlight from `~` miss it). TypeScript in `src/`, `npm run check && npm test && npm run package`. Not a git repo; `tsumiki-workbench-source*.zip` beside it are older snapshots. Installed copies are in `~/.vscode-oss/extensions/local.tsumiki-workbench-*` (VSCodium).
+- **nc-apps image build repo:** `/Users/mox/platform/apps/nc-apps` (git). `apps/apps.yaml` lists the apps, `apps/Dockerfile.<app>` builds one component image each (`ghcr.io/nativechips/nc-apps-<app>`), all merged into `nc-apps:latest` under `/nc/apps/<app>`. VS Code extensions are baked in from `apps/vscode/extensions/*.vsix` and `apps/vscode/settings.json`. The host launcher is `~/.local/bin/nc`.
+- In this repo, `scripts/nc_tsumiki.sh` runs TSUMIKI commands in `nc-apps`; `tsumiki-code` starts the image's openvscode-server with the extension.
+
+Related: [[mac-mlx-inference-only]]

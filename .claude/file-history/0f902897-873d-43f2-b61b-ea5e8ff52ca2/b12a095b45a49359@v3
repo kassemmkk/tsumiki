@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Run TSUMIKI inside the nc-apps Docker image, without `nc`.
+#
+#   scripts/nc_tsumiki.sh [--builtin] COMMAND [ARGS...]
+#
+# COMMAND is one of the TSUMIKI commands, or any program in the image:
+#   tsumiki-example    examples/run_example.py   (compile + DRC + LVS + RC-PEX of a shipped example)
+#   tsumiki-grade      verifier/grade_one.py
+#   tsumiki-eval       eval/eval_vllm.py         (needs a model endpoint, see below)
+#   tsumiki-eval-hier  eval/eval_hier_vllm.py
+#   tsumiki-baseline   eval/eval_non_llm.py
+#   tsumiki-compare    eval/compare_models.py    (several models from models.toml, side by side)
+#   tsumiki-models     eval/models.py            (list models.toml; --ping checks each answers)
+#   tsumiki-gui        gui.server, published on http://127.0.0.1:${TSUMIKI_GUI_PORT:-7860}
+#   bash, magic, ngspice, python3, ...  anything else runs as-is
+#
+# By default the TSUMIKI code comes from THIS checkout, which is mounted into the
+# container. The Python that runs it is the image's TSUMIKI venv
+# (/nc/apps/tsumiki), which has the pinned dependencies (gdsfactory<9, gdstk, ...).
+# So your edits apply without rebuilding the image.
+# --builtin runs the copy baked into the image instead (/nc/apps/tsumiki/src).
+#
+# Why not `nc`: TSUMIKI runs programs in a fail-closed bubblewrap sandbox. Inside
+# a container that sandbox needs the docker flags below, and nc-run cannot add
+# docker flags for one tool. nc also mounts the workspace at /work, which the
+# sandbox's own /work mount hides. Here the checkout is mounted at its host path
+# instead, so the paths are the same inside and outside the container.
+#
+# Settings (environment variables):
+#   TSUMIKI_NC_IMAGE    nc-apps image with /nc/apps/tsumiki    (default nc-apps:latest)
+#   TSUMIKI_PDK_IMAGE   sky130 PDK image. Default: the commit TSUMIKI pins
+#                       (0fe599b2...). The newer ghcr :latest PDK gives an rpm.1 DRC
+#                       error on the Miller OTA example.
+#   TSUMIKI_DOCKER_ARGS extra `docker run` arguments, split on spaces
+#   TSUMIKI_GUI_PORT    host port for tsumiki-gui               (default 7860)
+#   *_API_KEY, TSUMIKI_MODELS_FILE  passed into the container if they are set
+#
+# Models are named in models.toml at the repo root (see models.example.toml), e.g.
+#   scripts/nc_tsumiki.sh tsumiki-eval --model tsumiki-9b --tasks-json benchmarks/easy_108.json --out-dir runs/e
+# A server on this machine (scripts/serve_tsumiki_mlx.sh) is http://host.docker.internal:PORT
+# from the container; the eval scripts rewrite 127.0.0.1 in models.toml to that.
+#
+# Examples:
+#   scripts/nc_tsumiki.sh tsumiki-example --example ota_2stage_miller --out-dir runs/ota_miller
+#   scripts/nc_tsumiki.sh tsumiki-example --example ota_5t_diff --out-dir runs/ota_5t
+#   scripts/nc_tsumiki.sh bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+IMAGE="${TSUMIKI_NC_IMAGE:-nc-apps:latest}"
+PDK_IMAGE="${TSUMIKI_PDK_IMAGE:-ghcr.io/nativechips/nc-apps-pdk-sky130:0fe599b2afb6708d281543108caf8310912f54af}"
+GUI_PORT="${TSUMIKI_GUI_PORT:-7860}"
+VENV=/nc/apps/tsumiki
+
+die() { echo "nc_tsumiki: $*" >&2; exit 2; }
+
+builtin=0
+if [[ "${1:-}" == "--builtin" ]]; then builtin=1; shift; fi
+case "${1:-}" in
+  ""|-h|--help) sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
+esac
+
+command -v docker >/dev/null || die "docker not found"
+docker info >/dev/null 2>&1 || die "Docker is not running"
+for img in "$IMAGE" "$PDK_IMAGE"; do
+  docker image inspect "$img" >/dev/null 2>&1 || die "image $img is not present locally (docker pull it, or set TSUMIKI_NC_IMAGE / TSUMIKI_PDK_IMAGE)"
+done
+
+# Work in the current directory if it is inside the checkout, else at its root.
+case "$PWD/" in
+  "$REPO_ROOT"/*) WORKDIR="$PWD" ;;
+  *)              WORKDIR="$REPO_ROOT" ;;
+esac
+
+# Map a tsumiki-* command to the Python that runs it.
+cmd="$1"; shift
+src="$REPO_ROOT"; [[ $builtin == 1 ]] && src="$VENV/src"
+script=""
+case "$cmd" in
+  tsumiki-example)   script="examples/run_example.py" ;;
+  tsumiki-grade)     script="verifier/grade_one.py" ;;
+  tsumiki-eval)      script="eval/eval_vllm.py" ;;
+  tsumiki-eval-hier) script="eval/eval_hier_vllm.py" ;;
+  tsumiki-baseline)  script="eval/eval_non_llm.py" ;;
+  tsumiki-compare)   script="eval/compare_models.py" ;;
+  tsumiki-models)    script="eval/models.py" ;;
+esac
+
+publish=()
+if [[ -n "$script" ]]; then
+  # tsumiki-env clears the image's PYTHONPATH (it carries gdsfactory 9) and finds
+  # the SKY130 KLayout PCells. PYTHONPATH=$src then makes the chosen checkout
+  # shadow the copy installed in the venv.
+  inner=(bash -c '. '"$VENV"'/bin/tsumiki-env; export PYTHONPATH="$1"; shift; exec '"$VENV"'/bin/python3 -B "$@"'
+         _ "$src" "$src/$script" "$@")
+elif [[ "$cmd" == "tsumiki-gui" ]]; then
+  publish=(-p "127.0.0.1:${GUI_PORT}:7860")
+  inner=(bash -c '. '"$VENV"'/bin/tsumiki-env; export PYTHONPATH="$1"; shift; cd "$PYTHONPATH"; exec '"$VENV"'/bin/python3 -B -m gui.server --host 0.0.0.0 --port 7860 "$@"'
+         _ "$src" "$@")
+  echo "nc_tsumiki: GUI on http://127.0.0.1:${GUI_PORT}" >&2
+else
+  inner=("$cmd" "$@")
+fi
+
+tty=(); [[ -t 0 && -t 1 ]] && tty=(-t)
+pass_env=()
+for v in $(compgen -e | grep -E '_API_KEY$|^TSUMIKI_MODELS_FILE$' || true); do [[ -n "${!v:-}" ]] && pass_env+=(-e "$v"); done
+# shellcheck disable=SC2206
+extra=(${TSUMIKI_DOCKER_ARGS:-})
+
+exec docker run --rm -i ${tty[@]+"${tty[@]}"} \
+  --security-opt seccomp=unconfined \
+  --security-opt systempaths=unconfined \
+  --cap-add SYS_ADMIN \
+  --add-host host.docker.internal:host-gateway \
+  -u "$(id -u):$(id -g)" \
+  -e HOME=/home/user -e USER=user -e IIC_OSIC_TOOLS_QUIET=1 \
+  -v "$REPO_ROOT:$REPO_ROOT" -w "$WORKDIR" \
+  --mount "type=image,source=$PDK_IMAGE,target=/nc/pdks,readonly" \
+  -e PDK_ROOT=/nc/pdks -e PDK=sky130A -e NC_PDK=sky130 \
+  ${pass_env[@]+"${pass_env[@]}"} ${publish[@]+"${publish[@]}"} ${extra[@]+"${extra[@]}"} \
+  "$IMAGE" --skip "${inner[@]}"

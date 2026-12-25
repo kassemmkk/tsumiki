@@ -1,0 +1,126 @@
+// The KLayout side of the viewer: one container per (folder, technology) running server.py,
+// which holds real KLayout views of the open layouts and draws every picture the panel shows.
+'use strict'
+
+const fs = require('fs')
+const path = require('path')
+const { TECHS, techFor, techIn, startHelper, ask } = require('../common/ncc.js')
+
+const IDLE_MS = 45000
+
+class KlayoutBackend {
+  /** @param {{ncc: () => string|null, image?: () => string, log: (s: string) => void}} opts */
+  constructor(opts) {
+    this.opts = opts
+    this.script = fs.readFileSync(path.join(__dirname, 'server.py'), 'utf8')
+    /** key -> { promise, users: Set<string>, timer } */
+    this.servers = new Map()
+  }
+
+  get name() { return 'KLayout' }
+  techs() { return TECHS.map(({ key, label }) => ({ key, label })) }
+
+  /** the technology a layout names: its cell names are in the first part of the file */
+  detect(file) {
+    try {
+      const fd = fs.openSync(file, 'r')
+      const buf = Buffer.alloc(1 << 20)
+      const n = fs.readSync(fd, buf, 0, buf.length, 0)
+      fs.closeSync(fd)
+      return techIn(buf.toString('latin1', 0, n)) || techIn(file)
+    } catch { return techIn(file) }
+  }
+
+  key(root, tech) { return `${root}\n${tech}` }
+
+  helper(root, tech) {
+    const key = this.key(root, tech)
+    let entry = this.servers.get(key)
+    if (!entry) {
+      entry = { users: new Set(), timer: null }
+      entry.promise = startHelper({
+        ncc: this.opts.ncc(), tech, image: this.opts.image && this.opts.image(), cwd: root,
+        script: this.script, ready: 'klayout-view ready', log: this.opts.log,
+      })
+      entry.promise.then((h) => h.child.on('close', () => { if (this.servers.get(key) === entry) this.servers.delete(key) }),
+        () => { if (this.servers.get(key) === entry) this.servers.delete(key) })
+      this.servers.set(key, entry)
+    }
+    if (entry.timer) { clearTimeout(entry.timer); entry.timer = null }
+    return entry
+  }
+
+  inside(root, file) {
+    const rel = path.relative(root, file)
+    if (rel.startsWith('..') || path.isAbsolute(rel)) throw new Error(`${file} is outside ${root}`)
+    return `/work/${rel.split(path.sep).join('/')}`
+  }
+
+  async send(ctx, body) {
+    const entry = this.helper(ctx.root, ctx.tech)
+    entry.users.add(ctx.file)
+    const helper = await entry.promise
+    return ask(helper, { ...body, file: this.inside(ctx.root, ctx.file) })
+  }
+
+  /** @param {{file: string, root: string, tech: string}} ctx */
+  async load(ctx, fresh) {
+    const t = techFor(ctx.tech)
+    const info = await this.send(ctx, { op: 'open', fresh: !!fresh })
+    const stipples = info.stipples || {}
+    const rows = (d) => String(stipples[d] || '').split('\n').map((r) => r.trim()).filter(Boolean)
+    const layers = info.layers.map((l) => {
+      const pattern = l.dither > 1 ? rows(l.dither) : null
+      return {
+        id: l.id, name: l.name, num: `${l.layer}/${l.datatype}`, used: l.used, visible: l.visible,
+        styles: [{ color: l.fill, frame: l.frame, fill: l.dither === 0 ? 'solid' : l.dither === 1 || !pattern || !pattern.length ? 'hollow' : 'pattern', rows: pattern }],
+      }
+    })
+    const unnamed = layers.filter((l) => l.used && !l.name)
+    const used = layers.filter((l) => l.used).length
+    let note = ''
+    if (!info.lyp) note = `The ${info.pdk} image has no KLayout layer table: layers are shown by number.`
+    else if (unnamed.length * 3 > used) note = `${unnamed.length} of the ${used} layers in this file are not in the ${info.pdk} layer table. Another technology may fit it: pick it in the Technology list.`
+    else if (unnamed.length) note = `${unnamed.length === 1 ? 'One layer' : `${unnamed.length} layers`} of this file ${unnamed.length === 1 ? 'has' : 'have'} no name in the ${info.pdk} layer table (${unnamed.slice(0, 4).map((l) => l.num).join(', ')}${unnamed.length > 4 ? '…' : ''}) and ${unnamed.length === 1 ? 'is' : 'are'} listed by number.`
+    return {
+      kind: 'raster', tool: 'KLayout', title: path.basename(ctx.file), tech: ctx.tech, techLabel: t ? t.label : ctx.tech,
+      unit: 'µm', cell: info.cell, top: info.top, cells: info.cells, cellsCut: info.cellsCut, cellCount: info.cellCount,
+      box: info.box, levels: info.levels, layers, note,
+      chip: `KLayout ${info.klayout} · ${info.pdk}${info.lyp ? ` · ${path.basename(info.lyp)}` : ''}`,
+    }
+  }
+
+  async call(ctx, op, args) {
+    if (op === 'cell') return this.send(ctx, { op: 'open', light: true, cell: args.cell })
+    if (op === 'render') return { png: await this.send(ctx, { ...args, op: 'render' }) }
+    if (op === 'pick') return this.send(ctx, { ...args, op: 'pick' })
+    throw new Error(`unknown request ${op}`)
+  }
+
+  /** the panel of this file is gone: a container nobody uses is stopped after a while */
+  close(ctx) {
+    const key = this.key(ctx.root, ctx.tech)
+    const entry = this.servers.get(key)
+    if (!entry) return
+    entry.promise.then((h) => ask(h, { op: 'close', file: this.inside(ctx.root, ctx.file) }).catch(() => {}), () => {})
+    entry.users.delete(ctx.file)
+    if (!entry.users.size && !entry.timer) {
+      entry.timer = setTimeout(() => this.stop(key), IDLE_MS)
+      if (entry.timer.unref) entry.timer.unref()
+    }
+  }
+
+  stop(key) {
+    const entry = this.servers.get(key)
+    if (!entry) return
+    this.servers.delete(key)
+    if (entry.timer) clearTimeout(entry.timer)
+    entry.promise.then((h) => { this.opts.log(`stopping the container on port ${h.port}`); h.stop() }, () => {})
+  }
+
+  running() { return [...this.servers.keys()].map((k) => k.split('\n')) }
+
+  dispose() { for (const key of [...this.servers.keys()]) this.stop(key) }
+}
+
+module.exports = { KlayoutBackend }

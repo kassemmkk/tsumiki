@@ -1,0 +1,73 @@
+{
+  "workbench.colorTheme": "Light Red Status Bar (Light)",
+
+  // Workspace Trust off: every folder opens fully trusted, no "Restricted Mode" prompt.
+  // Tasks, debug configs and extensions in any folder you open can run code. Set to true to turn it back on.
+  "security.workspace.trust.enabled": false,
+
+  // Open Markdown files as the rendered preview instead of the raw text.
+  // To edit the text: right-click the tab -> "Reopen Editor With..." -> Text Editor,
+  // or click the "Open Source" icon at the top right of the preview.
+  // For Markdown Preview Enhanced's richer view (diagrams, math), change both values
+  // to "markdown-preview-enhanced".
+  "workbench.editorAssociations": {
+    "*.md": "vscode.markdown.preview.editor",
+    "*.markdown": "vscode.markdown.preview.editor",
+    "*.pdf": "cweijan.officeViewer",
+    "*.html": "workbench.editor.browser",
+    "*.sch": "spiceschem.editor",
+    "*.mp4": "vscode.videoPreview",
+    "*.mmd": "omni-viewer.mermaidViewer",
+    "*.view.md": "vscode.markdown.preview.editor",
+    "*.mag": "ncMagic.view",
+    // GDS and OASIS open in the light viewer (GDSII Preview: a native reader, no container).
+    // The KLayout Viewer (real KLayout in the PDK image, slower to start) is still there:
+    // right-click the file -> "Open with the KLayout Viewer", or "Reopen Editor With...".
+    // To make it the default again, put "ncKlayout.view" back on these three lines.
+    "*.gds": "gds-preview.gdsPreview",
+    "*.gdsii": "gds-preview.gdsPreview",
+    "*.oas": "gds-preview.gdsPreview",
+    "*.gds2": "ncKlayout.view",
+    "*.oasis": "ncKlayout.view"
+  },
+  // Layer names and colours of the light GDS viewer: one KLayout layer table for every file.
+  // SKY130 here; a workspace can name another in its own .vscode/settings.json.
+  "gdsPreview.layerPropertiesFile": "/Users/mox/platform/pdks/sky130A/libs.tech/klayout/tech/sky130A.lyp",
+  "claudeCode.newLook": true,
+
+  // Session UI (changed 2026-12-19; rollback: User/ROLLBACK-claude-session-ui.sh)
+  "claudeCode.preferredLocation": "sidebar",
+  "git.openRepositoryInParentFolders": "never",
+
+  // Claude Code in VSCodium keeps its own login (Teams organization) in a separate config folder,
+  // so the API-key login in ~/.claude used by the other editors and the terminal is untouched.
+  // Sign in once from the Claude Code panel: /login -> Claude account.
+  "claudeCode.environmentVariables": [
+    { "name": "CLAUDE_CONFIG_DIR", "value": "/Users/zeus/.claude-teams" }
+  ],
+  "workbench.startupEditor": "none",
+
+  // Red status bar: this editor is NOT on the zero-data-retention API login.
+  "workbench.colorCustomizations": {
+    "statusBar.background": "#dc2626",
+    "statusBar.foreground": "#ffffff",
+    "statusBar.border": "#991b1b",
+    "statusBar.noFolderBackground": "#dc2626",
+    "statusBar.noFolderForeground": "#ffffff",
+    "statusBar.debuggingBackground": "#991b1b",
+    "statusBar.debuggingForeground": "#ffffff",
+    "statusBarItem.hoverBackground": "#ffffff33",
+    "statusBarItem.remoteBackground": "#991b1b",
+    "statusBarItem.remoteForeground": "#ffffff"
+  },
+  "git.enableSmartCommit": true,
+  "workbench.editor.editorActionsLocation": "titleBar",
+
+  // TSUMIKI Workbench "Go Live": run the compile/verify server inside the nc-apps image
+  // (nc-apps:latest + the pinned SKY130 PDK image, both local). The model stays on this Mac:
+  // the container reaches mlx_lm.server at host.docker.internal:8000, and asks for
+  // "default_model" (TSUMIKI_9B_MODEL / TSUMIKI_27B_MODEL in ~/.bashrc).
+  "tsumiki.backend.type": "nc-apps",
+  "git.confirmSync": false,
+  "git.autofetch": true
+}

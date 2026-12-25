@@ -1,0 +1,784 @@
+#!/usr/bin/env bash
+# xfce.sh -- XFCE inside the runtime image, shipped to the host over VNC.
+# Project-agnostic: no PDK, no design, no flow artifacts.
+#
+#   flows/desktop/xfce.sh              desktop, session opens at /work
+#   flows/desktop/xfce.sh /nc/designs/rtl    session opens there
+#
+# It runs INSIDE the container, through nc-run, with the ports published:
+#
+#   ./scripts/nc-run -p 127.0.0.1:6080:6080 -p 127.0.0.1:5901:5901 -p 127.0.0.1:8080:8080 bash flows/desktop/xfce.sh
+#
+# Always in the background (no -i): the last line is the noVNC proxy and it never returns, which
+# is exactly what holds the container -- and therefore the desktop -- open.
+# Stop it with flows/desktop/stop.sh.
+#
+# There is NO password, by design. Both ports are bound to 127.0.0.1 by the
+# -p mappings above, so the desktop is not reachable from the LAN at all, and a
+# password would only add a prompt in front of a loopback socket. If you ever
+# publish these ports off-loopback, put a real VNC password back first.
+#
+# For the same desktop with no VNC in the path at all -- real X windows on the
+# host -- use flows/desktop/xfce_x11.sh, via `./flows/desktop/start.sh x`.
+set -euo pipefail
+
+WORKDIR="${1:-/work}"
+GEOM="${DESKTOP_GEOM:-1920x1080}"
+DISP="${DESKTOP_DISPLAY:-:1}"
+VNC_PORT="${VNC_PORT:-5901}"
+WEB_PORT="${WEB_PORT:-6080}"
+OUT="${DESKTOP_OUT:-/work/.nc_runs/desktop}"
+LOGS="$OUT/logs"
+
+[ -d "$WORKDIR" ] || WORKDIR="${DESIGNS:-/nc/designs}"
+XFCE_START_DIR="$WORKDIR"
+mkdir -p "$LOGS"
+
+# step/info/fail, start_xvfb, start_xfce -- shared with the X path and with
+# the sky130 flows.
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)/xsession.sh"
+
+step "X server"
+# TigerVNC is both the X server and the VNC server. It accepts the browser's
+# SetDesktopSize, which is what noVNC resize=remote sends. Xvfb cannot change
+# its screen, and x11vnc does not honor that request. DESKTOP_GEOM is only the
+# size before the browser connects.
+# -SecurityTypes None: no password. The published ports are loopback-only.
+# -localhost no: Screen Sharing arrives from the docker proxy, not 127.0.0.1.
+# -AlwaysShared: the browser and a VNC client can both be connected.
+# -AcceptSetDesktopSize: the browser window becomes the X screen size.
+dispnum="${DISP#:}"
+rm -f "/tmp/.X${dispnum}-lock" "/tmp/.X11-unix/X${dispnum}"
+touch "${HOME:-/tmp}/.Xauthority"
+Xtigervnc "$DISP" \
+    -geometry "$GEOM" -depth 24 -rfbport "$VNC_PORT" \
+    -SecurityTypes None -localhost=no -AlwaysShared=1 -AcceptSetDesktopSize=1 \
+    -nolisten tcp \
+    >"$LOGS/tigervnc.log" 2>&1 &
+export DISPLAY="$DISP"
+for _ in $(seq 1 40); do
+    DISPLAY="$DISP" xset -q >/dev/null 2>&1 && break
+    sleep 0.25
+done
+if ! DISPLAY="$DISP" xset -q >/dev/null 2>&1; then
+    tail -20 "$LOGS/tigervnc.log" >&2
+    fail "TigerVNC did not come up on $DISP"
+fi
+info "TigerVNC up on $DISP ($GEOM), rfb $VNC_PORT, no password (loopback only)"
+
+step "XFCE session"
+start_xfce
+run_desktop_cmd
+
+step "session screenshot"
+# The only evidence that survives the container: the desktop itself lives on an
+# X display no later container can reach. The wait is not padding -- under
+# emulation the panel and xfdesktop are still painting for several seconds
+# after their windows map.
+sleep 10
+if import -window root "$OUT/session.png" 2>>"$LOGS/screenshot.log"; then
+    info "screenshot: ${OUT#/work/}/session.png"
+else
+    info "WARNING: screenshot failed -- the desktop is still usable, see $LOGS/screenshot.log"
+fi
+
+cat <<EOF
+
+  ==========================================================
+   Desktop ready.
+
+     browser      http://localhost:${WEB_PORT}/vnc.html
+     VNC client   localhost:${VNC_PORT}      (macOS: open vnc://localhost:${VNC_PORT})
+     geometry     ${GEOM} until the browser connects, then the window size
+     cwd          ${WORKDIR}
+     password     none -- both ports are bound to 127.0.0.1
+
+   Stop it with:  ./flows/desktop/stop.sh
+  ==========================================================
+
+EOF
+
+step "noVNC (this is what keeps the container alive)"
+exec_websockify --web=/usr/share/novnc "0.0.0.0:${WEB_PORT}" "localhost:${VNC_PORT}"
+
+=====xsession
+#!/usr/bin/env bash
+# xsession.sh -- X display and XFCE session machinery, shared by every flow.
+#
+# Sourced, never executed, and always from INSIDE the runtime image. Nothing
+# here knows about a project: the caller says where the session should start.
+#
+#   flows/desktop/xfce.sh      Xvfb + XFCE, shipped out over VNC
+#   flows/desktop/xfce_x11.sh  XFCE on the host's X server (XQuartz on macOS)
+#
+# Knobs the caller sets before sourcing:
+#   LOGS             where the per-component logs go             (required)
+#   XFCE_START_DIR   directory Thunar and the terminal open at   (default /work)
+#
+# Two things here are not obvious and are the reason this file exists:
+#
+#   1. Rendering needs a real X canvas. `magic -dnull` and text-mode xschem
+#      both "succeed" (exit 0) while writing a blank or absent image, so the
+#      render steps start an Xvfb and point DISPLAY at it. xvfb-run is not
+#      usable in this image -- it shells out to xauth, which is not installed.
+#   2. Over a remote X server xfce4-session comes up, logs an XComposite
+#      warning and then exits, taking the window manager with it. start_xfce
+#      therefore starts the components individually, in dependency order.
+
+XFCE_START_DIR="${XFCE_START_DIR:-${PROJ:-/work}}"
+
+step()  { printf '\n=== %s\n' "$*"; }
+info()  { printf '    %s\n' "$*"; }
+fail()  { printf '\n!!! %s\n' "$*" >&2; exit 1; }
+
+# --- X canvas for the render steps -----------------------------------------
+
+start_xvfb() {
+    local disp="${1:-:99}" geom="${2:-1600x1600x24}"
+    Xvfb "$disp" -screen 0 "$geom" -nolisten tcp >/dev/null 2>&1 &
+    XVFB_PID=$!
+    # xset, not xdpyinfo -- this image has no xdpyinfo. Probing matters: a
+    # render tool started before the server is listening fails in a way that
+    # still exits 0.
+    local i
+    for i in $(seq 1 40); do
+        DISPLAY="$disp" xset -q >/dev/null 2>&1 && break
+        sleep 0.25
+    done
+    DISPLAY="$disp" xset -q >/dev/null 2>&1 \
+        || fail "Xvfb did not come up on $disp"
+    export DISPLAY="$disp"
+    info "Xvfb up on $disp ($geom)"
+}
+
+stop_xvfb() { [ -n "${XVFB_PID:-}" ] && kill "$XVFB_PID" 2>/dev/null || true; }
+
+# --- session pieces shared by the VNC and host-display paths ---------------
+#
+# Both paths want the same three things on whatever X display they were given:
+# a desktop shell, the generated figures, and the report. Only the display
+# differs, so these live here rather than in either flow.
+
+XEPHYR_PID=""
+
+start_nested_x() {
+    # A nested X server: one window on the outer display, with its own root
+    # window inside. That is what makes the desktop look like a VM console --
+    # XFCE runs against :77 and everything it opens is contained, instead of
+    # each app becoming a separate host window.
+    #
+    # Unlike the VNC path nothing is encoded or proxied; Xephyr is an X client
+    # of XQuartz and an X server for the apps.
+    local inner="${1:-:77}" geom="${2:-1800x1100}"
+    command -v Xephyr >/dev/null 2>&1 || install_xephyr || return 1
+
+    local outer="$DISPLAY"
+    DISPLAY="$outer" setsid Xephyr "$inner" -screen "$geom" -resizeable \
+        -title "${NESTED_TITLE:-${NC_X11_TITLE:-nc-apps desktop}}" -no-host-grab \
+        </dev/null >"$LOGS/xephyr.log" 2>&1 &
+    XEPHYR_PID=$!
+    local i
+    for i in $(seq 1 40); do
+        DISPLAY="$inner" xset -q >/dev/null 2>&1 && break
+        kill -0 "$XEPHYR_PID" 2>/dev/null || { tail -10 "$LOGS/xephyr.log" >&2; return 1; }
+        sleep 0.5
+    done
+    DISPLAY="$inner" xset -q >/dev/null 2>&1 || {
+        tail -10 "$LOGS/xephyr.log" >&2
+        return 1
+    }
+    # Shared memory to XQuartz does not work from this container, so Xephyr
+    # ships the whole frame as one image. Past the server's maximum request
+    # the connection is dropped and the window disappears. A max-size hint
+    # stops a drag at the largest size that still gets through.
+    cap_nested_window "$outer" \
+        "${NESTED_TITLE:-${NC_X11_TITLE:-nc-apps desktop}}" || true
+    export DISPLAY="$inner"
+    info "nested X up on $inner ($geom) as one window on $outer (pid $XEPHYR_PID)"
+}
+
+cap_nested_window() {
+    local outer="$1" title="$2"
+    DISPLAY="$outer" python3 - "$outer" "$title" <<'PY' || info "could not cap the nested window size"
+import ctypes, math, os, subprocess, sys, time
+
+outer, title = sys.argv[1], sys.argv[2]
+os.environ["DISPLAY"] = outer
+
+def xwininfo(*args):
+    return subprocess.check_output(["xwininfo", *args], text=True, stderr=subprocess.DEVNULL)
+
+client = None
+for _ in range(25):
+    try:
+        text = xwininfo("-name", title)
+    except subprocess.CalledProcessError:
+        time.sleep(0.1)
+        continue
+    for line in text.splitlines():
+        if "Window id:" in line:
+            client = int(line.split()[3], 16)
+            break
+    if client:
+        break
+if not client:
+    sys.exit(0)
+
+root = xwininfo("-root")
+root_w = root_h = 0
+for line in root.splitlines():
+    if line.strip().startswith("Width:"):
+        root_w = int(line.split()[-1])
+    elif line.strip().startswith("Height:") and "Border" not in line:
+        root_h = int(line.split()[-1])
+
+xlib = ctypes.CDLL("libX11.so.6")
+xlib.XOpenDisplay.restype = ctypes.c_void_p
+xlib.XOpenDisplay.argtypes = [ctypes.c_char_p]
+xlib.XExtendedMaxRequestSize.restype = ctypes.c_long
+xlib.XExtendedMaxRequestSize.argtypes = [ctypes.c_void_p]
+xlib.XMaxRequestSize.restype = ctypes.c_long
+xlib.XMaxRequestSize.argtypes = [ctypes.c_void_p]
+xlib.XFlush.argtypes = [ctypes.c_void_p]
+xlib.XCloseDisplay.argtypes = [ctypes.c_void_p]
+
+class Aspect(ctypes.Structure):
+    _fields_ = [("x", ctypes.c_int), ("y", ctypes.c_int)]
+
+class Hints(ctypes.Structure):
+    _fields_ = [
+        ("flags", ctypes.c_long),
+        ("x", ctypes.c_int), ("y", ctypes.c_int),
+        ("width", ctypes.c_int), ("height", ctypes.c_int),
+        ("min_width", ctypes.c_int), ("min_height", ctypes.c_int),
+        ("max_width", ctypes.c_int), ("max_height", ctypes.c_int),
+        ("width_inc", ctypes.c_int), ("height_inc", ctypes.c_int),
+        ("min_aspect", Aspect), ("max_aspect", Aspect),
+        ("base_width", ctypes.c_int), ("base_height", ctypes.c_int),
+        ("win_gravity", ctypes.c_int),
+    ]
+
+xlib.XSetWMNormalHints.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.POINTER(Hints)]
+dpy = xlib.XOpenDisplay(outer.encode())
+if not dpy:
+    sys.exit(0)
+units = xlib.XExtendedMaxRequestSize(dpy) or xlib.XMaxRequestSize(dpy)
+pixels = max(1, int(units * 4 * 0.90) // 4)
+aspect_w, aspect_h = 1800, 1100
+width = max(800, int(math.sqrt(pixels * aspect_w / aspect_h)))
+height = max(600, pixels // width)
+if root_w:
+    width = min(width, root_w)
+if root_h:
+    height = min(height, root_h)
+hints = Hints()
+hints.flags = (1 << 4) | (1 << 5)  # PMinSize | PMaxSize
+hints.min_width, hints.min_height = 800, 600
+hints.max_width, hints.max_height = width, height
+xlib.XSetWMNormalHints(dpy, client, ctypes.byref(hints))
+xlib.XFlush(dpy)
+xlib.XCloseDisplay(dpy)
+print(f"    nested window capped at {width}x{height}", flush=True)
+PY
+}
+
+install_xephyr() {
+    # A fallback for an image with no Xephyr of its own; nc-apps installs it
+    # (apps/Dockerfile.base). The container's /nix/store is not on
+    # the mounted workspace -- so a naive `nix profile add` re-downloads an
+    # entire X server on every session. Measured: 119 s. The closure is
+    # therefore exported to the workspace once and imported from local disk
+    # afterwards. .gitignore already reserves .nix-cache/ for this.
+    local cache="${XEPHYR_CACHE:-/work/.nix-cache}"
+    local nar="$cache/xephyr.nar" pathfile="$cache/xephyr.path" store real
+
+    if [ -f "$nar" ] && [ -f "$pathfile" ]; then
+        info "importing Xephyr from ${cache#/work/} (no download)"
+        if nix-store --import <"$nar" >/dev/null 2>>"$LOGS/xephyr_install.log"; then
+            export PATH="$(cat "$pathfile")/bin:$PATH"
+            if command -v Xephyr >/dev/null 2>&1; then
+                info "Xephyr imported from cache"
+                return 0
+            fi
+            info "cache held no Xephyr binary; falling back to nix"
+        else
+            info "cache import failed; falling back to nix -- see $LOGS/xephyr_install.log"
+        fi
+    fi
+
+    info "fetching xorg.xorgserver via nix (~2 min the first time, then cached)"
+    export NIX_CONFIG="experimental-features = nix-command flakes"
+    nix profile add nixpkgs#xorg.xorgserver >"$LOGS/xephyr_install.log" 2>&1 || true
+    if ! command -v Xephyr >/dev/null 2>&1; then
+        info "could not install Xephyr -- see $LOGS/xephyr_install.log"
+        return 1
+    fi
+    info "Xephyr installed"
+
+    # Export the closure for next time. This writes to the mounted workspace,
+    # which is the only thing here that outlives the --rm container. Failure to
+    # cache is not failure to run: the desktop is already usable.
+    real="$(readlink -f "$(command -v Xephyr)")"
+    store="${real%/bin/*}"
+    if mkdir -p "$cache" \
+       && nix-store --export $(nix-store -qR "$store") > "$cache/.xephyr.nar.tmp" \
+            2>>"$LOGS/xephyr_install.log" \
+       && mv "$cache/.xephyr.nar.tmp" "$nar"; then
+        printf '%s\n' "$store" > "$pathfile"
+        info "cached for next time: ${cache#/work/}/xephyr.nar ($(du -h "$nar" | cut -f1 | tr -d ' '))"
+    else
+        rm -f "$cache/.xephyr.nar.tmp"
+        info "could not cache the closure -- see $LOGS/xephyr_install.log"
+    fi
+    return 0
+}
+
+seed_shell_env() {
+    # Shells opened *inside* the session -- the XFCE terminal, or anything
+    # launched from the panel or file manager -- need two things pinned that
+    # they do not reliably inherit:
+    #
+    #   DISPLAY  in nested mode the desktop lives on :77, not on the DISPLAY
+    #            the container was started with, so an app launched by hand
+    #            fails with "cannot open display" (or tries the outer one).
+    #   PATH     xfce4-terminal can spawn a LOGIN shell, which sources
+    #            /etc/profile and resets PATH -- the same trap scripts/nc-run.json
+    #            documents for `bash -lc`, and it hides everything under
+    #            /nc/apps.
+    #
+    # A login shell reads ~/.bash_profile INSTEAD of ~/.bashrc, so both are
+    # covered. The container is --rm, so writing to HOME here is throwaway.
+    local rc="$HOME/.bashrc" prof="$HOME/.bash_profile"
+    if ! grep -q NC_SESSION_ENV "$rc" 2>/dev/null; then
+        cat >>"$rc" <<EOF
+
+# --- NC_SESSION_ENV: added by flows/lib/xsession.sh for in-session shells ---
+export DISPLAY="$DISPLAY"
+export PATH="$PATH"
+export PDK_ROOT="$PDK_ROOT" PDK="$PDK"
+export DESIGNS="${DESIGNS:-/nc/designs}"
+export NC_SESSION_ENV=1
+EOF
+    fi
+    if ! grep -q NC_SESSION_ENV "$prof" 2>/dev/null; then
+        # The exports are repeated here, not only sourced from .bashrc: the
+        # image's .bashrc returns on its first lines when the shell is not
+        # interactive, so a NON-interactive login shell (`bash -lc ...`, which
+        # is what a launcher or a script inside the session uses) never
+        # reached the block above and ran with /etc/profile's bare PATH.
+        # Measured: a repo wrapper run as `bash -lc <wrapper>` in an
+        # xfce4-terminal -> exit 127.
+        cat >>"$prof" <<EOF
+
+# NC_SESSION_ENV: login shells read this instead of .bashrc
+export DISPLAY="$DISPLAY"
+export PATH="$PATH"
+export PDK_ROOT="$PDK_ROOT" PDK="$PDK"
+export DESIGNS="${DESIGNS:-/nc/designs}"
+[ -f ~/.bashrc ] && . ~/.bashrc
+EOF
+    fi
+    info "in-session shells pinned to DISPLAY=$DISPLAY with the tool PATH"
+}
+
+configure_xfce_defaults() {
+    # Session setup the way it is done when baking an image: autostart
+    # .desktop entries plus rc files for Thunar and xfce4-terminal, so the
+    # desktop comes up already pointed at the project tree with a sane view
+    # and colour scheme, and the user opens the tools from inside it.
+    #
+    # Two differences from the Dockerfile equivalent, both deliberate:
+    #   - these are written at session start, not baked, because the container
+    #     is --rm; nothing here would survive a rebuild anyway.
+    #   - they go in ~/.config/autostart rather than /etc/xdg/autostart.
+    #     xfce4-session honours both, and the user-level directory needs no
+    #     root -- there is exactly one user in this container.
+    local where="${1:-$PROJ}"
+    local cfg="$HOME/.config" start="$HOME/.config/autostart"
+    mkdir -p "$cfg/Thunar" "$cfg/xfce4/terminal" "$start"
+
+    cat > "$cfg/Thunar/thunarrc" <<'EOF'
+[Configuration]
+LastView=ThunarDetailsView
+LastLocationBar=ThunarLocationButtons
+LastSidePane=ThunarShortcutsPane
+LastShowHidden=FALSE
+LastWindowWidth=1200
+LastWindowHeight=800
+LastDetailsViewVisibleColumns=THUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED
+LastDetailsViewColumnOrder=THUNAR_COLUMN_NAME,THUNAR_COLUMN_SIZE,THUNAR_COLUMN_TYPE,THUNAR_COLUMN_DATE_MODIFIED
+MiscOpenNewWindowAsTab=FALSE
+EOF
+
+    cat > "$cfg/xfce4/terminal/terminalrc" <<'EOF'
+[Configuration]
+FontName=Monospace 11
+MiscAlwaysShowTabs=FALSE
+MiscBell=FALSE
+MiscBordersDefault=TRUE
+MiscCursorBlinks=FALSE
+MiscCursorShape=TERMINAL_CURSOR_SHAPE_BLOCK
+MiscDefaultGeometry=120x32
+MiscInheritGeometry=FALSE
+MiscMenubarDefault=TRUE
+MiscMouseAutohide=FALSE
+MiscMouseWheelZoom=TRUE
+MiscToolbarDefault=FALSE
+MiscConfirmClose=TRUE
+MiscCycleTabs=TRUE
+MiscTabCloseButtons=TRUE
+MiscTabCloseMiddleClick=TRUE
+MiscTabPosition=GTK_POS_TOP
+MiscHighlightUrls=TRUE
+ScrollingBar=TERMINAL_SCROLLBAR_RIGHT
+ScrollingLines=10000
+ScrollingOnOutput=FALSE
+ScrollingOnKeystroke=TRUE
+BackgroundMode=TERMINAL_BACKGROUND_SOLID
+ColorBackground=#000000
+ColorForeground=#ffffff
+ColorCursor=#ffffff
+ColorBold=#ffffff
+ColorPalette=#000000;#cd0000;#00cd00;#cdcd00;#1e90ff;#cd00cd;#00cdcd;#e5e5e5;#4d4d4d;#ff0000;#00ff00;#ffff00;#4682b4;#ff00ff;#00ffff;#ffffff
+EOF
+
+    cat > "$start/thunar-workspace.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Files (project)
+Comment=Open the file manager at the project tree on session start
+Exec=sh -c 'sleep 2; thunar "$where"'
+Terminal=false
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=XFCE;
+EOF
+
+    cat > "$start/xfce4-terminal-workspace.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Terminal (project)
+Comment=Open a terminal at the project tree on session start
+Exec=sh -c 'sleep 3; xfce4-terminal --title="${NC_X11_TITLE:-$where}" --working-directory="$where"'
+Terminal=false
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=XFCE;
+EOF
+
+    info "XFCE defaults written; Thunar and a terminal will open at $where"
+}
+
+run_desktop_cmd() {
+    # One extra app in the session, named by the caller -- the hook a flow uses
+    # to land you in front of gtkwave or xschem instead of a bare desktop.
+    # setsid + </dev/null is load-bearing: nc-run runs the container with
+    # stdin attached, and a GUI backgrounded from that shell shares its
+    # controlling terminal, takes SIGTTIN on the first stdin read and dies
+    # within seconds, leaving an empty log and no window.
+    [ -n "${DESKTOP_CMD:-}" ] || return 0
+    ( cd "${XFCE_START_DIR:-/work}" && setsid bash -c "$DESKTOP_CMD" \
+          </dev/null >"$LOGS/desktop_cmd.log" 2>&1 & ) || true
+    info "DESKTOP_CMD: $DESKTOP_CMD"
+}
+
+XFCE_PIDS=()
+
+start_xfce() {
+    # Both before anything draws: the shells and the autostart entries have to
+    # be right before the session manager reads them.
+    seed_shell_env
+    configure_xfce_defaults "${XFCE_START_DIR:-$PROJ}"
+    # The components are started individually rather than through
+    # xfce4-session. Over a remote X server the session manager comes up,
+    # logs an XComposite warning and then exits, taking the window manager
+    # with it -- and because it owns the process group, the panel and desktop
+    # that follow find the display already gone. Starting the parts directly
+    # in dependency order is what actually works here.
+    #
+    # A session bus is still needed: the panel and Thunar require one.
+    if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+        eval "$(dbus-launch --sh-syntax 2>/dev/null)" || true
+        [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] \
+            && info "dbus session bus started" \
+            || info "WARNING: no dbus session bus -- panel may be limited"
+    fi
+
+    local pid i
+    # The real session manager first, when allowed: it runs the autostart
+    # entries above, so Thunar and the terminal come up by themselves.
+    #
+    # XFCE_USE_SESSION_MANAGER=0 skips it, and the X paths set that. Measured
+    # on this image, on a nested/remote display: xfce4-session starts, Thunar
+    # and the terminal appear, and ~11 s later the session manager exits and
+    # takes the X server down with it -- the desktop simply vanishes, with
+    # nothing in the server's log but xkbcomp warnings. The component path
+    # below has never done that, so it is the one to use off the local Xvfb.
+    if [ "${XFCE_USE_SESSION_MANAGER:-1}" = 1 ]; then
+        setsid dbus-launch --exit-with-session xfce4-session \
+            </dev/null >>"$LOGS/xfce.log" 2>&1 &
+        XFCE_SESSION_PID=$!
+        XFCE_PIDS+=("$XFCE_SESSION_PID")
+        for i in $(seq 1 10); do
+            pgrep -x xfwm4 >/dev/null 2>&1 && break
+            sleep 2
+        done
+        if pgrep -x xfwm4 >/dev/null 2>&1; then
+            info "xfce4-session up (autostart will open Thunar and a terminal)"
+            sleep 6
+            start_title_watcher
+            return 0
+        fi
+        info "xfce4-session did not take; starting the components directly"
+    else
+        info "starting the XFCE components directly (no session manager)"
+    fi
+
+    # Window manager first: the panel and desktop both look for one. --replace
+    # takes the role over if the display already claims a WM, which is the
+    # case when XQuartz is left in its default rootless mode.
+    setsid xfwm4 --replace </dev/null >>"$LOGS/xfce.log" 2>&1 &
+    pid=$!; XFCE_PIDS+=("$pid"); sleep 7
+    if kill -0 "$pid" 2>/dev/null; then
+        info "xfwm4 running (pid $pid)"
+    else
+        info "WARNING: xfwm4 exited -- windows will be unframed; see $LOGS/xfce.log"
+    fi
+
+    setsid xfce4-panel </dev/null >>"$LOGS/xfce.log" 2>&1 &
+    pid=$!; XFCE_PIDS+=("$pid"); sleep 6
+    kill -0 "$pid" 2>/dev/null && info "xfce4-panel running (pid $pid)" \
+        || info "WARNING: xfce4-panel exited"
+
+    setsid xfdesktop </dev/null >>"$LOGS/xfce.log" 2>&1 &
+    pid=$!; XFCE_PIDS+=("$pid"); sleep 5
+    kill -0 "$pid" 2>/dev/null && info "xfdesktop running (pid $pid)" \
+        || info "WARNING: xfdesktop exited"
+
+    # Without xfce4-session nothing reads ~/.config/autostart, so the two
+    # entries it would have run are started here instead.
+    setsid thunar "${XFCE_START_DIR:-$PROJ}" \
+        </dev/null >>"$LOGS/xfce.log" 2>&1 &
+    pid=$!; XFCE_PIDS+=("$pid"); sleep 4
+    kill -0 "$pid" 2>/dev/null && info "thunar running (pid $pid)" || true
+
+    local title_args=()
+    [ -n "${NC_X11_TITLE:-}" ] && title_args=(--title "$NC_X11_TITLE")
+    setsid xfce4-terminal "${title_args[@]}" --working-directory "${XFCE_START_DIR:-$PROJ}" \
+        </dev/null >>"$LOGS/xfce.log" 2>&1 &
+    pid=$!; XFCE_PIDS+=("$pid"); sleep 4
+    kill -0 "$pid" 2>/dev/null && info "terminal running (pid $pid)" || true
+    start_title_watcher
+}
+
+start_title_watcher() {
+    # Application windows set their own titles. This keeps the process and the
+    # image in front of that text for as long as the session display is up.
+    [ -n "${NC_X11_TITLE:-${NESTED_TITLE:-}}" ] || return 0
+    local py
+    py="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/x11_title.py"
+    [ -f "$py" ] || return 0
+    setsid python3 "$py" --session \
+        </dev/null >"$LOGS/x11_title.log" 2>&1 &
+    info "window titles: ${NC_X11_TITLE:-$NESTED_TITLE}"
+}
+
+exec_websockify() {
+    # websockify's shebang is Debian python3 (3.13). The image PYTHONPATH
+    # lists CPython 3.12's stdlib first, so that process loads 3.12's re
+    # against the 3.13 _sre and exits "SRE module mismatch". This process is
+    # what holds the container open, so the desktop dies with it. Run the
+    # same wrapper on Debian python with the 3.12 stdlib taken off the path.
+    local py=/usr/bin/python3 wrapper=/usr/local/bin/websockify pypath
+    if [ ! -x "$py" ] || [ ! -f "$wrapper" ]; then
+        exec websockify "$@"
+    fi
+    pypath="$(printf '%s' "${PYTHONPATH:-}" | tr ':' '\n' | grep -v '/usr/local/lib/python3' | paste -sd: - || true)"
+    PYTHONPATH="$pypath" exec "$py" "$wrapper" "$@"
+}
+=====host tsumiki-code
+#!/usr/bin/env bash
+# tsumiki-code -- VS Code in a web browser, served from the nc-apps image, with the
+# TSUMIKI Workbench extension.
+#
+#   tsumiki-code [DIR]     start it and open DIR (default: the current directory)
+#   tsumiki-code stop      stop it, from any terminal
+#   tsumiki-code status    say whether it is running
+#
+# The editor, the extension, the TSUMIKI compiler and every tool it calls (Magic, Netgen,
+# ngspice, KLayout) run in one nc-apps container; the browser is only the screen. DIR is
+# mounted at the same path inside the container. Editor state lives in the container and
+# is gone when it stops; the files in DIR stay.
+#
+# Stop it with Ctrl-C, or with `tsumiki-code stop` from another terminal (with the same
+# TSUMIKI_CODE_PORT if you changed it).
+#
+# The model is a separate service with an OpenAI-style API. On an Apple-silicon Mac that is
+# the MLX server on this machine (`tsumiki-model serve`, port 8000), which the container
+# reaches as host.docker.internal. If nothing answers there, this command starts that
+# server and stops it again on exit; a server that was already running is left alone.
+# Without a model the editor still starts: compiling and verifying need none.
+#
+# Settings (environment variables; the installer records the first four in the launcher):
+#   TSUMIKI_NC_IMAGE       nc-apps image                (default ghcr.io/nativechips/nc-apps:latest)
+#   TSUMIKI_PDK_IMAGE      sky130 PDK image             (default: the commit TSUMIKI is checked against)
+#   TSUMIKI_MODELS_DIR     where the MLX models are     (see tsumiki-model)
+#   TSUMIKI_MODEL_VARIANT  model `tsumiki-model serve` loads when this command starts it
+#   TSUMIKI_CODE_PORT      port on this machine         (default 3000)
+#   TSUMIKI_MLX_PORT       port of the model server on this machine (default 8000)
+#   TSUMIKI_MODEL_URL      use a model server somewhere else, e.g. http://10.0.0.5:8000/v1
+#   TSUMIKI_MODEL_NAME     the name to ask that server for (default: the one it lists)
+#   TSUMIKI_NO_MODEL=1     start no model server
+#   TSUMIKI_NO_BROWSER=1   print the address, do not open a browser
+#   TSUMIKI_VSIX           install this .vsix at start in place of the extension in the image
+#   TSUMIKI_DOCKER_ARGS    extra `docker run` arguments, split on spaces
+#   *_API_KEY              passed into the container if set
+set -euo pipefail
+
+KIT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+IMAGE="${TSUMIKI_NC_IMAGE:-ghcr.io/nativechips/nc-apps:latest}"
+PDK_IMAGE="${TSUMIKI_PDK_IMAGE:-ghcr.io/nativechips/nc-apps-pdk-sky130:0fe599b2afb6708d281543108caf8310912f54af}"
+CODE_PORT="${TSUMIKI_CODE_PORT:-3000}"
+MODEL_URL="${TSUMIKI_MODEL_URL:-http://host.docker.internal:${TSUMIKI_MLX_PORT:-8000}/v1}"
+OVS=/nc/apps/openvscode-server
+NAME="tsumiki-code-${CODE_PORT}"
+
+say() { echo "tsumiki-code: $*" >&2; }
+die() { say "$*"; exit 2; }
+
+case "${1:-}" in
+  -h|--help) sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
+esac
+
+command -v docker >/dev/null || die "docker not found"
+docker info >/dev/null 2>&1 || die "Docker is not running"
+running() { [[ -n "$(docker ps -q --filter "name=^${NAME}$")" ]]; }
+
+case "${1:-}" in
+  stop)
+    running || { say "no VS Code server is running on port ${CODE_PORT}"; exit 0; }
+    docker stop -t 5 "$NAME" >/dev/null
+    say "stopped the VS Code server on port ${CODE_PORT}"
+    exit 0 ;;
+  status)
+    if running; then say "running on http://127.0.0.1:${CODE_PORT} (container ${NAME})"; exit 0; fi
+    say "not running on port ${CODE_PORT}"; exit 1 ;;
+  -*) die "unknown option $1 (see --help)" ;;
+esac
+
+running && die "a VS Code server is already running on port ${CODE_PORT}; stop it with: tsumiki-code stop"
+for img in "$IMAGE" "$PDK_IMAGE"; do
+  docker image inspect "$img" >/dev/null 2>&1 || die "image $img is not on this machine (docker pull $img)"
+done
+
+open_dir="$PWD"
+if [[ $# -gt 0 ]]; then
+  [[ -d "$1" ]] || die "not a directory: $1"
+  open_dir="$(cd "$1" && pwd)"
+fi
+
+args=()
+if [[ -n "${TSUMIKI_VSIX:-}" ]]; then
+  [[ -f "$TSUMIKI_VSIX" ]] || die "TSUMIKI_VSIX is not a file: $TSUMIKI_VSIX"
+  args+=(-v "$(cd "$(dirname "$TSUMIKI_VSIX")" && pwd)/$(basename "$TSUMIKI_VSIX"):/tmp/tsumiki-workbench.vsix:ro")
+fi
+
+# The model service. From this side the container's name for the host is this machine.
+local_url="${MODEL_URL/host.docker.internal/127.0.0.1}"
+answers() { curl -fsS -m 3 -o /dev/null "$local_url/models" 2>/dev/null; }
+model_pid=""
+if [[ -z "${TSUMIKI_MODEL_URL:-}" && -z "${TSUMIKI_NO_MODEL:-}" ]] && ! answers; then
+  if "$KIT/tsumiki-model" which >/dev/null 2>&1; then
+    model_log="${TMPDIR:-/tmp}/tsumiki_mlx_server.log"
+    say "no model server on $local_url; starting one (log: $model_log)"
+    "$KIT/tsumiki-model" serve >"$model_log" 2>&1 &
+    model_pid=$!
+    trap 'kill "$model_pid" 2>/dev/null || true' EXIT
+    for _ in $(seq 360); do
+      answers && break
+      if ! kill -0 "$model_pid" 2>/dev/null; then
+        say "the model server did not start: $(tail -1 "$model_log")"; model_pid=""; trap - EXIT; break
+      fi
+      sleep 0.5
+    done
+  else
+    say "no model server on $local_url and none to start: $("$KIT/tsumiki-model" which 2>&1 || true)"
+  fi
+fi
+
+# The name the model server knows its model by: the only entry it lists, when there is one.
+model_name="${TSUMIKI_MODEL_NAME:-$(curl -fsS -m 3 "$local_url/models" 2>/dev/null | tr -d '\n' |
+  sed -n 's/.*"data" *: *\[ *{[^}]*"id" *: *"\([^"]*\)"[^}]*} *\].*/\1/p' || true)}"
+args+=(-e "TSUMIKI_9B_BASE_URL=$MODEL_URL" -e "TSUMIKI_27B_BASE_URL=$MODEL_URL")
+if [[ -n "$model_name" ]]; then
+  shopt -s nocasematch
+  if [[ "$model_name" == *27b* ]]; then args+=(-e "TSUMIKI_27B_MODEL=$model_name"); else args+=(-e "TSUMIKI_9B_MODEL=$model_name"); fi
+  shopt -u nocasematch
+fi
+
+token="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+url="http://127.0.0.1:${CODE_PORT}/?tkn=${token}&folder=${open_dir}"
+
+# Runs in the container: install a newer extension if one was given, make the workbench
+# start its backend with the editor, then become the server.
+inner=(bash -c '
+  set -e
+  ovs="$1"; folder="$2"
+  if [ -f /tmp/tsumiki-workbench.vsix ]; then
+    "$ovs/bin/openvscode-server" --install-extension /tmp/tsumiki-workbench.vsix --force --extensions-dir "$ovs/extensions-3p" >/dev/null
+  fi
+  ls -d "$ovs"/extensions-3p/*.tsumiki-workbench-* >/dev/null 2>&1 || {
+    echo "tsumiki-code: this image has no TSUMIKI Workbench extension; use a newer nc-apps image or set TSUMIKI_VSIX" >&2; exit 3; }
+  python3 -I - "$ovs/data/Machine/settings.json" <<"PY"
+import json, sys
+path = sys.argv[1]
+try:
+    with open(path) as f: settings = json.load(f)
+except (OSError, ValueError):
+    settings = {}
+settings.update({"tsumiki.backend.type": "python", "tsumiki.python.environment": "/nc/apps/tsumiki", "tsumiki.backend.autoStart": True})
+with open(path, "w") as f: json.dump(settings, f, indent=4)
+PY
+  (umask 077; printf %s "$TSUMIKI_CODE_TOKEN" > /tmp/code-token); unset TSUMIKI_CODE_TOKEN
+  exec "$ovs/bin/openvscode-server" --host 0.0.0.0 --port 3000 --connection-token-file /tmp/code-token \
+    --accept-server-license-terms --telemetry-level off \
+    --server-data-dir "$ovs" --extensions-dir "$ovs/extensions-3p" --default-folder "$folder"
+' _ "$OVS" "$open_dir")
+
+say "VS Code on $url"
+say "model endpoint $MODEL_URL, model ${model_name:-not answering now; the workbench will use its stock names}"
+say "stop with Ctrl-C, or: tsumiki-code stop"
+if [[ -z "${TSUMIKI_NO_BROWSER:-}" ]]; then
+  opener="$(command -v open || command -v xdg-open || true)"
+  if [[ -n "$opener" ]]; then
+    # Open the page once the server answers. Runs beside docker, which this script becomes.
+    ( for _ in $(seq 120); do
+        curl -fsS -o /dev/null "http://127.0.0.1:${CODE_PORT}/version" 2>/dev/null && { "$opener" "$url"; exit 0; }
+        sleep 0.5
+      done ) >/dev/null 2>&1 &
+  fi
+fi
+
+tty=(); [[ -t 0 && -t 1 ]] && tty=(-t)
+for v in $(compgen -e | grep -E '_API_KEY$' || true); do [[ -n "${!v:-}" ]] && args+=(-e "$v"); done
+# shellcheck disable=SC2206
+extra=(${TSUMIKI_DOCKER_ARGS:-})
+
+# The security options are what TSUMIKI's bubblewrap sandbox needs inside a container.
+# --init: Ctrl-C has to reach the server itself, which runs under a wrapper script; as
+# process 1 that wrapper would ignore the signal.
+# Normally this script becomes docker. If it started the model server, it stays to stop it.
+launch=exec; [[ -n "$model_pid" ]] && launch=""
+$launch docker run --rm -i ${tty[@]+"${tty[@]}"} \
+  --init -e TINI_KILL_PROCESS_GROUP=1 --name "$NAME" \
+  --security-opt seccomp=unconfined \
+  --security-opt systempaths=unconfined \
+  --cap-add SYS_ADMIN \
+  --add-host host.docker.internal:host-gateway \
+  -u "$(id -u):$(id -g)" \
+  -e HOME=/home/user -e USER=user -e IIC_OSIC_TOOLS_QUIET=1 \
+  -p "127.0.0.1:${CODE_PORT}:3000" \
+  -v "$open_dir:$open_dir" -w "$open_dir" \
+  --mount "type=image,source=$PDK_IMAGE,target=/nc/pdks,readonly" \
+  -e PDK_ROOT=/nc/pdks -e PDK=sky130A -e NC_PDK=sky130 \
+  -e "TSUMIKI_CODE_TOKEN=$token" \
+  "${args[@]}" ${extra[@]+"${extra[@]}"} \
+  "$IMAGE" --skip "${inner[@]}"

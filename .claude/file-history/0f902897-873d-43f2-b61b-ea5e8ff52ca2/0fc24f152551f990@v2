@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# One command to chat with any built MLX model: starts mlx_lm.server if it is not
+# already running, waits until it answers, then opens scripts/chat_tsumiki.py on it.
+#
+#   scripts/chat_mlx.sh [VARIANT] [chat options ...]
+#   scripts/chat_mlx.sh --list
+#
+# VARIANT (default 9b): 9b 9b-8bit 9b-4bit 27b 27b-8bit 27b-4bit base-9b base-27b
+#   (built with scripts/build_tsumiki_mlx.sh VARIANT).
+# Chat options go to chat_tsumiki.py: --think, --system "...", --max-tokens N.
+#
+# A server already running on the port is reused, whichever model it started with:
+# it loads the requested variant on the first message. A server this script started
+# is stopped when the chat ends; one that was already running is left running.
+# Server log: $TSUMIKI_MODELS_DIR/mlx_server.log.
+#
+#   scripts/chat_mlx.sh                 # TSUMIKI-9B bf16
+#   scripts/chat_mlx.sh 9b-4bit --think
+#   scripts/chat_mlx.sh base-9b         # plain Qwen3.5-9B, for comparison
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MODELS="${TSUMIKI_MODELS_DIR:-/Volumes/xwz/experiments-llm/models}"
+HOST="${TSUMIKI_MLX_HOST:-127.0.0.1}"
+PORT="${TSUMIKI_MLX_PORT:-${TSUMIKI_9B_PORT:-8000}}"
+URL="http://$HOST:$PORT"
+LOG="$MODELS/mlx_server.log"
+VARIANTS="9b 9b-8bit 9b-4bit 27b 27b-8bit 27b-4bit base-9b base-27b"
+
+if [[ "${1:-}" == "--list" || "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'
+  echo; echo "Built:"
+  for v in $VARIANTS; do
+    if d=$("$SCRIPT_DIR/serve_tsumiki_mlx.sh" "$v" --print-model-dir 2>/dev/null); then
+      echo "  $v  $d"
+    else
+      echo "  $v  (not built: scripts/build_tsumiki_mlx.sh $v)"
+    fi
+  done
+  exit 0
+fi
+
+variant="9b"
+if [[ $# -gt 0 && "$1" != -* ]]; then variant="$1"; shift; fi
+MODEL_DIR=$("$SCRIPT_DIR/serve_tsumiki_mlx.sh" "$variant" --print-model-dir) || exit 2
+
+healthy() { curl -sf -m 2 "$URL/health" >/dev/null 2>&1; }
+
+server_pid=""
+cleanup() {
+  if [[ -n "$server_pid" ]] && kill -0 "$server_pid" 2>/dev/null; then
+    echo "stopping the server this script started (pid $server_pid)" >&2
+    kill "$server_pid" 2>/dev/null || true
+    wait "$server_pid" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+if healthy; then
+  echo "using the server already running on $URL" >&2
+else
+  echo "starting mlx_lm.server ($variant) on $URL, log: $LOG" >&2
+  "$SCRIPT_DIR/serve_tsumiki_mlx.sh" "$variant" >>"$LOG" 2>&1 &
+  server_pid=$!
+  for ((i = 0; i < 600; i++)); do
+    healthy && break
+    kill -0 "$server_pid" 2>/dev/null || { echo "server exited; last log lines:" >&2; tail -20 "$LOG" >&2; server_pid=""; exit 1; }
+    sleep 1
+  done
+  healthy || { echo "server did not answer within 600 s; see $LOG" >&2; exit 1; }
+fi
+
+system=()
+case "$variant" in
+  base-*) system=(--system "You are a helpful assistant. Answer in English, concisely.") ;;
+esac
+
+python3 "$SCRIPT_DIR/chat_tsumiki.py" --url "$URL" --model "$MODEL_DIR" ${system[@]+"${system[@]}"} "$@"

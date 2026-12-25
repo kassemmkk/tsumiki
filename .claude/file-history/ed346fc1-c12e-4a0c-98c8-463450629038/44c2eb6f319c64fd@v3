@@ -1,0 +1,75 @@
+// Drives the running tsumiki-code in headless Chrome: opens the app screen, starts apps, takes screenshots.
+// Usage: node e2e-screen.mjs <playwright-core dir> <editor url> <shots dir> <gds file>
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import path from "node:path";
+
+const [pw, url, shots, gds] = process.argv.slice(2);
+const { chromium } = createRequire(import.meta.url)(pw);
+fs.mkdirSync(shots, { recursive: true });
+const browser = await chromium.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
+const page = await browser.newPage({ viewport: { width: 1700, height: 1000 } });
+page.setDefaultTimeout(20000);
+let passed = 0, failed = 0;
+const step = async (name, fn) => {
+  try { const r = await fn(); passed++; console.log("ok   ", name, r ?? ""); }
+  catch (e) { failed++; console.log("FAIL ", name, "\n     ", String(e.message).split("\n").slice(0, 5).join("\n      ")); await page.screenshot({ path: path.join(shots, `fail-${failed}.png`) }); }
+};
+const until = async (what, fn, ms = 30000) => { const t = Date.now(); let last; while (Date.now() - t < ms) { try { last = await fn(); if (last) return last; } catch (e) { last = e.message; } await page.waitForTimeout(250); } throw new Error(`Timed out: ${what} (last: ${String(last).slice(0, 300)})`); };
+const command = async (title) => {
+  await page.keyboard.press("F1");
+  const box = page.locator(".quick-input-widget .quick-input-box input").first();
+  await box.waitFor(); await box.fill(`>${title}`);
+  await page.locator(".quick-input-list .monaco-list-row", { hasText: title.replace(/^.*: /, "") }).first().waitFor();
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Enter");
+};
+const viewer = () => page.frames().find((f) => /:6081\/vnc\.html/.test(f.url()));
+const connected = () => until("viewer connected to the display", async () => { const f = viewer(); return f && await f.evaluate(() => document.documentElement.classList.contains("noVNC_connected")) && f; });
+
+await step("the editor loads", async () => {
+  await page.goto(url);
+  await page.locator(".monaco-workbench").waitFor();
+  const trust = page.getByRole("button", { name: /Yes, I trust/ });
+  await trust.waitFor({ timeout: 30000 }).then(() => trust.click(), () => {});
+  await page.waitForTimeout(3000);
+});
+await step("the status bar has the App Screen item", () => page.locator(".statusbar-item", { hasText: "App Screen" }).first().waitFor({ timeout: 60000 }));
+await step("Open App Screen shows the viewer in the integrated browser, connected", async () => {
+  await command("TSUMIKI: Open App Screen");
+  await page.locator(".tab", { hasText: /Simple Browser/ }).first().waitFor();
+  const f = await connected();
+  const size = await f.evaluate(() => { const c = document.querySelector("canvas"); return `${c.width}x${c.height}`; });
+  await page.screenshot({ path: path.join(shots, "1-screen.png") });
+  return `(display ${size})`;
+});
+await step("Run App on Screen starts KLayout", async () => {
+  await command("TSUMIKI: Run App on Screen");
+  await page.locator(".quick-input-list .monaco-list-row", { hasText: "Layout viewer and editor" }).first().click();
+  await connected();
+  await page.waitForTimeout(12000);
+  await page.screenshot({ path: path.join(shots, "2-klayout.png") });
+});
+await step("Open in KLayout, Magic or xschem opens the active GDS file", async () => {
+  await page.keyboard.press("Meta+P");
+  const box = page.locator(".quick-input-widget .quick-input-box input").first();
+  await box.waitFor(); await box.fill(gds);
+  await page.locator(".quick-input-list .monaco-list-row", { hasText: path.basename(gds) }).first().waitFor();
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Enter");
+  await page.locator(".tab", { hasText: path.basename(gds) }).first().waitFor();
+  await page.waitForTimeout(3000);
+  await command("TSUMIKI: Open in KLayout, Magic or xschem");
+  await connected();
+  await page.waitForTimeout(15000);
+  await page.screenshot({ path: path.join(shots, "3-gds-in-klayout.png") });
+});
+await step("no error notification is showing", async () => {
+  const n = await page.locator(".notifications-toasts .notification-list-item-message").allInnerTexts();
+  const bad = n.filter((t) => /did not start|not found|no app screen|stopped right after/i.test(t));
+  if (bad.length) throw new Error(bad.join(" | "));
+  return n.length ? `(notifications: ${n.join(" | ").slice(0, 200)})` : "";
+});
+console.log(`${passed} passed, ${failed} failed`);
+await browser.close();
+process.exit(failed ? 1 : 0);

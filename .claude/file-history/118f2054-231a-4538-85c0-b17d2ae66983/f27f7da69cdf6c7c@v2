@@ -1,0 +1,12 @@
+"""Runs a command in its own session and writes its pid, so a test can send it Ctrl-C as a terminal would."""
+import os
+import sys
+
+pid_file, *cmd = sys.argv[1:]
+pid = os.fork()
+if pid == 0:
+    os.setsid()
+    os.execvp(cmd[0], cmd)
+with open(pid_file, "w") as f:
+    f.write(str(pid))
+os.waitpid(pid, 0)

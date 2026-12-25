@@ -1,0 +1,551 @@
+// SpiceSchem for VS Code / openvscode-server.
+//
+// A thin shell: it starts the SpiceSchem server (Node, no dependencies) on the extension host,
+// one per workspace folder, and shows the schematic editor inside a webview. Simulation results
+// open in SpiceWave, in an editor tab of their own next to the schematic. The editor's files are
+// loaded as webview resources and every request it makes travels over the webview message
+// channel to this extension, which forwards it to the server on 127.0.0.1. Nothing needs a
+// forwarded or published port, so it works the same on the desktop, in openvscode-server and
+// behind any proxy the IDE itself works behind.
+'use strict'
+
+const vscode = require('vscode')
+const cp = require('node:child_process')
+const fs = require('node:fs')
+const http = require('node:http')
+const net = require('node:net')
+const path = require('node:path')
+
+/** workspace folder -> { port, child, ready } */
+const servers = new Map()
+let log
+
+function setting(name) {
+  const v = vscode.workspace.getConfiguration('spiceschem').get(name)
+  return typeof v === 'string' ? v.trim() : v
+}
+
+function serverPath(context) {
+  const candidates = [
+    setting('serverPath'),
+    process.env.SPICESCHEM_SERVER,
+    path.join(context.extensionPath, 'dist', 'server', 'main.mjs'),
+    path.join(context.extensionPath, '..', 'dist', 'server', 'main.mjs'),
+  ].filter(Boolean)
+  const found = candidates.find((p) => fs.existsSync(p))
+  if (!found) throw new Error(`The SpiceSchem server was not found. Run "npm run build" in the SpiceSchem project, or set spiceschem.serverPath. Looked in: ${candidates.join(', ')}`)
+  return found
+}
+
+/** the built SpiceWave viewer: the copy inside a packaged extension, or the project next to a linked one */
+function waveDist(context) {
+  let beside = null
+  try { beside = path.join(path.dirname(serverPath(context)), '..', '..', '..', 'spicewave', 'dist') } catch { /* no server either */ }
+  const candidates = [setting('spicewaveDist'), process.env.SPICEWAVE_DIST, path.join(context.extensionPath, 'spicewave'), beside].filter(Boolean)
+  return candidates.find((p) => fs.existsSync(path.join(p, 'index.html'))) || null
+}
+
+function getBytes(port, urlPath) {
+  return new Promise((resolve, reject) => {
+    const req = http.get({ host: '127.0.0.1', port, path: urlPath }, (res) => {
+      if (res.statusCode !== 200) { res.resume(); reject(new Error(`the server answered ${res.statusCode}`)); return }
+      const parts = []
+      res.on('data', (c) => parts.push(c))
+      res.on('error', reject)
+      res.on('end', () => resolve(Buffer.concat(parts)))
+    })
+    req.on('error', reject)
+  })
+}
+
+function getJson(port, urlPath) {
+  return new Promise((resolve) => {
+    const req = http.get({ host: '127.0.0.1', port, path: urlPath, timeout: 1500 }, (res) => {
+      let body = ''
+      res.setEncoding('utf8')
+      res.on('data', (c) => { body += c })
+      res.on('end', () => { try { resolve(JSON.parse(body)) } catch { resolve(null) } })
+    })
+    req.on('error', () => resolve(null))
+    req.on('timeout', () => { req.destroy(); resolve(null) })
+  })
+}
+
+function portFree(port) {
+  return new Promise((resolve) => {
+    const s = net.createServer()
+    s.once('error', () => resolve(false))
+    s.once('listening', () => s.close(() => resolve(true)))
+    s.listen(port, '127.0.0.1')
+  })
+}
+
+async function ensureServer(context, folder) {
+  const known = servers.get(folder)
+  if (known) return known.ready
+  const entry = { port: 0, child: null, ready: null }
+  servers.set(folder, entry)
+  entry.ready = (async () => {
+    const first = Number(process.env.SPICESCHEM_PORT) || setting('port') || 5190
+    let port = first
+    for (; port < first + 20; port++) {
+      // a server for the same folder may already run (another window, or started by hand)
+      const cfg = await getJson(port, '/api/config')
+      if (cfg && cfg.name === 'spiceschem' && fs.existsSync(cfg.workspace) && fs.realpathSync(cfg.workspace) === fs.realpathSync(folder)) { entry.port = port; return port }
+      if (!cfg && await portFree(port)) break
+    }
+    const main = serverPath(context)
+    const env = {
+      ...process.env,
+      ELECTRON_RUN_AS_NODE: '1',
+      SPICESCHEM_PORT: String(port),
+      SPICESCHEM_HOST: process.env.SPICESCHEM_HOST || '127.0.0.1',
+    }
+    if (setting('libraryPath')) env.XSCHEM_LIBRARY_PATH = setting('libraryPath')
+    if (setting('tools')) env.SPICESCHEM_TOOLS = setting('tools')
+    if (setting('nc')) env.SPICESCHEM_NC = setting('nc')
+    if (setting('image')) env.NC_APPS_IMAGE = setting('image')
+    if (setting('pdkRoot')) env.PDK_ROOT = setting('pdkRoot')
+    if (setting('pdk')) env.PDK = setting('pdk')
+    if (setting('ngspice')) env.SPICESCHEM_NGSPICE = setting('ngspice')
+    if (setting('xschem')) env.SPICESCHEM_XSCHEM = setting('xschem')
+    // a packaged extension carries its own copy of the viewer
+    const wave = waveDist(context)
+    if (wave) env.SPICEWAVE_DIST = wave
+    log.appendLine(`starting ${main} for ${folder} on port ${port}`)
+    const child = cp.spawn(process.execPath, [main, folder], { env, stdio: ['ignore', 'pipe', 'pipe'] })
+    entry.child = child
+    entry.port = port
+    child.stdout.on('data', (d) => log.append(d.toString()))
+    child.stderr.on('data', (d) => log.append(d.toString()))
+    child.on('exit', (code) => { log.appendLine(`server for ${folder} exited (${code})`); servers.delete(folder) })
+    // the first start through nc checks the image and may copy its libraries: allow a minute
+    for (let i = 0; i < 400; i++) {
+      if (await getJson(port, '/api/config')) return port
+      if (child.exitCode !== null) break
+      await new Promise((r) => setTimeout(r, 150))
+    }
+    servers.delete(folder)
+    throw new Error('The SpiceSchem server did not start. See the "SpiceSchem" output channel.')
+  })()
+  try { return await entry.ready } catch (e) { servers.delete(folder); throw e }
+}
+
+function folderOf(uri) {
+  const ws = vscode.workspace.getWorkspaceFolder(uri)
+  return ws ? ws.uri.fsPath : path.dirname(uri.fsPath)
+}
+
+/** address of the server for a browser tab (not used by the editor panel, which needs no network) */
+async function editorUrl(context, uri) {
+  const folder = folderOf(uri)
+  const port = await ensureServer(context, folder)
+  const external = await vscode.env.asExternalUri(vscode.Uri.parse(`http://127.0.0.1:${port}/`))
+  let base = external.toString(true)
+  if (!base.endsWith('/')) base += '/'
+  const rel = path.relative(folder, uri.fsPath).split(path.sep).join('/')
+  return { url: `${base}?open=${encodeURIComponent(rel)}` }
+}
+
+function failure(message) {
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  return `<!doctype html><html lang="en"><body style="font:13px sans-serif;padding:24px;color:var(--vscode-foreground)"><h3>SpiceSchem could not start</h3><p>${esc(message)}</p></body></html>`
+}
+
+/**
+ * The editor page for a webview: the built index.html with its assets addressed as webview
+ * resources and a marker that switches the editor to the message bridge.
+ */
+function nonce() {
+  return require('node:crypto').randomBytes(16).toString('base64')
+}
+
+function editorPage(webview, webDist, config) {
+  const base = webview.asWebviewUri(vscode.Uri.file(webDist)).toString().replace(/\/$/, '')
+  const src = webview.cspSource
+  const n = nonce()
+  const csp = [
+    "default-src 'none'",
+    `script-src ${src} 'nonce-${n}'`,
+    `style-src ${src} 'unsafe-inline'`,
+    `img-src ${src} data: blob:`,
+    `font-src ${src} data:`,
+    `connect-src ${src} blob: data:`,
+  ].join('; ')
+  let html = fs.readFileSync(path.join(webDist, 'index.html'), 'utf8')
+  html = html.replace(/(\s(?:src|href)=")\.\//g, (_m, attr) => `${attr}${base}/`)
+  const boot = `<meta http-equiv="Content-Security-Policy" content="${csp}">\n    <script nonce="${n}">window.__SPICESCHEM_VSCODE__=${JSON.stringify(config).replace(/</g, '\\u003c')}</script>`
+  return html.replace('<head>', () => `<head>\n    ${boot}`)
+}
+
+/**
+ * SpiceWave as the page of an editor tab. Its files are webview resources; its engine worker
+ * has to be started from a blob: address, so a small start-up script fetches the worker first
+ * and only then loads the application. Notes to the embedding page go to the extension instead.
+ */
+function wavePage(webview, dist) {
+  const base = webview.asWebviewUri(vscode.Uri.file(dist)).toString().replace(/\/$/, '')
+  const src = webview.cspSource
+  const n = nonce()
+  let html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8')
+  const script = /<script\b[^>]*\bsrc="\.?\/?([^"]+\.js)"[^>]*><\/script>/.exec(html)
+  if (!script) throw new Error('The SpiceWave viewer has an unexpected index.html.')
+  const dir = path.posix.dirname(script[1])
+  const worker = fs.readdirSync(path.join(dist, dir)).find((f) => /^worker-[\w-]+\.js$/.test(f))
+  const csp = [
+    "default-src 'none'",
+    `script-src ${src} 'nonce-${n}' blob:`,
+    `style-src ${src} 'unsafe-inline'`,
+    `img-src ${src} data: blob:`,
+    `font-src ${src} data:`,
+    `connect-src ${src} blob: data:`,
+    'worker-src blob:',
+  ].join('; ')
+  const boot = `<meta http-equiv="Content-Security-Policy" content="${csp}">
+    <script nonce="${n}">(() => {
+      const vscode = acquireVsCodeApi()
+      window.__SPICEWAVE_HOST_POST__ = (m) => vscode.postMessage(m)
+      const start = () => { const s = document.createElement('script'); s.type = 'module'; s.src = ${JSON.stringify(`${base}/${script[1]}`)}; document.head.appendChild(s) }
+      ${worker ? `fetch(${JSON.stringify(`${base}/${dir}/${worker}`)}).then((r) => r.text()).then((t) => { window.__SPICEWAVE_WORKER_URL__ = URL.createObjectURL(new Blob([t], { type: 'text/javascript' })) }).then(start, start)` : 'start()'}
+    })()</script>`
+  html = html.replace(script[0], '')
+  html = html.replace(/(\s(?:src|href)=")\.\//g, (_m, attr) => `${attr}${base}/`)
+  return html.replace('<head>', () => `<head>\n    ${boot}`)
+}
+
+const HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'content-length', 'host', 'origin', 'referer', 'cookie'])
+
+/** Forward the editor's requests to the server that runs next to this extension host. */
+function attachBridge(panel, port) {
+  const streams = new Map()
+  const post = (msg) => { try { void panel.webview.postMessage({ bridge: 'spiceschem', ...msg }) } catch { /* the panel is gone */ } }
+  const sub = panel.webview.onDidReceiveMessage((m) => {
+    if (!m || m.bridge !== 'spiceschem' || typeof m.id !== 'number') return
+    const id = m.id
+    if (m.type === 'cancel') { const r = streams.get(id); streams.delete(id); if (r) r.destroy(); return }
+    if (m.type !== 'http' && m.type !== 'sse') return
+    // only the server's own API and the viewer it serves; never an arbitrary URL
+    if (typeof m.path !== 'string' || !/^(api|wave)\//.test(m.path) || m.path.includes('://')) { post({ id, type: 'error', message: 'refused' }); return }
+    const headers = {}
+    if (m.type === 'http' && m.headers && typeof m.headers === 'object') {
+      for (const [k, v] of Object.entries(m.headers)) if (typeof v === 'string' && !HOP.has(k.toLowerCase())) headers[k] = v
+    }
+    const body = m.type === 'http' && typeof m.body === 'string' ? Buffer.from(m.body, 'utf8') : null
+    if (body) headers['Content-Length'] = String(body.length)
+    const method = m.type === 'sse' ? 'GET' : String(m.method || 'GET').toUpperCase()
+    const req = http.request({ host: '127.0.0.1', port, path: `/${m.path}`, method, headers }, (res) => {
+      if (m.type === 'sse') {
+        if (res.statusCode !== 200) { res.resume(); streams.delete(id); post({ id, type: 'error', message: `the server answered ${res.statusCode}` }); return }
+        res.setEncoding('utf8')
+        res.on('data', (text) => post({ id, type: 'chunk', text }))
+        res.on('end', () => { streams.delete(id); post({ id, type: 'end' }) })
+        res.on('error', (e) => { streams.delete(id); post({ id, type: 'error', message: e.message }) })
+        return
+      }
+      const parts = []
+      res.on('data', (c) => parts.push(c))
+      res.on('error', (e) => post({ id, type: 'error', message: e.message }))
+      res.on('end', () => {
+        const buf = Buffer.concat(parts)
+        const out = {}
+        for (const [k, v] of Object.entries(res.headers)) out[k] = Array.isArray(v) ? v.join(', ') : String(v)
+        // an ArrayBuffer of exactly these bytes: webviews move those without copying through JSON
+        post({ id, type: 'response', status: res.statusCode, statusText: res.statusMessage || '', headers: out, body: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) })
+      })
+    })
+    req.on('error', (e) => { streams.delete(id); post({ id, type: 'error', message: e.message }) })
+    if (m.type === 'sse') streams.set(id, req)
+    req.end(body || undefined)
+  })
+  panel.onDidDispose(() => { sub.dispose(); for (const r of streams.values()) r.destroy(); streams.clear() })
+}
+
+// ----------------------------------------------------------------------------- the waveform tab
+
+/** schematic file -> its waveform tab */
+const waveTabs = new Map()
+
+/**
+ * The waveform tab of a schematic: SpiceWave in an editor tab of its own, next to the schematic
+ * editor by default. Created on the first result, reused afterwards, and it stays open when the
+ * schematic is closed. Everything sent to it waits until the viewer says it is listening, and
+ * goes in order (a result first, then the plots that were asked for meanwhile).
+ */
+/** an editor narrower than this is not split in two: the waveform tab goes below it */
+const NARROW = 1100
+const waveMaking = new Map()
+
+/** the waveform tab of a schematic; `width` is the schematic editor's width, when it is known */
+async function waveTab(context, doc, create, width) {
+  const key = doc.uri.toString()
+  const w = waveTabs.get(key)
+  if (w) { w.doc = doc; return w }
+  if (!create) return null
+  if (!waveMaking.has(key)) waveMaking.set(key, makeWaveTab(context, doc, key, width).finally(() => waveMaking.delete(key)))
+  return waveMaking.get(key)
+}
+
+async function makeWaveTab(context, doc, key, width) {
+  const dist = waveDist(context)
+  if (!dist) throw new Error('The SpiceWave viewer was not found. Set spiceschem.spicewaveDist to its built dist folder.')
+  let where = setting('waveformTab') || 'auto'
+  if (where === 'auto') where = typeof width === 'number' && width > 0 && width < NARROW ? 'below' : 'beside'
+  let column = where === 'same group' ? vscode.ViewColumn.Active : vscode.ViewColumn.Beside
+  let below = false
+  if (where === 'below' && doc.panel) {
+    // there is no "below" column: make an empty group under the schematic's and open the tab in it
+    try {
+      const column0 = doc.panel.viewColumn
+      const empty = () => vscode.window.tabGroups.all.filter((g) => g.tabs.length === 0)
+      const before = empty().length
+      doc.panel.reveal(column0, false)
+      await vscode.commands.executeCommand('workbench.action.newGroupBelow')
+      // Older IDEs do not make the new group the active one, so it is found and named: it is
+      // the empty group that was not there before, numbered right after the schematic's.
+      let made = null
+      for (let i = 0; i < 40 && !made; i++) {
+        const now = empty()
+        if (now.length > before) made = now.find((g) => g.viewColumn === (column0 || 0) + 1) || now[now.length - 1]
+        else await new Promise((r) => setTimeout(r, 50))
+      }
+      if (made) { column = made.viewColumn; below = true }
+    } catch { /* an IDE without that command: beside */ }
+  }
+  const panel = vscode.window.createWebviewPanel('spiceschem.wave', `Waveforms: ${path.basename(doc.uri.fsPath).replace(/\.sch$/i, '')}`,
+    { viewColumn: column, preserveFocus: true },
+    { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [vscode.Uri.file(dist)] })
+  const w = { panel, doc, ready: false, queue: [], chain: Promise.resolve() }
+  waveTabs.set(key, w)
+  const tell = (state, datasets) => { const p = w.doc.panel; if (p) Promise.resolve(p.webview.postMessage({ bridge: 'spiceschem', type: 'wave', state, datasets })).then(undefined, () => undefined) }
+  w.tell = tell
+  panel.webview.onDidReceiveMessage((m) => {
+    if (!m || m.source !== 'spicewave' || typeof m.type !== 'string') return
+    if (m.type === 'ready') { w.ready = true; for (const q of w.queue.splice(0)) void panel.webview.postMessage(q) }
+    tell(m.type, m.datasets)
+  })
+  panel.onDidDispose(() => { if (waveTabs.get(key) === w) waveTabs.delete(key); tell('closed') })
+  panel.webview.html = wavePage(panel.webview, dist)
+  // the keyboard goes back to the schematic
+  if (below && doc.panel) { try { doc.panel.reveal(doc.panel.viewColumn, false) } catch { /* closed meanwhile */ } }
+  return w
+}
+
+/** send to the viewer, after everything sent before */
+function toWave(w, make) {
+  w.chain = w.chain.then(make).then((msg) => {
+    if (!msg) return
+    if (w.ready) void w.panel.webview.postMessage(msg)
+    else w.queue.push(msg)
+  }, (e) => w.tell(`error:${e.message}`))
+}
+
+/** show a result file of the schematic's server in the waveform tab (again: after a new run) */
+async function waveOpen(context, doc, m) {
+  if (typeof m.path !== 'string' || !/^api\/latest\//.test(m.path) || m.path.includes('://')) return
+  const w = await waveTab(context, doc, true, m.width)
+  doc.waveOpen = { path: m.path, name: m.name, theme: m.theme, width: m.width }
+  if (m.show) w.panel.reveal(undefined, true)
+  if (m.theme === 'dark' || m.theme === 'light') toWave(w, () => ({ source: 'spiceschem', type: 'theme', expr: m.theme }))
+  toWave(w, async () => {
+    const buf = await getBytes(doc.port, `/${m.path}`)
+    // an ArrayBuffer of exactly these bytes: webviews move those without copying through JSON
+    return { source: 'spiceschem', type: 'open', name: typeof m.name === 'string' ? m.name : 'out.raw', key: `result:${m.path}`, data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) }
+  })
+}
+
+/** a request of the schematic editor to the viewer: plot a net, switch the theme */
+async function wavePost(context, doc, m) {
+  const msg = m.msg
+  if (!msg || typeof msg !== 'object' || (msg.type !== 'plot' && msg.type !== 'theme')) return
+  let w = await waveTab(context, doc, false)
+  if (!w) {
+    // the tab was closed: a probe brings it back with the last result, a theme switch does not
+    if (msg.type !== 'plot' || !doc.waveOpen) return
+    await waveOpen(context, doc, doc.waveOpen)
+    w = await waveTab(context, doc, false)
+    if (!w) return
+  }
+  if (msg.type === 'plot') w.panel.reveal(undefined, true)
+  toWave(w, () => ({ ...msg, source: 'spiceschem' }))
+}
+
+// ------------------------------------------------------------------ the document, as VS Code sees it
+
+/**
+ * One open .sch / .sym file. The editor in the panel holds the content; this object tells VS Code
+ * when there are unsaved changes and carries VS Code's requests (save, revert, backup) to the editor.
+ */
+class SchDocument {
+  constructor(uri, restore) {
+    this.uri = uri
+    /** unsaved text VS Code kept from before a restart */
+    this.restore = restore
+    this.panel = null
+    /** what VS Code currently believes */
+    this.dirty = false
+    this.saving = null
+    this.pending = new Map()
+    this.seq = 1
+  }
+
+  /** ask the editor to do something and wait for its answer */
+  ask(command, ms = 20000) {
+    const panel = this.panel
+    if (!panel) return Promise.reject(new Error('The SpiceSchem editor is not open.'))
+    const cid = this.seq++
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { this.pending.delete(cid); reject(new Error('The SpiceSchem editor did not answer.')) }, ms)
+      this.pending.set(cid, { resolve, reject, timer })
+      Promise.resolve(panel.webview.postMessage({ bridge: 'spiceschem', type: 'command', cid, command })).then(undefined, () => undefined)
+    })
+  }
+
+  answer(m) {
+    const p = this.pending.get(m.cid)
+    if (!p) return
+    this.pending.delete(m.cid)
+    clearTimeout(p.timer)
+    if (typeof m.error === 'string') p.reject(new Error(m.error))
+    else p.resolve(m)
+  }
+
+  dispose() {
+    for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(new Error('The editor was closed.')) }
+    this.pending.clear()
+    this.panel = null
+  }
+}
+
+/** an editor provider that keeps VS Code's unsaved-changes dot, close prompt, Save, Save As, Revert and hot exit working */
+function makeProvider(context) {
+  const changed = new vscode.EventEmitter()
+  const markDirty = (doc) => { doc.dirty = true; changed.fire({ document: doc }) }
+
+  function save(doc) {
+    // Ctrl+S reaches us twice (VS Code's own key binding and the editor's): one write
+    if (doc.saving) return doc.saving
+    const run = doc.ask('save').then(() => { doc.dirty = false })
+    doc.saving = run
+    const clear = () => { if (doc.saving === run) doc.saving = null }
+    run.then(clear, clear)
+    return run
+  }
+
+  /** is this document the editor the IDE's Save command would act on? */
+  const inFront = (doc, panel) => {
+    const tab = vscode.window.tabGroups.activeTabGroup.activeTab
+    return panel.active && !!tab && !!tab.input && !!tab.input.uri && tab.input.uri.toString() === doc.uri.toString()
+  }
+
+  function listen(doc, panel) {
+    const sub = panel.webview.onDidReceiveMessage((m) => {
+      if (!m || m.bridge !== 'spiceschem') return
+      if (m.type === 'reply' && typeof m.cid === 'number') doc.answer(m)
+      else if (m.type === 'state') {
+        if (m.dirty === true && !doc.dirty) markDirty(doc)
+        // saved or discarded inside the editor: a save with nothing to write clears VS Code's dot
+        else if (m.dirty === false && doc.dirty && !doc.saving && inFront(doc, panel)) void vscode.commands.executeCommand('workbench.action.files.save')
+      } else if (m.type === 'waveOpen' || m.type === 'wavePost') {
+        (m.type === 'waveOpen' ? waveOpen(context, doc, m) : wavePost(context, doc, m)).catch((e) => { vscode.window.showErrorMessage(`SpiceSchem: ${e.message}`) })
+      } else if (m.type === 'requestSave') {
+        if (doc.saving) return
+        if (inFront(doc, panel)) void vscode.commands.executeCommand('workbench.action.files.save')
+        else save(doc).then(undefined, (e) => vscode.window.showErrorMessage(`SpiceSchem: ${e.message}`))
+      }
+    })
+    panel.onDidDispose(() => sub.dispose())
+  }
+
+  return {
+    onDidChangeCustomDocument: changed.event,
+
+    async openCustomDocument(uri, openContext) {
+      let restore
+      if (openContext && openContext.backupId) {
+        try { restore = Buffer.from(await vscode.workspace.fs.readFile(vscode.Uri.parse(openContext.backupId))).toString('utf8') } catch { /* the backup is gone: open what is on disk */ }
+      }
+      return new SchDocument(uri, restore)
+    },
+
+    async resolveCustomEditor(doc, panel) {
+      doc.panel = panel
+      doc.dirty = false
+      listen(doc, panel)
+      await fill(context, panel, doc)
+    },
+
+    saveCustomDocument: (doc) => save(doc),
+
+    async saveCustomDocumentAs(doc, destination) {
+      const r = await doc.ask('text')
+      await vscode.workspace.fs.writeFile(destination, Buffer.from(r.text, 'utf8'))
+    },
+
+    async revertCustomDocument(doc) {
+      await doc.ask('revert')
+      doc.dirty = false
+    },
+
+    async backupCustomDocument(doc, backup) {
+      const r = await doc.ask('text', 5000)
+      await vscode.workspace.fs.writeFile(backup.destination, Buffer.from(r.text, 'utf8'))
+      return { id: backup.destination.toString(), delete: () => { vscode.workspace.fs.delete(backup.destination).then(undefined, () => undefined) } }
+    },
+  }
+}
+
+async function fill(context, panel, doc) {
+  const uri = doc.uri
+  try {
+    const folder = folderOf(uri)
+    const port = await ensureServer(context, folder)
+    const webDist = path.join(path.dirname(serverPath(context)), '..', 'web')
+    if (!fs.existsSync(path.join(webDist, 'index.html'))) throw new Error(`The built editor was not found in ${webDist}. Run "npm run build" in the SpiceSchem project.`)
+    panel.webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.file(webDist)] }
+    doc.port = port
+    attachBridge(panel, port)
+    const rel = path.relative(folder, uri.fsPath).split(path.sep).join('/')
+    const config = { open: rel }
+    if (typeof doc.restore === 'string') { config.restore = doc.restore; doc.restore = undefined }
+    panel.webview.html = editorPage(panel.webview, webDist, config)
+  } catch (e) {
+    panel.webview.options = { enableScripts: false }
+    panel.webview.html = failure(e.message)
+    vscode.window.showErrorMessage(`SpiceSchem: ${e.message}`)
+  }
+}
+
+function target(arg) {
+  if (arg instanceof vscode.Uri) return arg
+  const active = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document.uri
+  const tab = vscode.window.tabGroups.activeTabGroup.activeTab
+  return active || (tab && tab.input && tab.input.uri) || null
+}
+
+function activate(context) {
+  log = vscode.window.createOutputChannel('SpiceSchem')
+  const provider = makeProvider(context)
+  const opts = { webviewOptions: { retainContextWhenHidden: true }, supportsMultipleEditorsPerDocument: false }
+  context.subscriptions.push(
+    log,
+    vscode.window.registerCustomEditorProvider('spiceschem.editor', provider, opts),
+    vscode.window.registerCustomEditorProvider('spiceschem.symbol', provider, opts),
+    vscode.commands.registerCommand('spiceschem.open', async (arg) => {
+      const uri = target(arg)
+      if (!uri || !/\.(sch|sym)$/i.test(uri.fsPath)) { vscode.window.showInformationMessage('SpiceSchem: select an Xschem .sch or .sym file first.'); return }
+      await vscode.commands.executeCommand('vscode.openWith', uri, /\.sym$/i.test(uri.fsPath) ? 'spiceschem.symbol' : 'spiceschem.editor')
+    }),
+    vscode.commands.registerCommand('spiceschem.openInBrowser', async (arg) => {
+      const uri = target(arg)
+      if (!uri) return
+      try { await vscode.env.openExternal(vscode.Uri.parse((await editorUrl(context, uri)).url)) } catch (e) { vscode.window.showErrorMessage(`SpiceSchem: ${e.message}`) }
+    }),
+    vscode.commands.registerCommand('spiceschem.stopServer', () => deactivate()),
+  )
+}
+
+function deactivate() {
+  for (const [folder, s] of servers) { if (s.child) s.child.kill(); servers.delete(folder) }
+}
+
+module.exports = { activate, deactivate }

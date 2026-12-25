@@ -1,0 +1,234 @@
+"""What the Magic viewer needs from the PDK image, as one JSON document on standard output.
+
+Runs inside the nc-apps image (started by the VS Code extension through `ncc`):
+
+    python3 magtech.py tech            the technology: layers, their display styles, the scale
+    python3 magtech.py cells A B ...   the .mag files of the PDK's own cells A, B, ... and of
+                                       every cell they use
+    python3 magtech.py tech cells A B  both
+
+The layer names, their order and their colours are read from Magic's own files: the PDK's
+technology file ($PDK_ROOT/$PDK/libs.tech/magic/$PDK.tech) and the display styles and colour
+map that Magic is installed with. Nothing is copied out of the image but this description.
+"""
+import glob
+import json
+import os
+import re
+import sys
+
+PDK_ROOT = os.environ.get('PDK_ROOT', '')
+PDK = os.environ.get('PDK', '')
+MAGIC_SYS = '/nc/apps/magic/lib/magic/sys'
+MAX_CELLS = 400
+MAX_BYTES = 24 << 20
+
+
+def read(path):
+    with open(path, errors='replace') as f:
+        return f.read()
+
+
+def tech_file():
+    d = os.path.join(PDK_ROOT, PDK, 'libs.tech', 'magic')
+    own = os.path.join(d, PDK + '.tech')
+    if os.path.isfile(own):
+        return own
+    plain = [f for f in sorted(glob.glob(os.path.join(d, '*.tech'))) if not re.search(r'-(GDS|BE|drc|extract)\.tech$', f)]
+    return plain[0] if plain else None
+
+
+def with_includes(path, depth=0):
+    """the text of a technology file with the files it includes put in their place"""
+    out = []
+    for line in read(path).split('\n'):
+        w = line.split()
+        if len(w) == 2 and w[0] == 'include' and depth < 4:
+            for cand in (w[1], w[1] + '.tech'):
+                inc = os.path.join(os.path.dirname(path), cand)
+                if os.path.isfile(inc):
+                    out.append(with_includes(inc, depth + 1))
+                    break
+            continue
+        out.append(line)
+    return '\n'.join(out)
+
+
+def sections(text):
+    """section name -> its lines, continuation lines joined and comments dropped"""
+    out = {}
+    name = None
+    pending = ''
+    known = {'tech', 'version', 'planes', 'types', 'styles', 'contact', 'aliases', 'compose', 'connect', 'cifoutput',
+             'cifinput', 'mzrouter', 'drc', 'extract', 'wiring', 'router', 'plowing', 'plot', 'lef', 'properties'}
+    for raw in text.split('\n'):
+        line = pending + raw
+        pending = ''
+        if line.endswith('\\'):
+            pending = line[:-1] + ' '
+            continue
+        s = line.strip()
+        if not s or s.startswith('#'):
+            continue
+        if name is None:
+            if s in known:
+                name = s
+                out.setdefault(name, [])
+        elif s == 'end':
+            name = None
+        else:
+            out[name].append(s)
+    return out
+
+
+def display_styles(styletype):
+    """Magic's display styles (name and number -> colour, fill, stipple) and stipple patterns"""
+    dstyle = os.path.join(MAGIC_SYS, '%s.24bit.dstyle' % styletype)
+    cmap = os.path.join(MAGIC_SYS, '%s.24bit.std.cmap' % styletype)
+    if not os.path.isfile(dstyle):
+        dstyle = os.path.join(MAGIC_SYS, 'mos.24bit.dstyle')
+        cmap = os.path.join(MAGIC_SYS, 'mos.24bit.std.cmap')
+    colors = {}
+    for line in read(cmap).split('\n'):
+        w = line.split()
+        if len(w) >= 4 and all(x.isdigit() for x in w[:4]):
+            colors[int(w[3])] = [int(w[0]), int(w[1]), int(w[2])]
+    styles = {}
+    stipples = {}
+    part = None
+    for line in read(dstyle).split('\n'):
+        s = line.strip()
+        if not s or s.startswith('#'):
+            continue
+        w = s.split()
+        if w[0] in ('display_styles', 'layout_styles', 'pale_styles', 'stipples', 'version'):
+            part = w[0]
+            continue
+        if part == 'layout_styles' and len(w) >= 8 and w[0].isdigit():
+            try:
+                style = {
+                    'num': int(w[0]), 'color': colors.get(int(w[2]), [160, 160, 160]),
+                    'outline': int(w[3], 16), 'fill': w[4], 'stipple': int(w[5]), 'name': w[7],
+                }
+            except ValueError:
+                continue
+            styles[w[7]] = style
+            styles[str(style['num'])] = style
+        elif part == 'stipples' and len(w) >= 9 and w[0].isdigit():
+            try:
+                stipples[w[0]] = [int(x, 16) for x in w[1:9]]
+            except ValueError:
+                pass
+    return styles, stipples, colors.get(0, [200, 200, 200])
+
+
+def technology():
+    path = tech_file()
+    if not path:
+        raise SystemExit('the %s image has no Magic technology file' % PDK)
+    sec = sections(with_includes(path))
+    name = PDK
+    for line in sec.get('tech', []):
+        w = line.split()
+        if w and w[0] != 'format':
+            name = w[0]
+    planes = [line.split(',')[0].strip() for line in sec.get('planes', [])]
+    types = []
+    alias = {}
+    for line in sec.get('types', []):
+        w = line.split()
+        if len(w) < 2:
+            continue
+        plane = w[0].lstrip('-')
+        names = [n for n in w[1].split(',') if n]
+        types.append({'name': names[0], 'aliases': names[1:], 'plane': plane, 'locked': w[0].startswith('-')})
+        for n in names:
+            alias[n] = names[0]
+    # "aliases" names groups of types; a single-type alias is another name for that type
+    for line in sec.get('aliases', []):
+        w = line.split()
+        if len(w) == 2 and ',' not in w[1] and w[1] in alias:
+            alias.setdefault(w[0], alias[w[1]])
+    styletype = 'mos'
+    by_type = {}
+    for line in sec.get('styles', []):
+        w = line.split()
+        if w[0] == 'styletype':
+            styletype = w[1] if len(w) > 1 else styletype
+            continue
+        for t in w[0].split(','):
+            t = t.lstrip('*')
+            by_type.setdefault(alias.get(t, t), [])
+            for s in w[1:]:
+                if s not in by_type[alias.get(t, t)]:
+                    by_type[alias.get(t, t)].append(s)
+    dstyles, stipples, background = display_styles(styletype)
+    used_styles = sorted({s for names in by_type.values() for s in names})
+    # nanometres per lambda, from the GDS output style Magic uses by default (the first one)
+    scale_nm = None
+    for line in sec.get('cifoutput', []):
+        w = line.split()
+        if w[0] == 'scalefactor' and len(w) >= 2:
+            try:
+                scale_nm = float(w[1])
+            except ValueError:
+                continue
+            unit = w[2] if len(w) > 2 else ''
+            if unit.startswith('nano'):
+                pass
+            elif unit.startswith('angstrom'):
+                scale_nm /= 10.0
+            else:  # centimicrons, Magic's default unit
+                scale_nm *= 10.0
+            break
+    return {
+        'pdk': PDK, 'tech': name, 'file': path, 'scaleNm': scale_nm, 'planes': planes, 'types': types,
+        'alias': alias, 'styles': by_type,
+        'dstyles': {s: dstyles[s] for s in used_styles if s in dstyles},
+        'stipples': stipples, 'background': background,
+    }
+
+
+def cell_index():
+    """cell name -> .mag file, over the PDK's reference libraries"""
+    index = {}
+    for f in sorted(glob.glob(os.path.join(PDK_ROOT, PDK, 'libs.ref', '*', 'mag', '*.mag'))):
+        index.setdefault(os.path.basename(f)[:-4], f)
+    return index
+
+
+def cells(names):
+    index = cell_index()
+    found = {}
+    missing = []
+    todo = list(names)
+    size = 0
+    while todo:
+        name = todo.pop()
+        if name in found or name in missing:
+            continue
+        path = index.get(name)
+        if not path or len(found) >= MAX_CELLS or size > MAX_BYTES:
+            missing.append(name)
+            continue
+        text = read(path)
+        size += len(text)
+        found[name] = {'path': path, 'text': text}
+        for m in re.finditer(r'^use\s+(\S+)', text, re.M):
+            todo.append(m.group(1))
+    return {'cells': found, 'missing': missing}
+
+
+def main():
+    args = sys.argv[1:]
+    out = {}
+    if args and args[0] == 'tech':
+        out['technology'] = technology()
+        args = args[1:]
+    if args and args[0] == 'cells':
+        out.update(cells(args[1:]))
+    sys.stdout.write('<<<NCJSON\n' + json.dumps(out) + '\nNCJSON>>>\n')
+
+
+if __name__ == '__main__':
+    main()

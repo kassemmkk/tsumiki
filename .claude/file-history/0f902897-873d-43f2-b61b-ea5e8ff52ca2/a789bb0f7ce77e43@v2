@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Serve TSUMIKI-9B on Apple silicon with mlx_lm.server (OpenAI-style API), instead
+# of vLLM, which needs an NVIDIA GPU.
+#
+# The model is Qwen/Qwen3.5-9B with keio-csg/tsumiki-9b-lora merged in and
+# converted to MLX (bfloat16, no quantization). Build it once with
+# scripts/build_tsumiki_9b_mlx.sh.
+#
+# The API answers on http://127.0.0.1:${TSUMIKI_9B_PORT:-8000}/v1. From the nc-apps
+# container it is http://host.docker.internal:8000. mlx_lm.server takes the
+# request's "model" field as a model to load, so send either "default_model" or
+# the model's full path, which GET /v1/models lists.
+#
+#   scripts/serve_tsumiki_9b_mlx.sh
+#   curl http://127.0.0.1:8000/v1/models
+set -euo pipefail
+
+MODEL_DIR="${TSUMIKI_9B_MLX_DIR:-/Volumes/xwz/experiments-llm/models/tsumiki-9b-mlx}"
+HOST="${TSUMIKI_MLX_HOST:-127.0.0.1}"
+PORT="${TSUMIKI_9B_PORT:-8000}"
+
+[[ -f "$MODEL_DIR/config.json" ]] || { echo "No MLX model at $MODEL_DIR; run scripts/build_tsumiki_9b_mlx.sh first" >&2; exit 2; }
+command -v mlx_lm.server >/dev/null || { echo "mlx_lm.server not found (brew install mlx-lm)" >&2; exit 2; }
+
+export HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1
+exec mlx_lm.server --model "$MODEL_DIR" --host "$HOST" --port "$PORT" --max-tokens 16384 "$@"

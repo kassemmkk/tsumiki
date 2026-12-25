@@ -1,0 +1,9 @@
+{
+  // The `nc desktop vnc` desktop (XFCE in the nc-apps image), for the Remote VNC extension:
+  // "Remote VNC: Connect to Saved Server…" then pick it. No password.
+  "remoteVnc.connections": [
+    { "name": "nc desktop", "host": "127.0.0.1", "port": 5901 }
+  ],
+  // The desktop takes the size of the editor tab.
+  "remoteVnc.resizeSession": true
+}

@@ -1,0 +1,19 @@
+---
+name: nc-desktop-vnc-in-the-editor
+description: "How the user views nc-apps GUI tools from VSCodium — `ncc desktop vnc` plus the Remote VNC extension; the nc-apps launcher is `ncc` (renamed from `nc` on 2026-12-24)"
+metadata:
+  node_type: memory
+  type: reference
+  originSessionId: ed346fc1-c12e-4a0c-98c8-463450629038
+  modified: 2026-12-25T00:09:20.380Z
+---
+
+- GUI apps from the nc-apps image (KLayout, Magic, xschem, XFCE) are viewed with `ncc desktop vnc`: VNC on `127.0.0.1:5901` (no password), the same desktop as a noVNC page on `http://localhost:6080/vnc.html`. `ncc desktop stop` ends it. The directory it is run from is `/nc/designs` in the desktop.
+- In VSCodium the viewer is the **Remote VNC** extension (`OlehPlotnikov.remote-vnc`, from Open VSX, installed 2026-12-24 after reading its code). Command: "Remote VNC: Connect to Saved Server…" → "ncc desktop"; leave the password prompt empty. The saved connection is in this repo's `.vscode/settings.json`.
+- The nc-apps launcher command is `ncc` (`~/.local/bin/ncc`). The user renamed it from `nc` on 2026-12-24 ("command changed into ncc"); `nc` is netcat. Write `ncc desktop`, `ncc -i TOOL`, and so on in commands, docs and comments. Older notes and files that say `nc TOOL` mean `ncc`.
+
+**Why (user, 2026-12-24):** asked to "run the vnc viewer … in the integrated browser"; Claude started building an X/VNC screen into `tsumiki-code` instead, and the user corrected: "you should be able to run nc desktop vnc and use a vnc extension to access it."
+
+**How to apply:** when asked to run or show GUI tools, use the existing `ncc desktop` modes and this extension first. Claude's reading: build new launcher or extension features only when asked for them.
+
+Related: [[tsumiki-vscode-extension-and-nc-apps-locations]]

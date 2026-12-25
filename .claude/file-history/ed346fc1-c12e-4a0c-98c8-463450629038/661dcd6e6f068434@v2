@@ -1,0 +1,228 @@
+## Architecture: Three Pillars
+
+```mermaid
+flowchart TB
+    subgraph P1["1. TSUMIKI API v1.0 (tsumiki/)"]
+        direction LR
+        A1["Intent-level,<br/>schematic-bound task binding<br/>(no W/L/net re-typing)"]
+        A2["Device placement,<br/>shared-diffusion rows,<br/>guard rings, align_block"]
+        A3["Power rings/buses,<br/>diff_pair, shield_net,<br/>fail-closed bwrap sandbox"]
+    end
+    subgraph P2["2. Mask-Only Independent Verifier (verifier/)"]
+        direction LR
+        B1["Native Magic DRC,<br/>Netgen LVS, exact unmerged<br/>W/L/nf/m structure"]
+        B2["Symmetry, common-centroid<br/>matching, guard-ring,<br/>area and density (rho)"]
+        B3["Zero-threshold Magic<br/>R+C extraction, ngspice<br/>post-layout testbenches"]
+    end
+    subgraph P3["3. 253-Task Open SKY130 Benchmark and Eval Harnesses (benchmarks/, eval/)"]
+        direction LR
+        C1["Leaf-164 (108+36+20),<br/>Constrained-9"]
+        C2["Subsystem-16,<br/>Confirmation-6"]
+        C3["Blind-Elec-26 (SHA-256 frozen),<br/>Stress-32 (Macro-20<br/>+ Hard-12 PEX)"]
+    end
+    P1 -->|"output.gds (flat GDSII only)"| P2
+    P2 -->|"Structured JSON feedback (multi-round)"| P3
+```
+
+---
+
+## How the Workspace Fits Together
+
+The blocks of this repository, what calls what, and the two things outside it: the model endpoints and the EDA tools.
+
+```mermaid
+flowchart LR
+    TASKS["Task files<br/>benchmarks/*.json<br/>built from suites/"]
+    MTOML["models.toml<br/>named endpoints"]
+    EVAL["eval/<br/>harnesses"]
+    MODELS["Model endpoints<br/>MLX server on the Mac,<br/>hosted APIs"]
+    CORE["tsumiki/<br/>sandbox, layout API,<br/>SKY130 backend"]
+    VERIFY["verifier/<br/>mask-only grader"]
+    EDA["Magic, Netgen,<br/>ngspice, KLayout,<br/>SKY130A PDK"]
+    RUNS["runs/<br/>summaries, tables"]
+    TASKS -->|"task + prompt"| EVAL
+    MTOML -->|"--model NAME"| EVAL
+    EVAL <-->|"chat request,<br/>program back"| MODELS
+    EVAL -->|"program.py"| CORE
+    CORE -->|"output.gds"| VERIFY
+    VERIFY -->|"FEEDBACK.json"| EVAL
+    VERIFY --> EDA
+    EVAL --> RUNS
+```
+
+The same picture one level down, module by module. An arrow means "calls" or "is read by":
+
+```mermaid
+flowchart TB
+    subgraph EVAL["eval/ : harnesses"]
+        CMP["compare_models.py<br/>one eval per model,<br/>one table"]
+        FLAT["eval_vllm.py<br/>multi-round loop"]
+        HIER["eval_hier_vllm.py<br/>leaves, then assembly"]
+        BASE["eval_non_llm.py<br/>baselines, no model"]
+        SUITE["suite.py<br/>suites/ to task file"]
+        REG["models.py<br/>call_model"]
+        PROMPT["prompts.py<br/>rules + API_DOC.md"]
+    end
+    subgraph OTHER["Other entry points"]
+        EX["examples/<br/>run_example.py"]
+        GUI["gui/server.py<br/>web workbench"]
+    end
+    subgraph VERIFY["verifier/ : mask-only grader"]
+        GONE["grade_one.py<br/>grade_program,<br/>feedback"]
+        PIPE["pipeline.py<br/>grade"]
+        PHYS["verify.py<br/>DRC, LVS, structure,<br/>constraints, area"]
+        ALW["alw.py, density.py<br/>density, aspect ratio"]
+        PEX["resistance.py,<br/>electrical.py<br/>R+C, ngspice"]
+        KLX["klayout_crosscheck.py"]
+    end
+    subgraph CORE["tsumiki/ : layout API and compiler"]
+        SBX["api/sandbox_v2.py<br/>run_v2: static check,<br/>bwrap"]
+        LAY["api/layout_api_v2.py<br/>LayoutV2, the c<br/>of build(c)"]
+        BIND["api/task_binding.py<br/>devices and nets"]
+        BACK["backends/<br/>sky130_backend.py<br/>PCells, layers, rules"]
+        HCOMP["experimental/hier<br/>partition,<br/>M3-M5 assembler"]
+    end
+    CMP --> FLAT
+    CMP --> HIER
+    PROMPT --> FLAT
+    FLAT --> REG
+    HIER --> REG
+    FLAT --> GONE
+    HIER --> HCOMP
+    HCOMP --> GONE
+    BASE --> GONE
+    EX --> GONE
+    GONE --> SBX
+    GONE --> PIPE
+    GONE --> KLX
+    SBX --> LAY
+    LAY --> BIND
+    LAY --> BACK
+    PIPE --> PHYS
+    PIPE --> ALW
+    PIPE --> PEX
+    GUI --> SBX
+    GUI --> PIPE
+```
+
+The interfaces between the blocks:
+
+| Interface | Where | Form |
+| :--- | :--- | :--- |
+| **Layout API** | [`tsumiki/api/layout_api_v2.py`](tsumiki/api/layout_api_v2.py), documented in [`tsumiki/docs/API_DOC.md`](tsumiki/docs/API_DOC.md) | The model writes `def build(c)`. `c` is a `LayoutV2` already bound to the task's devices and nets: `c.row`, `c.place`, `c.shared_guard`, `c.power_ring`, `c.diff_pair`, `c.external_pin`, ... |
+| **Sandbox** | [`tsumiki/api/sandbox_v2.py`](tsumiki/api/sandbox_v2.py) | `run_v2(program, task, work, level="L1", static=True)` runs the program under `bwrap` and returns `{exec, error, ...}`; the layout is `work/output.gds`. With no working `bwrap` it refuses to run. |
+| **Grader** | [`verifier/grade_one.py`](verifier/grade_one.py) | `grade_program(program, task, out_dir, functional_required=, manifest_path=, package_dir=)`, or `python -m verifier.grade_one GRADE_REQ.json`. Writes `GRADE_RESULT.json` with `stages`, `feedback` and `telemetry`. |
+| **Mask-only verifier** | [`verifier/pipeline.py`](verifier/pipeline.py) | `grade(gds, task, work, manifest=, package=)`. It reads the GDS file and the task, never the program. |
+| **Model call** | [`eval/models.py`](eval/models.py) | `call_model(spec, payload)` takes an OpenAI-style chat request and returns an OpenAI-style response, for `api = "openai"` (`POST {base_url}/chat/completions`) and for `api = "anthropic"` (`POST {base_url}/messages`). |
+| **Task file** | `benchmarks/*.json`, files built from [`suites/`](suites/) | `{"tasks": [{task_id, family, tier, task, messages}]}`; `task` holds `subckt`, `ports`, `devices`, `netlist`, `constraints`, `area_bound_um2`. Schema in [`benchmarks/README.md`](benchmarks/README.md). |
+| **GUI HTTP API** | [`gui/server.py`](gui/server.py) | `/api/tasks`, `/api/task/ID`, `/api/parse_spice`, `/api/run`, `/api/grade`, `/api/llm`, `/api/llm/autorepair`, `/api/edit/*`, `/api/download_gds/ID`. The GUI has its own model client ([`gui/llm_engine.py`](gui/llm_engine.py), `TSUMIKI_9B_BASE_URL` and the like) and does not read `models.toml`. |
+| **Launcher** | `ncc -i tsumiki-*`, [`scripts/nc_tsumiki.sh`](scripts/nc_tsumiki.sh) | One container per command, with this checkout mounted at its own path. Commands are listed under [Quickstart](#quickstart). |
+
+### What the Workspace Needs to Run
+
+Nothing from the EDA side is installed on the Mac. The tools, the PDK and TSUMIKI's Python environment are in the nc-apps image; the models are the one part that runs outside it.
+
+```mermaid
+flowchart LR
+    subgraph MAC["Apple-silicon Mac"]
+        REPO["This checkout<br/>code, benchmarks/, suites/, models.toml, runs/"]
+        NCC["ncc<br/>the nc-apps launcher"]
+        DOCKER["Docker"]
+        SRV["mlx_lm.server on 127.0.0.1:8000<br/>scripts/serve_tsumiki_mlx.sh"]
+        MDIR["MLX model folders<br/>TSUMIKI_MODELS_DIR"]
+        KEYS["API keys in the environment<br/>names ending in _API_KEY"]
+    end
+    subgraph CT["nc-apps container, one per ncc -i tsumiki-* command"]
+        PY["TSUMIKI Python environment<br/>/nc/apps/tsumiki"]
+        TOOLS["Magic · Netgen · ngspice · KLayout · bubblewrap"]
+        PDK["SKY130A PDK at /nc/pdks<br/>build pinned by nc-apps (open_pdks 0fe599b2)"]
+    end
+    subgraph NET["Network"]
+        HF["Hugging Face<br/>base model + LoRA adapter"]
+        HOSTED["Hosted model API"]
+    end
+    NCC --> DOCKER
+    DOCKER --> CT
+    REPO -->|"mounted at its host path"| CT
+    KEYS -->|"passed in"| CT
+    CT -->|"host.docker.internal:8000"| SRV
+    MDIR --> SRV
+    HF -.->|"once, to build a model"| MDIR
+    CT -->|"HTTPS, only for hosted models"| HOSTED
+```
+
+| Needed | For | Check |
+| :--- | :--- | :--- |
+| Docker, running | every `ncc -i` command is a container | `docker info` |
+| `ncc` on `PATH` (nc-apps' `./install.sh`, or `NC_REPO` set to its checkout) | names the image, mounts the PDK and this checkout, gives the sandbox the container settings it needs | `ncc image` |
+| The nc-apps image and its SKY130 PDK image, present locally | Magic, Netgen, ngspice, KLayout, bubblewrap, the PDK, TSUMIKI's Python | `ncc -i tsumiki-example --example ota_5t_diff --out-dir runs/ota_5t` |
+| `mlx_lm` (`brew install mlx-lm`) | serving local models | `command -v mlx_lm.server` |
+| `hf` and `uv` | building a local model, once | `command -v hf uv` |
+| Built MLX model folders: about 17 GB (9B bf16), 10 GB (9B 8-bit), 5 GB (9B 4-bit), 29 GB (27B 8-bit) | what the server loads | `scripts/serve_tsumiki_mlx.sh 9b-8bit --print-model-dir` |
+| `models.toml` in the checkout (git-ignored) | names every endpoint, local and hosted | `ncc -i tsumiki-models` |
+| An API key in the shell that runs `ncc` | hosted models only | `ncc -i tsumiki-models --ping NAME` |
+
+To look at a layout: a passing round keeps its `output.gds` under `runs/`. Open it in the editor with a GDS viewer extension, or with `klayout` on the image's desktop (`ncc desktop vnc`; `.vscode/settings.json` holds the Remote VNC settings that show that desktop in an editor tab).
+
+### The Workflow Under Test
+
+One trial is one task with one seed. The model gets the task, answers with a layout program, and gets the verifier's findings back until the layout passes or the rounds run out. [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) covers each workflow the harnesses run; this is the main one, [`eval/eval_vllm.py`](eval/eval_vllm.py).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant H as Harness<br/>eval/eval_vllm.py
+    participant M as Model endpoint<br/>local or hosted
+    participant C as Sandbox and compiler<br/>tsumiki/
+    participant V as Verifier<br/>verifier/
+    Note over H: one trial = one task and one seed
+    H->>M: system prompt (rules + API_DOC.md) and the task as TASK_JSON
+    loop up to 5 rounds
+        M-->>H: Python program, def build(c)
+        H->>C: program.py and the task
+        C->>V: output.gds, or an execution error
+        V-->>H: gates passed and failed, FEEDBACK.json
+        alt every gate passed
+            Note over H: stop, record the round
+        else a gate failed and rounds are left
+            H->>M: its last program + the feedback, asking for a complete replacement
+        end
+    end
+    Note over H: after every trial, EVAL_SUMMARY.json
+```
+
+What "passes" means, gate by gate, in the order they are decided:
+
+| Gate | Passes when | Decided in |
+| :--- | :--- | :--- |
+| `exec` | the program clears the static check and builds a GDS inside the sandbox | `tsumiki/api/sandbox_v2.py` |
+| `DRC` | Magic reports no violation, and the added rule checks agree | `verifier/verify.py`, `verifier/drc_coverage.py` |
+| `LVS` | Netgen matches the extracted layout to the task netlist | `verifier/verify.py` |
+| `structure` | every device has the task's exact W, L, finger and copy count, unmerged | `verifier/verify.py` |
+| `constraints` | symmetry, matching, guard rings and net widths of the task hold | `verifier/verify.py` |
+| `area` | the bounding box is within `area_bound_um2` | `verifier/verify.py` |
+| `ALW_eligibility` | active-area density `rho >= 0.10` and aspect ratio `<= 4` | `verifier/alw.py` |
+| `KLayout` | an independent KLayout DRC run agrees (run only when the gates above pass) | `verifier/klayout_crosscheck.py` |
+| `PEX` | with `--functional-pex`: the ngspice testbenches pass on the netlist with extracted R and C | `verifier/pipeline.py` |
+
+`strict_pass` is DRC, LVS, structure, constraints and area together. `full_pass` adds density, the KLayout cross-check and, when asked for, PEX; it is the number the tables report.
+
+The settings of a run, with their defaults: `--rounds 5`, `--seeds 4`, `--temperature 0.7`, `--max-tokens 4096`, 40 minutes per trial (`TSUMIKI_TRIAL_WALL_BUDGET`), 180 s per grading, 420 s with PEX (`TSUMIKI_GRADE_TIMEOUT`). A rerun into the same `--out-dir` keeps finished trials. Two things differ between local and hosted models: the per-request seed, `top_k` and the thinking switch are sent to local servers only, so a hosted model is not seeded and ignores `--thinking-mode`.
+
+What a run leaves in its `--out-dir`:
+
+```
+EVAL_SUMMARY.json                         pass rates, per-gate rates, the model, the settings
+PROGRESS.json                             trials done so far
+trials/SEED/TASK_ID/STATE.json            the trial: rounds, gates, stop reason
+trials/SEED/TASK_ID/round_NN/program.py   what the model wrote
+trials/SEED/TASK_ID/round_NN/RAW.json     the model's full response
+trials/SEED/TASK_ID/round_NN/FEEDBACK.json    what it was told
+trials/SEED/TASK_ID/round_NN/grade/GRADE_RESULT.json
+trials/SEED/TASK_ID/round_NN/grade/sandbox/output.gds    kept for a passing round only
+```
+
+In the summary, `pass@1` is the mean over seeds and `pass@k` the share of tasks passed by at least one seed; `round-1` (`oneshot`) counts the first answer only and `final` allows the repair rounds.
+
+---
+

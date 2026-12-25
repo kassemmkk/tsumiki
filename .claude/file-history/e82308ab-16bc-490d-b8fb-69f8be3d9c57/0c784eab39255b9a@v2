@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSUMIKI and nc-apps system map</title>
+<meta name="claude:search" content="A block diagram of how TSUMIKI, the nc-apps tool image, the ncc launcher, the editor, the locally hosted MLX models and the cloud services fit together on one Mac. Three bands, cloud, the Mac and Docker, with labelled arrows for who starts what and who talks to whom. Below it, four short walk-throughs and a table of local ports. An architecture diagram, system overview or stack map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout idea: one wide drawing in three stacked bands (cloud, the Mac, Docker);
+     a single copper trace marks everything that goes through ncc. Notes sit under it. */
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --chip: #edf1f5;
+  --line: #c1cad4;
+  --ink: #17212b;
+  --ink-2: #52606c;
+  --accent: #b24e14;
+  --on-accent: #fff8f1;
+  --band-cloud: #e4ecf7;
+  --band-mac: #e8ebef;
+  --band-docker: #e0efea;
+  --font-sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1419;
+    --surface: #1b232c;
+    --chip: #27323f;
+    --line: #3b4856;
+    --ink: #e7edf2;
+    --ink-2: #a5b3c0;
+    --accent: #e58d4f;
+    --on-accent: #1d1208;
+    --band-cloud: #15202f;
+    --band-mac: #161b21;
+    --band-docker: #12231f;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1419;
+  --surface: #1b232c;
+  --chip: #27323f;
+  --line: #3b4856;
+  --ink: #e7edf2;
+  --ink-2: #a5b3c0;
+  --accent: #e58d4f;
+  --on-accent: #1d1208;
+  --band-cloud: #15202f;
+  --band-mac: #161b21;
+  --band-docker: #12231f;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+main {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 36px 24px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+header { display: flex; flex-direction: column; gap: 8px; max-width: 70ch; }
+h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.lede { margin: 0; color: var(--ink-2); font-size: 17px; }
+.lede code { color: var(--accent); font-weight: 600; }
+code { font-family: var(--font-mono); font-size: 0.9em; }
+
+figure { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 14px;
+}
+.scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+svg.map { display: block; width: 100%; min-width: 1120px; height: auto; }
+figcaption { color: var(--ink-2); font-size: 14.5px; max-width: 95ch; }
+
+/* drawing */
+.band { stroke: none; }
+.band.cloud { fill: var(--band-cloud); }
+.band.mac { fill: var(--band-mac); }
+.band.docker { fill: var(--band-docker); }
+.band-title { font: 600 12px var(--font-sans); letter-spacing: 0.13em; fill: var(--ink); }
+.band-note { font: 400 12.5px var(--font-sans); fill: var(--ink-2); }
+.box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.chip { fill: var(--chip); }
+.ncc { fill: var(--accent); }
+.t-title { font: 600 16px var(--font-sans); fill: var(--ink); }
+.t { font: 400 13px var(--font-sans); fill: var(--ink-2); }
+.t-strong { font: 600 13px var(--font-sans); fill: var(--ink); }
+.m { font: 500 12px var(--font-mono); fill: var(--ink); }
+.lbl { font: 500 12px var(--font-sans); fill: var(--ink-2); }
+.lbl-m { font: 500 11px var(--font-mono); fill: var(--ink-2); }
+.lbl.acc, .lbl-m.acc { fill: var(--accent); }
+.on-accent { fill: var(--on-accent); }
+.ncc-name { font: 600 46px var(--font-mono); }
+.ncc-sub { font: 600 15px var(--font-sans); }
+.ncc-line { font: 400 13px var(--font-sans); }
+.ncc-rule { stroke: var(--on-accent); stroke-width: 1; opacity: 0.45; }
+.a-ncc { stroke: var(--accent); stroke-width: 2.4; fill: none; }
+.a-local { stroke: var(--ink-2); stroke-width: 1.6; fill: none; }
+.a-net { stroke: var(--ink-2); stroke-width: 1.6; stroke-dasharray: 6 5; fill: none; }
+.mh-accent { fill: var(--accent); }
+.mh-muted { fill: var(--ink-2); }
+
+/* notes */
+h2 { margin: 0 0 14px; font-size: 19px; font-weight: 600; }
+.paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.path {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.path h3 { margin: 0; font-size: 15.5px; font-weight: 600; }
+.path p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+.path code { color: var(--ink); }
+.ports-wrap { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 14.5px; min-width: 460px; }
+th, td { text-align: left; padding: 8px 18px 8px 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--ink-2); font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+td.port { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; }
+td.who { color: var(--ink-2); }
+.foot { color: var(--ink-2); font-size: 13.5px; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>TSUMIKI and nc-apps system map</h1>
+    <p class="lede">Every repository reaches its tools the same way: through <code>ncc</code>, into a container made from the nc-apps image. The models run beside it on the Mac, and the cloud is only where things are fetched from.</p>
+  </header>
+
+  <figure>
+    <div class="scroll" tabindex="0" role="group" aria-label="System map, scrolls sideways on a narrow screen">
+      <svg class="map" viewBox="0 0 1400 990" role="img" aria-label="Three bands. Cloud: the image registry, GitHub, Hugging Face and optional cloud model APIs. The Mac: the VSCodium editor with its extensions, the TSUMIKI checkout, the nc-apps checkout and any other repository, all feeding the ncc launcher, and the MLX model server beside them. Docker: the desktop container, single tool runs and TSUMIKI runs, each built from the nc-apps image plus one PDK image. ncc starts every container; TSUMIKI runs ask the local MLX server, or optionally a cloud API, for layout programs.">
+        <defs>
+          <marker id="ah-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path class="mh-accent" d="M0 0 L10 5 L0 10 z"/>
+          </marker>
+          <marker id="ah-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+            <path class="mh-muted" d="M0 0 L10 5 L0 10 z"/>
+          </marker>
+        </defs>
+
+        <!-- bands -->
+        <rect class="band cloud" x="32" y="16" width="1336" height="142" rx="14"/>
+        <rect class="band mac" x="32" y="214" width="1336" height="352" rx="14"/>
+        <rect class="band docker" x="32" y="590" width="1336" height="382" rx="14"/>
+        <text class="band-title" x="48" y="41">CLOUD</text>
+        <text class="band-note" x="110" y="41">where things are fetched from; not needed to run a tool</text>
+        <text class="band-title" x="48" y="241">THIS MAC</text>
+        <text class="band-title" x="48" y="617">DOCKER, ON THIS MAC</text>
+
+        <!-- ============ cloud ============ -->
+        <rect class="box" x="48" y="56" width="308" height="86" rx="10"/>
+        <text class="t-title" x="62" y="81">Image registry</text>
+        <text class="m" x="62" y="102">ghcr.io/nativechips</text>
+        <text class="t" x="62" y="122">nc-apps, PDK, kicad-libs, examples images</text>
+
+        <rect class="box" x="380" y="56" width="308" height="86" rx="10"/>
+        <text class="t-title" x="394" y="81">GitHub</text>
+        <text class="t" x="394" y="102">Keio-CSG/tsumiki, upstream v3.0</text>
+        <text class="t" x="394" y="122">your copy and its working branch</text>
+
+        <rect class="box" x="712" y="56" width="308" height="86" rx="10"/>
+        <text class="t-title" x="726" y="81">Hugging Face</text>
+        <text class="t" x="726" y="102">keio-csg TSUMIKI weights, 27B and 9B</text>
+        <text class="t" x="726" y="122">the benchmark dataset mirror</text>
+
+        <rect class="box" x="1044" y="56" width="308" height="86" rx="10"/>
+        <text class="t-title" x="1058" y="81">Cloud model APIs</text>
+        <text class="t" x="1058" y="102">Anthropic, OpenAI-style endpoints</text>
+        <text class="t" x="1058" y="122">optional; keys stay in *_API_KEY</text>
+
+        <!-- ============ the Mac ============ -->
+        <!-- editor -->
+        <rect class="box" x="48" y="258" width="272" height="282" rx="10"/>
+        <text class="t-title" x="62" y="284">VSCodium</text>
+        <text class="t" x="62" y="304">the editor, with these extensions</text>
+        <rect class="chip" x="60" y="316" width="248" height="46" rx="7"/>
+        <text class="t-strong" x="72" y="335">NC Desktop</text>
+        <text class="t" x="72" y="352">desktop screen, open-with, stop</text>
+        <rect class="chip" x="60" y="370" width="248" height="46" rx="7"/>
+        <text class="t-strong" x="72" y="389">KLayout, Magic, GDSII viewers</text>
+        <text class="t" x="72" y="406">layout pictures, no container</text>
+        <rect class="chip" x="60" y="424" width="248" height="46" rx="7"/>
+        <text class="t-strong" x="72" y="443">SpiceSchem</text>
+        <text class="t" x="72" y="460">schematics and simulation</text>
+        <rect class="chip" x="60" y="478" width="248" height="46" rx="7"/>
+        <text class="t-strong" x="72" y="497">Remote VNC</text>
+        <text class="t" x="72" y="514">draws the desktop in a tab</text>
+
+        <!-- repositories -->
+        <rect class="box" x="360" y="258" width="300" height="94" rx="10"/>
+        <text class="t-title" x="374" y="284">TSUMIKI checkout</text>
+        <text class="t" x="374" y="305">compiler, verifier, eval, benchmarks</text>
+        <text class="t" x="374" y="324">models.toml names the models</text>
+
+        <rect class="box" x="360" y="366" width="300" height="94" rx="10"/>
+        <text class="t-title" x="374" y="392">nc-apps checkout</text>
+        <text class="t" x="374" y="413">apps.yaml: what is in the image</text>
+        <text class="t" x="374" y="432">nc-run.json: how each tool is run</text>
+
+        <rect class="box" x="360" y="474" width="300" height="66" rx="10"/>
+        <text class="t-title" x="374" y="500">Any other repository</text>
+        <text class="t" x="374" y="521">its own files, no tools of its own</text>
+
+        <!-- ncc -->
+        <rect class="ncc" x="780" y="274" width="220" height="250" rx="14"/>
+        <text class="ncc-name on-accent" x="890" y="366" text-anchor="middle">ncc</text>
+        <text class="ncc-sub on-accent" x="890" y="396" text-anchor="middle">the one launcher</text>
+        <line class="ncc-rule" x1="812" y1="416" x2="968" y2="416"/>
+        <text class="ncc-line on-accent" x="890" y="443" text-anchor="middle">names the image</text>
+        <text class="ncc-line on-accent" x="890" y="464" text-anchor="middle">mounts one PDK</text>
+        <text class="ncc-line on-accent" x="890" y="485" text-anchor="middle">adds what each tool needs</text>
+
+        <!-- local models -->
+        <rect class="box" x="1080" y="258" width="272" height="282" rx="10"/>
+        <text class="t-title" x="1094" y="284">Local models</text>
+        <text class="t" x="1094" y="305">MLX server on the Apple GPU,</text>
+        <text class="t" x="1094" y="323">OpenAI-style API, outside Docker</text>
+        <text class="m" x="1094" y="349">127.0.0.1:8000/v1</text>
+        <text class="t" x="1094" y="378">serves one of</text>
+        <rect class="chip" x="1092" y="388" width="248" height="34" rx="7"/>
+        <text class="m" x="1104" y="410">tsumiki-9b-mlx</text>
+        <rect class="chip" x="1092" y="430" width="248" height="34" rx="7"/>
+        <text class="m" x="1104" y="452">tsumiki-9b-mlx-8bit</text>
+        <rect class="chip" x="1092" y="472" width="248" height="34" rx="7"/>
+        <text class="m" x="1104" y="494">tsumiki-9b-mlx-4bit</text>
+
+        <!-- ============ Docker ============ -->
+        <rect class="box" x="48" y="664" width="272" height="144" rx="10"/>
+        <text class="t-title" x="62" y="690">Desktop</text>
+        <text class="t" x="62" y="711">XFCE, shown over VNC</text>
+        <text class="t" x="62" y="729">KLayout, Magic, xschem, GTKWave</text>
+        <text class="m" x="62" y="757">:5901 VNC · :6080 browser</text>
+        <text class="m" x="62" y="788">ncc desktop</text>
+
+        <rect class="box" x="360" y="664" width="300" height="144" rx="10"/>
+        <text class="t-title" x="374" y="690">Tool run</text>
+        <text class="t" x="374" y="711">one throwaway container per command</text>
+        <text class="t" x="374" y="729">your folder mounted in, files stay yours</text>
+        <text class="m" x="374" y="788">ncc -i magic · ngspice · yosys …</text>
+
+        <rect class="box" x="700" y="664" width="340" height="144" rx="10"/>
+        <text class="t-title" x="714" y="690">TSUMIKI run</text>
+        <text class="t" x="714" y="711">checkout's code, image's Python and tools</text>
+        <text class="t" x="714" y="729">sandbox → Magic DRC → Netgen LVS → ngspice</text>
+        <text class="m" x="714" y="763">tsumiki-eval · -example · -compare</text>
+        <text class="m" x="714" y="788">tsumiki-gui :7860 · tsumiki-code :3000</text>
+
+        <rect class="box" x="48" y="852" width="612" height="104" rx="10"/>
+        <text class="t-title" x="62" y="878">nc-apps image</text>
+        <text class="t" x="62" y="899">every tool under /nc/apps: Magic, Netgen, ngspice, KLayout, xschem, Yosys, OpenROAD …</text>
+        <text class="t" x="62" y="917">plus TSUMIKI's Python environment, SimKit and a web VS Code server</text>
+        <text class="t" x="62" y="935">built from apps.yaml; the kicad-libs and examples images ride along</text>
+
+        <rect class="box" x="700" y="852" width="340" height="104" rx="10"/>
+        <text class="t-title" x="714" y="878">PDK images</text>
+        <text class="t" x="714" y="899">one per run, read-only at /nc/pdks</text>
+        <text class="t" x="714" y="917">sky130 (TSUMIKI pins one build), gf180mcu,</text>
+        <text class="t" x="714" y="935">ihp-sg13g2, asap7, ics55; gf22fdx local only</text>
+
+        <!-- legend -->
+        <rect class="box" x="1080" y="852" width="272" height="104" rx="10"/>
+        <line class="a-ncc" x1="1096" y1="878" x2="1146" y2="878" marker-end="url(#ah-accent)"/>
+        <text class="lbl" x="1160" y="882">goes through ncc</text>
+        <line class="a-local" x1="1096" y1="904" x2="1146" y2="904" marker-end="url(#ah-muted)"/>
+        <text class="lbl" x="1160" y="908">stays on this machine</text>
+        <line class="a-net" x1="1096" y1="930" x2="1146" y2="930" marker-end="url(#ah-muted)"/>
+        <text class="lbl" x="1160" y="934">over the internet</text>
+
+        <!-- ============ arrows ============ -->
+        <!-- repositories into ncc -->
+        <line class="a-ncc" x1="660" y1="305" x2="778" y2="305" marker-end="url(#ah-accent)"/>
+        <text class="lbl-m acc" x="719" y="296" text-anchor="middle">ncc -i tsumiki-*</text>
+        <line class="a-ncc" x1="660" y1="413" x2="778" y2="413" marker-end="url(#ah-accent)"/>
+        <text class="lbl acc" x="719" y="404" text-anchor="middle">configures</text>
+        <line class="a-ncc" x1="660" y1="507" x2="778" y2="507" marker-end="url(#ah-accent)"/>
+        <text class="lbl-m acc" x="719" y="498" text-anchor="middle">ncc -i TOOL</text>
+
+        <!-- ncc starts every container -->
+        <path class="a-ncc" d="M870 524 V662" marker-end="url(#ah-accent)"/>
+        <path class="a-ncc" d="M870 640 H510 V662" marker-end="url(#ah-accent)"/>
+        <path class="a-ncc" d="M510 640 H290 V662" marker-end="url(#ah-accent)"/>
+        <text class="lbl acc" x="690" y="631" text-anchor="middle">docker run: image + PDK + per-tool settings</text>
+
+        <!-- editor to the desktop -->
+        <line class="a-local" x1="230" y1="540" x2="230" y2="662" marker-end="url(#ah-muted)"/>
+        <text class="lbl" x="242" y="583">VNC localhost:5901, opens files in the tools</text>
+
+        <!-- images into containers -->
+        <line class="a-local" x1="184" y1="852" x2="184" y2="810" marker-end="url(#ah-muted)"/>
+        <line class="a-local" x1="510" y1="852" x2="510" y2="810" marker-end="url(#ah-muted)"/>
+        <line class="a-local" x1="870" y1="852" x2="870" y2="810" marker-end="url(#ah-muted)"/>
+        <text class="lbl" x="690" y="835" text-anchor="middle">every container: this image + one PDK image</text>
+
+        <!-- TSUMIKI run asks a model -->
+        <path class="a-local" d="M1040 700 H1220 V542" marker-end="url(#ah-muted)"/>
+        <text class="lbl" x="1130" y="691" text-anchor="middle">prompts → layout programs</text>
+        <text class="lbl-m" x="1136" y="717" text-anchor="middle">host.docker.internal:8000</text>
+        <path class="a-net" d="M1040 770 H1384 V99 H1354" marker-end="url(#ah-muted)"/>
+        <text class="lbl" x="1206" y="761" text-anchor="middle">or a cloud model, over HTTPS</text>
+
+        <!-- cloud into the Mac -->
+        <line class="a-net" x1="510" y1="144" x2="510" y2="256" marker-start="url(#ah-muted)" marker-end="url(#ah-muted)"/>
+        <text class="lbl" x="522" y="191">git pull and push</text>
+        <path class="a-net" d="M866 142 V190 H1220 V256" marker-end="url(#ah-muted)"/>
+        <text class="lbl" x="1043" y="182" text-anchor="middle">weights downloaded once, converted to MLX</text>
+        <path class="a-net" d="M48 99 H8 V904 H46" marker-end="url(#ah-muted)"/>
+        <text class="lbl" x="27" y="500" text-anchor="middle" transform="rotate(-90 27 500)">images pulled from the registry</text>
+      </svg>
+    </div>
+    <figcaption>The copper path is the rule: a repository never installs or starts a tool itself. It calls <code>ncc</code>, which starts a container from the nc-apps image with one PDK image mounted. TSUMIKI's containers then ask a model for layout programs, by default the MLX server on the Mac.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Four paths through the map</h2>
+    <div class="paths">
+      <article class="path">
+        <h3>Run a tool</h3>
+        <p>In any repository, <code>ncc -i magic …</code> starts one container from the nc-apps image, with the folder mounted in and one PDK at <code>/nc/pdks</code>. The container is gone when the tool exits; the files stay.</p>
+      </article>
+      <article class="path">
+        <h3>Run TSUMIKI</h3>
+        <p><code>ncc -i tsumiki-eval …</code> runs the checkout's code with the image's Python and tools. A model writes a layout program; the sandbox compiles it; Magic, Netgen and ngspice grade it. Outside the image TSUMIKI refuses to pick up tools.</p>
+      </article>
+      <article class="path">
+        <h3>Look at a design</h3>
+        <p>The viewers in the editor draw GDS and <code>.mag</code> files with no container. For the real tools, NC Desktop starts the XFCE desktop through <code>ncc desktop</code>, shows it over VNC and opens the file in KLayout, Magic or xschem.</p>
+      </article>
+      <article class="path">
+        <h3>Where things come from</h3>
+        <p>Images come from the registry or are built from the nc-apps checkout. TSUMIKI's code comes from GitHub, its weights from Hugging Face once. A run needs the cloud only when <code>models.toml</code> points at a cloud model.</p>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ports on this machine</h2>
+    <div class="ports-wrap">
+      <table>
+        <thead><tr><th>Port</th><th>What answers</th><th>Started by</th></tr></thead>
+        <tbody>
+          <tr><td class="port">5901</td><td>the desktop, for a VNC viewer</td><td class="who"><code>ncc desktop</code></td></tr>
+          <tr><td class="port">6080</td><td>the same desktop in a browser</td><td class="who"><code>ncc desktop</code></td></tr>
+          <tr><td class="port">8000</td><td>the MLX model server</td><td class="who">on the Mac, outside Docker</td></tr>
+          <tr><td class="port">7860</td><td>the TSUMIKI GUI</td><td class="who"><code>ncc -i tsumiki-gui</code></td></tr>
+          <tr><td class="port">3000</td><td>VS Code in a browser</td><td class="who"><code>tsumiki-code</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="foot">All of them listen on 127.0.0.1 only.</p>
+  </section>
+</main>
+</body>
+</html>

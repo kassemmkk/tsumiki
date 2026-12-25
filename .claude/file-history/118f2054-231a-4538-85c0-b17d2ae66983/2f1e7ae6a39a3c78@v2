@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+# tsumiki-code -- VS Code in a web browser, served from the nc-apps image, with the
+# TSUMIKI Workbench extension.
+#
+#   tsumiki-code [DIR]     start it and open DIR (default: the current directory)
+#   tsumiki-code stop      stop it, from any terminal
+#   tsumiki-code status    say whether it is running
+#
+# The editor, the extension, the TSUMIKI compiler and every tool it calls (Magic, Netgen,
+# ngspice, KLayout) run in one nc-apps container; the browser is only the screen. DIR is
+# mounted at the same path inside the container. Editor state lives in the container and
+# is gone when it stops; the files in DIR stay.
+#
+# Stop it with Ctrl-C, or with `tsumiki-code stop` from another terminal (with the same
+# TSUMIKI_CODE_PORT if you changed it).
+#
+# The model is a separate service with an OpenAI-style API. On an Apple-silicon Mac that is
+# the MLX server on this machine (`tsumiki-model serve`, port 8000), which the container
+# reaches as host.docker.internal. If nothing answers there, this command starts that
+# server and stops it again on exit; a server that was already running is left alone.
+# Without a model the editor still starts: compiling and verifying need none.
+#
+# Settings (environment variables; the installer records the first four in the launcher):
+#   TSUMIKI_NC_IMAGE       nc-apps image                (default ghcr.io/nativechips/nc-apps:latest)
+#   TSUMIKI_PDK_IMAGE      sky130 PDK image             (default: the commit TSUMIKI is checked against)
+#   TSUMIKI_MODELS_DIR     where the MLX models are     (see tsumiki-model)
+#   TSUMIKI_MODEL_VARIANT  model `tsumiki-model serve` loads when this command starts it
+#   TSUMIKI_CODE_PORT      port on this machine         (default 3000)
+#   TSUMIKI_MLX_PORT       port of the model server on this machine (default 8000)
+#   TSUMIKI_MODEL_URL      use a model server somewhere else, e.g. http://10.0.0.5:8000/v1
+#   TSUMIKI_MODEL_NAME     the name to ask that server for (default: the one it lists)
+#   TSUMIKI_NO_MODEL=1     start no model server
+#   TSUMIKI_NO_BROWSER=1   print the address, do not open a browser
+#   TSUMIKI_VSIX           install this .vsix at start in place of the extension in the image
+#   TSUMIKI_DOCKER_ARGS    extra `docker run` arguments, split on spaces
+#   *_API_KEY              passed into the container if set
+set -euo pipefail
+
+KIT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+IMAGE="${TSUMIKI_NC_IMAGE:-ghcr.io/nativechips/nc-apps:latest}"
+PDK_IMAGE="${TSUMIKI_PDK_IMAGE:-ghcr.io/nativechips/nc-apps-pdk-sky130:0fe599b2afb6708d281543108caf8310912f54af}"
+CODE_PORT="${TSUMIKI_CODE_PORT:-3000}"
+MODEL_URL="${TSUMIKI_MODEL_URL:-http://host.docker.internal:${TSUMIKI_MLX_PORT:-8000}/v1}"
+OVS=/nc/apps/openvscode-server
+NAME="tsumiki-code-${CODE_PORT}"
+
+say() { echo "tsumiki-code: $*" >&2; }
+die() { say "$*"; exit 2; }
+
+case "${1:-}" in
+  -h|--help) sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
+esac
+
+command -v docker >/dev/null || die "docker not found"
+docker info >/dev/null 2>&1 || die "Docker is not running"
+running() { [[ -n "$(docker ps -q --filter "name=^${NAME}$")" ]]; }
+
+case "${1:-}" in
+  stop)
+    running || { say "no VS Code server is running on port ${CODE_PORT}"; exit 0; }
+    docker stop -t 5 "$NAME" >/dev/null
+    say "stopped the VS Code server on port ${CODE_PORT}"
+    exit 0 ;;
+  status)
+    if running; then say "running on http://127.0.0.1:${CODE_PORT} (container ${NAME})"; exit 0; fi
+    say "not running on port ${CODE_PORT}"; exit 1 ;;
+  -*) die "unknown option $1 (see --help)" ;;
+esac
+
+running && die "a VS Code server is already running on port ${CODE_PORT}; stop it with: tsumiki-code stop"
+for img in "$IMAGE" "$PDK_IMAGE"; do
+  docker image inspect "$img" >/dev/null 2>&1 || die "image $img is not on this machine (docker pull $img)"
+done
+
+open_dir="$PWD"
+if [[ $# -gt 0 ]]; then
+  [[ -d "$1" ]] || die "not a directory: $1"
+  open_dir="$(cd "$1" && pwd)"
+fi
+
+args=()
+if [[ -n "${TSUMIKI_VSIX:-}" ]]; then
+  [[ -f "$TSUMIKI_VSIX" ]] || die "TSUMIKI_VSIX is not a file: $TSUMIKI_VSIX"
+  args+=(-v "$(cd "$(dirname "$TSUMIKI_VSIX")" && pwd)/$(basename "$TSUMIKI_VSIX"):/tmp/tsumiki-workbench.vsix:ro")
+fi
+
+# The model service. From this side the container's name for the host is this machine.
+local_url="${MODEL_URL/host.docker.internal/127.0.0.1}"
+answers() { curl -fsS -m 3 -o /dev/null "$local_url/models" 2>/dev/null; }
+model_pid=""
+if [[ -z "${TSUMIKI_MODEL_URL:-}" && -z "${TSUMIKI_NO_MODEL:-}" ]] && ! answers; then
+  if "$KIT/tsumiki-model" which >/dev/null 2>&1; then
+    model_log="${TMPDIR:-/tmp}/tsumiki_mlx_server.log"
+    say "no model server on $local_url; starting one (log: $model_log)"
+    "$KIT/tsumiki-model" serve >"$model_log" 2>&1 &
+    model_pid=$!
+    trap 'kill "$model_pid" 2>/dev/null || true' EXIT
+    for _ in $(seq 360); do
+      answers && break
+      if ! kill -0 "$model_pid" 2>/dev/null; then
+        say "the model server did not start: $(tail -1 "$model_log")"; model_pid=""; trap - EXIT; break
+      fi
+      sleep 0.5
+    done
+  else
+    say "no model server on $local_url and none to start: $("$KIT/tsumiki-model" which 2>&1 || true)"
+  fi
+fi
+
+# The name the model server knows its model by: the only entry it lists, when there is one.
+model_name="${TSUMIKI_MODEL_NAME:-$(curl -fsS -m 3 "$local_url/models" 2>/dev/null | tr -d '\n' |
+  sed -n 's/.*"data" *: *\[ *{[^}]*"id" *: *"\([^"]*\)"[^}]*} *\].*/\1/p' || true)}"
+args+=(-e "TSUMIKI_9B_BASE_URL=$MODEL_URL" -e "TSUMIKI_27B_BASE_URL=$MODEL_URL")
+if [[ -n "$model_name" ]]; then
+  shopt -s nocasematch
+  if [[ "$model_name" == *27b* ]]; then args+=(-e "TSUMIKI_27B_MODEL=$model_name"); else args+=(-e "TSUMIKI_9B_MODEL=$model_name"); fi
+  shopt -u nocasematch
+fi
+
+token="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+url="http://127.0.0.1:${CODE_PORT}/?tkn=${token}&folder=${open_dir}"
+
+# Runs in the container: install a newer extension if one was given, make the workbench
+# start its backend with the editor, then become the server.
+inner=(bash -c '
+  set -e
+  ovs="$1"; folder="$2"
+  if [ -f /tmp/tsumiki-workbench.vsix ]; then
+    "$ovs/bin/openvscode-server" --install-extension /tmp/tsumiki-workbench.vsix --force --extensions-dir "$ovs/extensions-3p" >/dev/null
+  fi
+  ls -d "$ovs"/extensions-3p/*.tsumiki-workbench-* >/dev/null 2>&1 || {
+    echo "tsumiki-code: this image has no TSUMIKI Workbench extension; use a newer nc-apps image or set TSUMIKI_VSIX" >&2; exit 3; }
+  python3 -I - "$ovs/data/Machine/settings.json" <<"PY"
+import json, sys
+path = sys.argv[1]
+try:
+    with open(path) as f: settings = json.load(f)
+except (OSError, ValueError):
+    settings = {}
+settings.update({"tsumiki.backend.type": "python", "tsumiki.python.environment": "/nc/apps/tsumiki", "tsumiki.backend.autoStart": True})
+with open(path, "w") as f: json.dump(settings, f, indent=4)
+PY
+  (umask 077; printf %s "$TSUMIKI_CODE_TOKEN" > /tmp/code-token); unset TSUMIKI_CODE_TOKEN
+  exec "$ovs/bin/openvscode-server" --host 0.0.0.0 --port 3000 --connection-token-file /tmp/code-token \
+    --accept-server-license-terms --telemetry-level off \
+    --server-data-dir "$ovs" --extensions-dir "$ovs/extensions-3p" --default-folder "$folder"
+' _ "$OVS" "$open_dir")
+
+say "VS Code on $url"
+say "model endpoint $MODEL_URL, model ${model_name:-not answering now; the workbench will use its stock names}"
+say "stop with Ctrl-C, or: tsumiki-code stop"
+if [[ -z "${TSUMIKI_NO_BROWSER:-}" ]]; then
+  opener="$(command -v open || command -v xdg-open || true)"
+  if [[ -n "$opener" ]]; then
+    # Open the page once the server answers. Runs beside docker, which this script becomes.
+    ( for _ in $(seq 120); do
+        curl -fsS -o /dev/null "http://127.0.0.1:${CODE_PORT}/version" 2>/dev/null && { "$opener" "$url"; exit 0; }
+        sleep 0.5
+      done ) >/dev/null 2>&1 &
+  fi
+fi
+
+tty=(); [[ -t 0 && -t 1 ]] && tty=(-t)
+for v in $(compgen -e | grep -E '_API_KEY$' || true); do [[ -n "${!v:-}" ]] && args+=(-e "$v"); done
+# shellcheck disable=SC2206
+extra=(${TSUMIKI_DOCKER_ARGS:-})
+
+# The security options are what TSUMIKI's bubblewrap sandbox needs inside a container.
+# --init: Ctrl-C has to reach the server itself, which runs under a wrapper script; as
+# process 1 that wrapper would ignore the signal.
+# Normally this script becomes docker. If it started the model server, it stays to stop it.
+launch=exec; [[ -n "$model_pid" ]] && launch=""
+$launch docker run --rm -i ${tty[@]+"${tty[@]}"} \
+  --init -e TINI_KILL_PROCESS_GROUP=1 --name "$NAME" \
+  --security-opt seccomp=unconfined \
+  --security-opt systempaths=unconfined \
+  --cap-add SYS_ADMIN \
+  --add-host host.docker.internal:host-gateway \
+  -u "$(id -u):$(id -g)" \
+  -e HOME=/home/user -e USER=user -e IIC_OSIC_TOOLS_QUIET=1 \
+  -p "127.0.0.1:${CODE_PORT}:3000" \
+  -v "$open_dir:$open_dir" -w "$open_dir" \
+  --mount "type=image,source=$PDK_IMAGE,target=/nc/pdks,readonly" \
+  -e PDK_ROOT=/nc/pdks -e PDK=sky130A -e NC_PDK=sky130 \
+  -e "TSUMIKI_CODE_TOKEN=$token" \
+  "${args[@]}" ${extra[@]+"${extra[@]}"} \
+  "$IMAGE" --skip "${inner[@]}"

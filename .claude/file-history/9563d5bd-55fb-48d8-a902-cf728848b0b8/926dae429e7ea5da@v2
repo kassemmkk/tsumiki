@@ -1,0 +1,90 @@
+# TSUMIKI model endpoints. Copy to models.toml (git-ignored) and edit:
+#
+#   cp models.example.toml models.toml
+#
+# Each [models.NAME] table is one model. Use NAME with the eval scripts:
+#
+#   scripts/nc_tsumiki.sh tsumiki-eval --model tsumiki-9b --tasks-json benchmarks/easy_108.json --out-dir runs/e
+#   scripts/nc_tsumiki.sh tsumiki-compare --models tsumiki-9b,claude --tasks-json benchmarks/easy_108.json --out-dir runs/cmp
+#   scripts/nc_tsumiki.sh tsumiki-models --ping       # check every entry answers
+#
+# Fields
+#   api          "openai" (any OpenAI-compatible /v1/chat/completions: mlx_lm.server,
+#                vLLM, OpenAI, gateways) or "anthropic" (/v1/messages: Claude, or a
+#                gateway that speaks the Anthropic API). Default "openai".
+#   base_url     API root, with or without the trailing /v1. 127.0.0.1 / localhost is
+#                rewritten to host.docker.internal when the eval runs in the container.
+#   model        the model id sent in each request. For mlx_lm.server: the model's
+#                full directory path (or "default_model" for the one it started with).
+#   api_key      the key itself, or
+#   api_key_env  the name of an environment variable holding it. nc_tsumiki.sh passes
+#                every *_API_KEY variable into the container.
+#   local        true for a local Qwen-based TSUMIKI server: sends Qwen's sampling
+#                settings (top_k, seed, chat_template_kwargs) and allows
+#                --thinking-mode. Hosted models get none of these.
+#   params       extra request fields, merged into every request (override defaults).
+#   drop         request fields to remove, e.g. ["top_p"] or ["seed"].
+#   headers      extra HTTP headers, e.g. a gateway's auth header.
+#   concurrency  parallel requests for this model (default: the eval's own default).
+#   timeout      seconds per request (default 540).
+
+# ---- Local MLX models (scripts/serve_tsumiki_mlx.sh, one server serves them all) ----
+
+[models.tsumiki-9b]
+api = "openai"
+base_url = "http://127.0.0.1:8000/v1"
+model = "/Volumes/xwz/experiments-llm/models/tsumiki-9b-mlx"
+local = true
+concurrency = 4
+
+[models.tsumiki-9b-4bit]
+api = "openai"
+base_url = "http://127.0.0.1:8000/v1"
+model = "/Volumes/xwz/experiments-llm/models/tsumiki-9b-mlx-4bit"
+local = true
+concurrency = 4
+
+[models.tsumiki-27b-8bit]
+api = "openai"
+base_url = "http://127.0.0.1:8000/v1"
+model = "/Volumes/xwz/experiments-llm/models/tsumiki-27b-mlx-8bit"
+local = true
+concurrency = 2
+
+[models.qwen-9b-base]
+api = "openai"
+base_url = "http://127.0.0.1:8000/v1"
+model = "/Volumes/xwz/experiments-llm/models/qwen3.5-9b-mlx"
+local = true
+concurrency = 4
+
+# ---- Hosted models ----
+
+# Claude through the Anthropic API, or a gateway that speaks it: change base_url to
+# the gateway's address. If the gateway wants "Authorization: Bearer ..." rather than
+# x-api-key, set headers = { Authorization = "Bearer YOUR_KEY" } and leave api_key out.
+[models.claude]
+api = "anthropic"
+base_url = "https://api.anthropic.com"
+model = "claude-opus-5-5"
+api_key_env = "ANTHROPIC_API_KEY"
+concurrency = 8
+
+# Claude (or any model) through an OpenAI-compatible gateway.
+[models.claude-gateway]
+api = "openai"
+base_url = "https://YOUR-GATEWAY.example.com/v1"
+model = "claude-sonnet-5-5"
+api_key = "PUT-KEY-HERE"
+drop = ["top_p"]
+concurrency = 8
+
+# OpenAI. Reasoning models there want max_completion_tokens instead of max_tokens and
+# reject temperature: if so, add  drop = ["max_tokens", "temperature", "top_p"]  and
+# params = { max_completion_tokens = 16000 }.
+[models.openai]
+api = "openai"
+base_url = "https://api.openai.com/v1"
+model = "YOUR-OPENAI-MODEL-ID"
+api_key_env = "OPENAI_API_KEY"
+concurrency = 8

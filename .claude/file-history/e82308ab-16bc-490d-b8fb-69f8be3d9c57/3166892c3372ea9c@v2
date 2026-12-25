@@ -1,0 +1,309 @@
+// NC Desktop: the nc-apps desktop (`ncc desktop`) from a right-click. It starts the desktop
+// when none is up, shows its VNC screen in an editor tab, and opens a file there in the tool
+// asked for. A layout has more than one: KLayout, KLayout in editor mode, Magic and GDS3D.
+'use strict'
+
+const vscode = require('vscode')
+const cp = require('child_process')
+const fs = require('fs')
+const path = require('path')
+const { findNcc, toolPath, techFor, techIn, NO_NCC } = require('../common/ncc.js')
+
+const WEB_PORT = 6080
+const VNC_PORT = 5901
+const VNC_EXTENSION = 'olehplotnikov.remote-vnc'
+const NOVNC = `http://localhost:${WEB_PORT}/vnc.html?autoconnect=true&resize=remote&reconnect=true`
+
+/** tool -> what the menu calls it, and the files it opens */
+const TOOLS = {
+  klayout: { label: 'KLayout', detail: 'the viewer', ext: /^\.(gds|gds2|gdsii|oas|oasis)$/i },
+  'klayout-edit': { label: 'KLayout (Editor Mode)', detail: 'klayout -e', ext: /^\.(gds|gds2|gdsii|oas|oasis)$/i },
+  magic: { label: 'Magic', detail: 'a .gds is read with `gds read`', ext: /^\.(mag|gds|gds2|gdsii)$/i },
+  gds3d: { label: 'GDS3D (3D View)', detail: 'sky130 and ihp-sg13g2', ext: /^\.(gds|gds2|gdsii)$/i },
+  xschem: { label: 'xschem', detail: '', ext: /^\.(sch|sym)$/i },
+  gaw: { label: 'gaw', detail: 'ngspice rawfile', ext: /^\.raw$/i },
+  gtkwave: { label: 'GTKWave', detail: '', ext: /^\.(vcd|fst|ghw)$/i },
+}
+const LAYOUT = /^\.(gds|gds2|gdsii|oas|oasis|mag)$/i
+
+let log
+const say = (s) => log.appendLine(`${new Date().toISOString().slice(11, 19)}  ${s}`)
+const setting = (key) => vscode.workspace.getConfiguration('ncDesktop').get(key)
+
+/** a host command, its output collected; never rejects */
+function run(cmd, args, opts = {}) {
+  return new Promise((resolve) => {
+    const env = { ...process.env, PATH: toolPath(), ...(opts.env || {}) }
+    for (const name of opts.unset || []) delete env[name]
+    let child
+    try { child = cp.spawn(cmd, args, { cwd: opts.cwd, env, stdio: ['ignore', 'pipe', 'pipe'] }) } catch (e) { return resolve({ code: -1, out: '', err: String(e.message || e) }) }
+    let out = ''
+    let err = ''
+    const line = (d) => { if (opts.onLine) for (const l of String(d).split('\n')) if (l.trim()) opts.onLine(l.trimEnd()) }
+    child.stdout.on('data', (d) => { out += d; line(d) })
+    child.stderr.on('data', (d) => { err += d; line(d) })
+    child.on('error', (e) => resolve({ code: -1, out, err: err + String(e.message || e) }))
+    child.on('close', (code) => resolve({ code, out, err }))
+    if (opts.token) opts.token.onCancellationRequested(() => { try { child.kill() } catch { /* gone */ } })
+  })
+}
+
+const real = (p) => { try { return fs.realpathSync(p) } catch { return path.resolve(p) } }
+
+/** `file` as a path below `dir`, or null when it is not inside it */
+function below(dir, file) {
+  if (!dir) return null
+  const rel = path.relative(real(dir), real(file))
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return null
+  return rel.split(path.sep).join('/')
+}
+
+/**
+ * The running VNC desktop, found by its published noVNC port: its container, the host folders
+ * it has at /nc/designs and /work, and its PDK. null when none is up.
+ */
+async function findDesktop() {
+  const ps = await run('docker', ['ps', '-q', '--filter', `publish=${WEB_PORT}`])
+  if (ps.code !== 0) throw new Error(`Docker did not answer: ${(ps.err || ps.out).trim().split('\n').pop() || 'is it running?'}`)
+  const id = ps.out.trim().split('\n').filter(Boolean)[0]
+  if (!id) return null
+  const got = await run('docker', ['inspect', id])
+  let info
+  try { info = JSON.parse(got.out)[0] } catch { return null }
+  const mount = (dest) => ((info.Mounts || []).find((m) => m.Destination === dest) || {}).Source || ''
+  const env = Object.fromEntries(((info.Config && info.Config.Env) || []).map((e) => { const i = e.indexOf('='); return [e.slice(0, i), e.slice(i + 1)] }))
+  return { id, designs: mount('/nc/designs'), work: mount('/work'), pdk: env.PDK || '' }
+}
+
+/** where a host path is inside the desktop's container, or null when it is not mounted there */
+function inside(desktop, file) {
+  const d = below(desktop.designs, file)
+  if (d !== null) return d ? `/nc/designs/${d}` : '/nc/designs'
+  const w = below(desktop.work, file)
+  if (w !== null) return w ? `/work/${w}` : '/work'
+  return null
+}
+
+/** the technology a layout names in its cell names or its path */
+function techOf(file) {
+  if (!LAYOUT.test(path.extname(file))) return null
+  try {
+    const fd = fs.openSync(file, 'r')
+    const buf = Buffer.alloc(1 << 20)
+    const n = fs.readSync(fd, buf, 0, buf.length, 0)
+    fs.closeSync(fd)
+    return techIn(buf.toString('latin1', 0, n)) || techIn(file)
+  } catch { return techIn(file) }
+}
+
+/** the folder the desktop is started on for this file: its workspace folder, or its own */
+function folderFor(uri, isDir) {
+  const ws = vscode.workspace.getWorkspaceFolder(uri)
+  if (ws && ws.uri.scheme === 'file') return ws.uri.fsPath
+  return isDir ? uri.fsPath : path.dirname(uri.fsPath)
+}
+
+let starting = null
+
+/** `ncc desktop up TECH` in `folder`: starts the VNC desktop, opens no viewer of its own */
+function startDesktop(folder, tech) {
+  if (starting) return starting
+  starting = vscode.window.withProgress(
+    { location: vscode.ProgressLocation.Notification, title: `NC Desktop (${tech})`, cancellable: true },
+    async (progress, token) => {
+      const ncc = findNcc(setting('ncc') || '')
+      if (!ncc) throw new Error(NO_NCC)
+      say(`starting: ncc desktop up ${tech}   in ${folder}`)
+      progress.report({ message: 'starting the desktop, about half a minute…' })
+      const tail = []
+      const res = await run(ncc, ['desktop', 'up', tech], {
+        cwd: folder, token,
+        // the launcher decides these from the folder and the technology named
+        unset: ['NC_RUN_WORKSPACE', 'DESIGNS', 'PDK', 'NC_PDK', 'DESKTOP_CMD', 'DESKTOP_TOOL'],
+        onLine: (l) => {
+          say(`  ${l}`)
+          tail.push(l)
+          if (tail.length > 14) tail.shift()
+          const step = /^=== (.*)/.exec(l)
+          if (step) progress.report({ message: step[1] })
+        },
+      })
+      if (token.isCancellationRequested) throw new Error('Starting the desktop was cancelled.')
+      if (res.code !== 0) {
+        const why = tail.filter((l) => l.includes('!!!')).pop() || tail.pop() || `ncc ended with code ${res.code}`
+        throw new Error(/unknown mode 'up'/.test(why)
+          ? 'This nc-apps checkout has no `ncc desktop up` yet: update it (flows/desktop/start.sh).'
+          : `The desktop did not start: ${why.replace(/^!!!\s*/, '')}`)
+      }
+      const desktop = await findDesktop()
+      if (!desktop) throw new Error('The desktop started and is gone again. "NC Desktop: Show the Log" has what it printed.')
+      return desktop
+    },
+  )
+  const done = () => { starting = null }
+  starting.then(done, done)
+  return starting
+}
+
+/** the screen of the desktop, in an editor tab */
+async function showViewer() {
+  let viewer = setting('viewer') || 'auto'
+  const haveVnc = !!vscode.extensions.getExtension(VNC_EXTENSION)
+  if (viewer === 'auto') viewer = haveVnc ? 'remoteVnc' : 'browser'
+  if (viewer === 'remoteVnc' && !haveVnc) {
+    void vscode.window.showWarningMessage('NC Desktop: the Remote VNC extension (OlehPlotnikov.remote-vnc) is not installed; showing the noVNC page instead.')
+    viewer = 'browser'
+  }
+  if (viewer === 'remoteVnc') {
+    // An entry of the Remote VNC connection list, without it having to be saved there. A
+    // session already open on this address is brought to the front instead of opened twice.
+    // The desktop has no password: the first time, leave Remote VNC's password box empty.
+    await vscode.commands.executeCommand('remoteVnc.connectConnection', { entry: { name: 'ncc desktop', host: 'localhost', port: VNC_PORT } })
+    return
+  }
+  if (viewer === 'external') { await vscode.env.openExternal(vscode.Uri.parse(NOVNC)); return }
+  try { await vscode.commands.executeCommand('simpleBrowser.show', NOVNC) } catch { await vscode.env.openExternal(vscode.Uri.parse(NOVNC)) }
+}
+
+/** the file or folder a command is about: the one right-clicked, or the one in the active tab */
+function target(uri) {
+  if (uri && uri.scheme) return uri
+  const tab = vscode.window.tabGroups.activeTabGroup && vscode.window.tabGroups.activeTabGroup.activeTab
+  const input = tab && tab.input
+  if (input && input.uri && input.uri.scheme === 'file') return input.uri
+  const ws = (vscode.workspace.workspaceFolders || []).find((f) => f.uri.scheme === 'file')
+  return ws ? ws.uri : null
+}
+
+const isDirectory = (p) => { try { return fs.statSync(p).isDirectory() } catch { return false } }
+
+/**
+ * A desktop that has `file` mounted: the one running when it does, a new one when none is up,
+ * and after asking, a restarted one when the running desktop is on another folder or PDK.
+ * `need` false takes whatever desktop is running. Returns null when the user says no.
+ */
+async function desktopFor(uri, { need }) {
+  const file = uri.fsPath
+  const dir = isDirectory(file)
+  const named = dir ? null : techOf(file)
+  let desktop = await findDesktop()
+  if (desktop && need) {
+    const folder = folderFor(uri, dir)
+    if (inside(desktop, file) === null) {
+      const yes = `Restart on ${path.basename(folder)}`
+      const answer = await vscode.window.showWarningMessage(
+        `The desktop is running on ${desktop.designs || 'another folder'}, and ${path.basename(file)} is outside it.`,
+        { modal: true, detail: `Restart it on ${folder}? The tools open on the desktop now will close.` }, yes)
+      if (answer !== yes) return null
+      desktop = null
+    } else if (named && desktop.pdk && techFor(named) && techFor(desktop.pdk) && techFor(named).key !== techFor(desktop.pdk).key) {
+      const restart = `Restart with ${named}`
+      const answer = await vscode.window.showWarningMessage(
+        `The desktop has the ${desktop.pdk} PDK mounted; ${path.basename(file)} looks like ${named}.`,
+        { modal: true, detail: 'Restarting closes the tools open on the desktop now.' }, restart, 'Open Anyway')
+      if (!answer) return null
+      if (answer === restart) desktop = null
+    }
+  }
+  if (!desktop) {
+    const tech = (techFor(named) || techFor(setting('technology')) || techFor('sky130A')).key
+    desktop = await startDesktop(folderFor(uri, dir), tech)
+  }
+  return desktop
+}
+
+/** start `argv` in the desktop's session: a login shell there has its DISPLAY, PATH and PDK */
+async function inSession(desktop, script, args) {
+  const res = await run('docker', ['exec', '-d', desktop.id, 'bash', '-lc', script, ...args])
+  if (res.code !== 0) throw new Error(`The desktop's container refused the command: ${(res.err || res.out).trim().split('\n').pop()}`)
+}
+
+async function openDesktop(uri) {
+  const t = target(uri)
+  if (t && t.scheme !== 'file') { void vscode.window.showInformationMessage('NC Desktop works on files and folders of this machine.'); return }
+  let desktop = await findDesktop()
+  if (!desktop) {
+    if (!t) { void vscode.window.showInformationMessage('NC Desktop: open a folder first; the desktop starts on it.'); return }
+    desktop = await desktopFor(t, { need: false })
+    if (!desktop) return
+  } else {
+    say(`the desktop is up (${desktop.pdk || 'PDK unknown'}, on ${desktop.designs})`)
+  }
+  await showViewer()
+}
+
+async function openWith(uri, tool) {
+  const t = target(uri)
+  if (!t) { void vscode.window.showInformationMessage('NC Desktop: nothing is selected to open.'); return }
+  if (t.scheme !== 'file') { void vscode.window.showInformationMessage('NC Desktop opens files and folders of this machine.'); return }
+  const file = t.fsPath
+  const dir = isDirectory(file)
+  if (tool !== 'terminal' && dir) { void vscode.window.showInformationMessage(`${TOOLS[tool].label} opens a file; ${path.basename(file)} is a folder.`); return }
+  const desktop = await desktopFor(t, { need: true })
+  if (!desktop) return
+  const at = inside(desktop, file)
+  if (at === null) throw new Error(`${file} is not under ${desktop.designs}, the folder the desktop was started on.`)
+  if (tool === 'terminal') {
+    const where = dir ? at : path.posix.dirname(at)
+    say(`terminal at ${where}`)
+    await inSession(desktop, 'exec xfce4-terminal --working-directory "$0"', [where])
+  } else {
+    say(`${tool}: ${at}`)
+    // open_tool.sh is in the nc-apps checkout, which every desktop has at /work
+    await inSession(desktop, 'exec bash /work/flows/desktop/open_tool.sh "$0" "$1"', [at, tool])
+  }
+  await showViewer()
+}
+
+/** the palette's way in: pick the tool for the file in the active tab */
+async function openFile(uri) {
+  const t = target(uri)
+  if (!t || t.scheme !== 'file' || isDirectory(t.fsPath)) { void vscode.window.showInformationMessage('NC Desktop: open or select a file first.'); return }
+  const ext = path.extname(t.fsPath)
+  const picks = Object.entries(TOOLS).filter(([, v]) => v.ext.test(ext)).map(([key, v]) => ({ label: v.label, description: v.detail, key }))
+  picks.push({ label: 'Terminal Here', description: 'a terminal at the file\'s folder', key: 'terminal' })
+  const pick = picks.length === 1 ? picks[0] : await vscode.window.showQuickPick(picks, { title: `Open ${path.basename(t.fsPath)} on the desktop with`, placeHolder: 'The tool, running in the nc-apps image' })
+  if (pick) await openWith(t, pick.key)
+}
+
+async function stopDesktop() {
+  const ncc = findNcc(setting('ncc') || '')
+  if (!ncc) throw new Error(NO_NCC)
+  const desktop = await findDesktop()
+  if (!desktop) { void vscode.window.showInformationMessage('NC Desktop: no desktop is running.'); return }
+  const res = await run(ncc, ['desktop', 'stop'], { onLine: (l) => say(`  ${l}`) })
+  if (res.code !== 0) throw new Error(`ncc desktop stop ended with code ${res.code}. "NC Desktop: Show the Log" has what it printed.`)
+  void vscode.window.showInformationMessage('NC Desktop: the desktop is stopped.')
+}
+
+function activate(context) {
+  log = vscode.window.createOutputChannel('NC Desktop')
+  /** every command reports what went wrong instead of failing in silence */
+  const command = (id, fn) => vscode.commands.registerCommand(id, async (...args) => {
+    try { await fn(...args) } catch (e) {
+      const text = String((e && e.message) || e)
+      say(`error: ${text}`)
+      const show = await vscode.window.showErrorMessage(`NC Desktop: ${text}`, 'Show the Log')
+      if (show) log.show()
+    }
+  })
+  context.subscriptions.push(
+    log,
+    command('ncDesktop.open', openDesktop),
+    command('ncDesktop.openFile', openFile),
+    command('ncDesktop.openKlayout', (uri) => openWith(uri, 'klayout')),
+    command('ncDesktop.openKlayoutEdit', (uri) => openWith(uri, 'klayout-edit')),
+    command('ncDesktop.openMagic', (uri) => openWith(uri, 'magic')),
+    command('ncDesktop.openGds3d', (uri) => openWith(uri, 'gds3d')),
+    command('ncDesktop.openXschem', (uri) => openWith(uri, 'xschem')),
+    command('ncDesktop.openGaw', (uri) => openWith(uri, 'gaw')),
+    command('ncDesktop.openGtkwave', (uri) => openWith(uri, 'gtkwave')),
+    command('ncDesktop.openTerminal', (uri) => openWith(uri, 'terminal')),
+    command('ncDesktop.stop', stopDesktop),
+    command('ncDesktop.showLog', () => log.show()),
+  )
+}
+
+function deactivate() {}
+
+module.exports = { activate, deactivate, _test: { below, inside, techOf, findDesktop, run, TOOLS } }

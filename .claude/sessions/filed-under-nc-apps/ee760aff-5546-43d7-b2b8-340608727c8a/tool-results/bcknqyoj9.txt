@@ -1,0 +1,799 @@
+### scripts/tools/tsumiki-baseline
+#!/bin/bash
+# The TSUMIKI commands, with the code from the checkout you are in.
+#
+#   tsumiki-example    examples/run_example.py   compile + DRC + LVS + RC-PEX of a shipped example
+#   tsumiki-grade      verifier/grade_one.py
+#   tsumiki-eval       eval/eval_vllm.py         needs a model endpoint
+#   tsumiki-eval-hier  eval/eval_hier_vllm.py
+#   tsumiki-baseline   eval/eval_non_llm.py
+#   tsumiki-compare    eval/compare_models.py    several models side by side
+#   tsumiki-models     eval/models.py            list models.toml; --ping asks each
+#                      (models.toml: in the folder you run from)
+#   tsumiki-gui        gui.server on port 7860 of the container
+#   tsumiki-run CMD [ARGS...]   any program in the same environment: python3 is
+#                      TSUMIKI's, and the code is importable (pytest, bash, ...)
+#
+# The Python, Magic, Netgen, ngspice, KLayout and bubblewrap are always the
+# image's. The TSUMIKI code is:
+#   the checkout the command is run in    when the directory, or one above it,
+#                                         is a TSUMIKI checkout
+#   the copy in the image                 otherwise (/nc/apps/tsumiki/src)
+# TSUMIKI_SRC=DIR names a checkout, TSUMIKI_SRC=builtin the image's copy.
+#
+# The other names here are links to this file. `nc-run` gives every tsumiki-*
+# command what the sandbox needs: see "runs" in scripts/nc-run.json.
+set -eu
+venv=/nc/apps/tsumiki
+name=${0##*/}
+
+script=""
+case "$name" in
+    tsumiki-example)   script=examples/run_example.py ;;
+    tsumiki-grade)     script=verifier/grade_one.py ;;
+    tsumiki-eval)      script=eval/eval_vllm.py ;;
+    tsumiki-eval-hier) script=eval/eval_hier_vllm.py ;;
+    tsumiki-baseline)  script=eval/eval_non_llm.py ;;
+    tsumiki-compare)   script=eval/compare_models.py ;;
+    tsumiki-models)    script=eval/models.py ;;
+    tsumiki-gui|tsumiki-run) ;;
+    *) echo "$name: not a TSUMIKI command" >&2; exit 2 ;;
+esac
+
+[ -x "$venv/bin/python3" ] || { echo "$name: this image has no TSUMIKI ($venv)" >&2; exit 127; }
+
+is_checkout() { [ -f "$1/verifier/grade_one.py" ] && [ -f "$1/tsumiki/api/layout_api_v2.py" ]; }
+
+src=${TSUMIKI_SRC:-}
+if [ -z "$src" ]; then
+    dir=$PWD
+    while :; do
+        if is_checkout "$dir"; then src=$dir; break; fi
+        [ "$dir" = / ] && break
+        dir=$(dirname "$dir")
+    done
+fi
+case "$src" in
+    ""|builtin) src=$venv/src ;;
+    *) is_checkout "$src" || { echo "$name: TSUMIKI_SRC=$src is not a TSUMIKI checkout" >&2; exit 2; } ;;
+esac
+if [ -n "$script" ] && [ ! -f "$src/$script" ]; then
+    echo "$name: $src has no $script; run it from a checkout that has it" >&2
+    exit 2
+fi
+
+# Clears the image's PYTHONPATH (it carries gdsfactory 9) and finds the SKY130 PCells.
+. "$venv/bin/tsumiki-env"
+if [ "$src" != "$venv/src" ]; then
+    # The checkout comes before the copy installed in the venv.
+    export PYTHONPATH="$src"
+    echo "$name: code from $src, tools from the image" >&2
+fi
+export TSUMIKI_SRC="$src"
+
+case "$name" in
+    tsumiki-run)
+        [ $# -gt 0 ] || { echo "usage: tsumiki-run CMD [ARGS...]" >&2; exit 2; }
+        PATH="$venv/bin:$PATH" exec "$@" ;;
+    tsumiki-gui)
+        # gui.server is found from the code's own directory.
+        cd "$src"
+        exec "$venv/bin/python3" -B -m gui.server --host 0.0.0.0 --port 7860 "$@" ;;
+    *)
+        exec "$venv/bin/python3" -B "$src/$script" "$@" ;;
+esac
+### scripts/tools/tsumiki-compare
+#!/bin/bash
+# The TSUMIKI commands, with the code from the checkout you are in.
+#
+#   tsumiki-example    examples/run_example.py   compile + DRC + LVS + RC-PEX of a shipped example
+#   tsumiki-grade      verifier/grade_one.py
+#   tsumiki-eval       eval/eval_vllm.py         needs a model endpoint
+#   tsumiki-eval-hier  eval/eval_hier_vllm.py
+#   tsumiki-baseline   eval/eval_non_llm.py
+#   tsumiki-compare    eval/compare_models.py    several models side by side
+#   tsumiki-models     eval/models.py            list models.toml; --ping asks each
+#                      (models.toml: in the folder you run from)
+#   tsumiki-gui        gui.server on port 7860 of the container
+#   tsumiki-run CMD [ARGS...]   any program in the same environment: python3 is
+#                      TSUMIKI's, and the code is importable (pytest, bash, ...)
+#
+# The Python, Magic, Netgen, ngspice, KLayout and bubblewrap are always the
+# image's. The TSUMIKI code is:
+#   the checkout the command is run in    when the directory, or one above it,
+#                                         is a TSUMIKI checkout
+#   the copy in the image                 otherwise (/nc/apps/tsumiki/src)
+# TSUMIKI_SRC=DIR names a checkout, TSUMIKI_SRC=builtin the image's copy.
+#
+# The other names here are links to this file. `nc-run` gives every tsumiki-*
+# command what the sandbox needs: see "runs" in scripts/nc-run.json.
+set -eu
+venv=/nc/apps/tsumiki
+name=${0##*/}
+
+script=""
+case "$name" in
+    tsumiki-example)   script=examples/run_example.py ;;
+    tsumiki-grade)     script=verifier/grade_one.py ;;
+    tsumiki-eval)      script=eval/eval_vllm.py ;;
+    tsumiki-eval-hier) script=eval/eval_hier_vllm.py ;;
+    tsumiki-baseline)  script=eval/eval_non_llm.py ;;
+    tsumiki-compare)   script=eval/compare_models.py ;;
+    tsumiki-models)    script=eval/models.py ;;
+    tsumiki-gui|tsumiki-run) ;;
+    *) echo "$name: not a TSUMIKI command" >&2; exit 2 ;;
+esac
+
+[ -x "$venv/bin/python3" ] || { echo "$name: this image has no TSUMIKI ($venv)" >&2; exit 127; }
+
+is_checkout() { [ -f "$1/verifier/grade_one.py" ] && [ -f "$1/tsumiki/api/layout_api_v2.py" ]; }
+
+src=${TSUMIKI_SRC:-}
+if [ -z "$src" ]; then
+    dir=$PWD
+    while :; do
+        if is_checkout "$dir"; then src=$dir; break; fi
+        [ "$dir" = / ] && break
+        dir=$(dirname "$dir")
+    done
+fi
+case "$src" in
+    ""|builtin) src=$venv/src ;;
+    *) is_checkout "$src" || { echo "$name: TSUMIKI_SRC=$src is not a TSUMIKI checkout" >&2; exit 2; } ;;
+esac
+if [ -n "$script" ] && [ ! -f "$src/$script" ]; then
+    echo "$name: $src has no $script; run it from a checkout that has it" >&2
+    exit 2
+fi
+
+# Clears the image's PYTHONPATH (it carries gdsfactory 9) and finds the SKY130 PCells.
+. "$venv/bin/tsumiki-env"
+if [ "$src" != "$venv/src" ]; then
+    # The checkout comes before the copy installed in the venv.
+    export PYTHONPATH="$src"
+    echo "$name: code from $src, tools from the image" >&2
+fi
+export TSUMIKI_SRC="$src"
+
+case "$name" in
+    tsumiki-run)
+        [ $# -gt 0 ] || { echo "usage: tsumiki-run CMD [ARGS...]" >&2; exit 2; }
+        PATH="$venv/bin:$PATH" exec "$@" ;;
+    tsumiki-gui)
+        # gui.server is found from the code's own directory.
+        cd "$src"
+        exec "$venv/bin/python3" -B -m gui.server --host 0.0.0.0 --port 7860 "$@" ;;
+    *)
+        exec "$venv/bin/python3" -B "$src/$script" "$@" ;;
+esac
+### scripts/tools/tsumiki-eval
+#!/bin/bash
+# The TSUMIKI commands, with the code from the checkout you are in.
+#
+#   tsumiki-example    examples/run_example.py   compile + DRC + LVS + RC-PEX of a shipped example
+#   tsumiki-grade      verifier/grade_one.py
+#   tsumiki-eval       eval/eval_vllm.py         needs a model endpoint
+#   tsumiki-eval-hier  eval/eval_hier_vllm.py
+#   tsumiki-baseline   eval/eval_non_llm.py
+#   tsumiki-compare    eval/compare_models.py    several models side by side
+#   tsumiki-models     eval/models.py            list models.toml; --ping asks each
+#                      (models.toml: in the folder you run from)
+#   tsumiki-gui        gui.server on port 7860 of the container
+#   tsumiki-run CMD [ARGS...]   any program in the same environment: python3 is
+#                      TSUMIKI's, and the code is importable (pytest, bash, ...)
+#
+# The Python, Magic, Netgen, ngspice, KLayout and bubblewrap are always the
+# image's. The TSUMIKI code is:
+#   the checkout the command is run in    when the directory, or one above it,
+#                                         is a TSUMIKI checkout
+#   the copy in the image                 otherwise (/nc/apps/tsumiki/src)
+# TSUMIKI_SRC=DIR names a checkout, TSUMIKI_SRC=builtin the image's copy.
+#
+# The other names here are links to this file. `nc-run` gives every tsumiki-*
+# command what the sandbox needs: see "runs" in scripts/nc-run.json.
+set -eu
+venv=/nc/apps/tsumiki
+name=${0##*/}
+
+script=""
+case "$name" in
+    tsumiki-example)   script=examples/run_example.py ;;
+    tsumiki-grade)     script=verifier/grade_one.py ;;
+    tsumiki-eval)      script=eval/eval_vllm.py ;;
+    tsumiki-eval-hier) script=eval/eval_hier_vllm.py ;;
+    tsumiki-baseline)  script=eval/eval_non_llm.py ;;
+    tsumiki-compare)   script=eval/compare_models.py ;;
+    tsumiki-models)    script=eval/models.py ;;
+    tsumiki-gui|tsumiki-run) ;;
+    *) echo "$name: not a TSUMIKI command" >&2; exit 2 ;;
+esac
+
+[ -x "$venv/bin/python3" ] || { echo "$name: this image has no TSUMIKI ($venv)" >&2; exit 127; }
+
+is_checkout() { [ -f "$1/verifier/grade_one.py" ] && [ -f "$1/tsumiki/api/layout_api_v2.py" ]; }
+
+src=${TSUMIKI_SRC:-}
+if [ -z "$src" ]; then
+    dir=$PWD
+    while :; do
+        if is_checkout "$dir"; then src=$dir; break; fi
+        [ "$dir" = / ] && break
+        dir=$(dirname "$dir")
+    done
+fi
+case "$src" in
+    ""|builtin) src=$venv/src ;;
+    *) is_checkout "$src" || { echo "$name: TSUMIKI_SRC=$src is not a TSUMIKI checkout" >&2; exit 2; } ;;
+esac
+if [ -n "$script" ] && [ ! -f "$src/$script" ]; then
+    echo "$name: $src has no $script; run it from a checkout that has it" >&2
+    exit 2
+fi
+
+# Clears the image's PYTHONPATH (it carries gdsfactory 9) and finds the SKY130 PCells.
+. "$venv/bin/tsumiki-env"
+if [ "$src" != "$venv/src" ]; then
+    # The checkout comes before the copy installed in the venv.
+    export PYTHONPATH="$src"
+    echo "$name: code from $src, tools from the image" >&2
+fi
+export TSUMIKI_SRC="$src"
+
+case "$name" in
+    tsumiki-run)
+        [ $# -gt 0 ] || { echo "usage: tsumiki-run CMD [ARGS...]" >&2; exit 2; }
+        PATH="$venv/bin:$PATH" exec "$@" ;;
+    tsumiki-gui)
+        # gui.server is found from the code's own directory.
+        cd "$src"
+        exec "$venv/bin/python3" -B -m gui.server --host 0.0.0.0 --port 7860 "$@" ;;
+    *)
+        exec "$venv/bin/python3" -B "$src/$script" "$@" ;;
+esac
+### scripts/tools/tsumiki-eval-hier
+#!/bin/bash
+# The TSUMIKI commands, with the code from the checkout you are in.
+#
+#   tsumiki-example    examples/run_example.py   compile + DRC + LVS + RC-PEX of a shipped example
+#   tsumiki-grade      verifier/grade_one.py
+#   tsumiki-eval       eval/eval_vllm.py         needs a model endpoint
+#   tsumiki-eval-hier  eval/eval_hier_vllm.py
+#   tsumiki-baseline   eval/eval_non_llm.py
+#   tsumiki-compare    eval/compare_models.py    several models side by side
+#   tsumiki-models     eval/models.py            list models.toml; --ping asks each
+#                      (models.toml: in the folder you run from)
+#   tsumiki-gui        gui.server on port 7860 of the container
+#   tsumiki-run CMD [ARGS...]   any program in the same environment: python3 is
+#                      TSUMIKI's, and the code is importable (pytest, bash, ...)
+#
+# The Python, Magic, Netgen, ngspice, KLayout and bubblewrap are always the
+# image's. The TSUMIKI code is:
+#   the checkout the command is run in    when the directory, or one above it,
+#                                         is a TSUMIKI checkout
+#   the copy in the image                 otherwise (/nc/apps/tsumiki/src)
+# TSUMIKI_SRC=DIR names a checkout, TSUMIKI_SRC=builtin the image's copy.
+#
+# The other names here are links to this file. `nc-run` gives every tsumiki-*
+# command what the sandbox needs: see "runs" in scripts/nc-run.json.
+set -eu
+venv=/nc/apps/tsumiki
+name=${0##*/}
+
+script=""
+case "$name" in
+    tsumiki-example)   script=examples/run_example.py ;;
+    tsumiki-grade)     script=verifier/grade_one.py ;;
+    tsumiki-eval)      script=eval/eval_vllm.py ;;
+    tsumiki-eval-hier) script=eval/eval_hier_vllm.py ;;
+    tsumiki-baseline)  script=eval/eval_non_llm.py ;;
+    tsumiki-compare)   script=eval/compare_models.py ;;
+    tsumiki-models)    script=eval/models.py ;;
+    tsumiki-gui|tsumiki-run) ;;
+    *) echo "$name: not a TSUMIKI command" >&2; exit 2 ;;
+esac
+
+[ -x "$venv/bin/python3" ] || { echo "$name: this image has no TSUMIKI ($venv)" >&2; exit 127; }
+
+is_checkout() { [ -f "$1/verifier/grade_one.py" ] && [ -f "$1/tsumiki/api/layout_api_v2.py" ]; }
+
+src=${TSUMIKI_SRC:-}
+if [ -z "$src" ]; then
+    dir=$PWD
+    while :; do
+        if is_checkout "$dir"; then src=$dir; break; fi
+        [ "$dir" = / ] && break
+        dir=$(dirname "$dir")
+    done
+fi
+case "$src" in
+    ""|builtin) src=$venv/src ;;
+    *) is_checkout "$src" || { echo "$name: TSUMIKI_SRC=$src is not a TSUMIKI checkout" >&2; exit 2; } ;;
+esac
+if [ -n "$script" ] && [ ! -f "$src/$script" ]; then
+    echo "$name: $src has no $script; run it from a checkout that has it" >&2
+    exit 2
+fi
+
+# Clears the image's PYTHONPATH (it carries gdsfactory 9) and finds the SKY130 PCells.
+. "$venv/bin/tsumiki-env"
+if [ "$src" != "$venv/src" ]; then
+    # The checkout comes before the copy installed in the venv.
+    export PYTHONPATH="$src"
+    echo "$name: code from $src, tools from the image" >&2
+fi
+export TSUMIKI_SRC="$src"
+
+case "$name" in
+    tsumiki-run)
+        [ $# -gt 0 ] || { echo "usage: tsumiki-run CMD [ARGS...]" >&2; exit 2; }
+        PATH="$venv/bin:$PATH" exec "$@" ;;
+    tsumiki-gui)
+        # gui.server is found from the code's own directory.
+        cd "$src"
+        exec "$venv/bin/python3" -B -m gui.server --host 0.0.0.0 --port 7860 "$@" ;;
+    *)
+        exec "$venv/bin/python3" -B "$src/$script" "$@" ;;
+esac
+### scripts/tools/tsumiki-example
+#!/bin/bash
+# The TSUMIKI commands, with the code from the checkout you are in.
+#
+#   tsumiki-example    examples/run_example.py   compile + DRC + LVS + RC-PEX of a shipped example
+#   tsumiki-grade      verifier/grade_one.py
+#   tsumiki-eval       eval/eval_vllm.py         needs a model endpoint
+#   tsumiki-eval-hier  eval/eval_hier_vllm.py
+#   tsumiki-baseline   eval/eval_non_llm.py
+#   tsumiki-compare    eval/compare_models.py    several models side by side
+#   tsumiki-models     eval/models.py            list models.toml; --ping asks each
+#                      (models.toml: in the folder you run from)
+#   tsumiki-gui        gui.server on port 7860 of the container
+#   tsumiki-run CMD [ARGS...]   any program in the same environment: python3 is
+#                      TSUMIKI's, and the code is importable (pytest, bash, ...)
+#
+# The Python, Magic, Netgen, ngspice, KLayout and bubblewrap are always the
+# image's. The TSUMIKI code is:
+#   the checkout the command is run in    when the directory, or one above it,
+#                                         is a TSUMIKI checkout
+#   the copy in the image                 otherwise (/nc/apps/tsumiki/src)
+# TSUMIKI_SRC=DIR names a checkout, TSUMIKI_SRC=builtin the image's copy.
+#
+# The other names here are links to this file. `nc-run` gives every tsumiki-*
+# command what the sandbox needs: see "runs" in scripts/nc-run.json.
+set -eu
+venv=/nc/apps/tsumiki
+name=${0##*/}
+
+script=""
+case "$name" in
+    tsumiki-example)   script=examples/run_example.py ;;
+    tsumiki-grade)     script=verifier/grade_one.py ;;
+    tsumiki-eval)      script=eval/eval_vllm.py ;;
+    tsumiki-eval-hier) script=eval/eval_hier_vllm.py ;;
+    tsumiki-baseline)  script=eval/eval_non_llm.py ;;
+    tsumiki-compare)   script=eval/compare_models.py ;;
+    tsumiki-models)    script=eval/models.py ;;
+    tsumiki-gui|tsumiki-run) ;;
+    *) echo "$name: not a TSUMIKI command" >&2; exit 2 ;;
+esac
+
+[ -x "$venv/bin/python3" ] || { echo "$name: this image has no TSUMIKI ($venv)" >&2; exit 127; }
+
+is_checkout() { [ -f "$1/verifier/grade_one.py" ] && [ -f "$1/tsumiki/api/layout_api_v2.py" ]; }
+
+src=${TSUMIKI_SRC:-}
+if [ -z "$src" ]; then
+    dir=$PWD
+    while :; do
+        if is_checkout "$dir"; then src=$dir; break; fi
+        [ "$dir" = / ] && break
+        dir=$(dirname "$dir")
+    done
+fi
+case "$src" in
+    ""|builtin) src=$venv/src ;;
+    *) is_checkout "$src" || { echo "$name: TSUMIKI_SRC=$src is not a TSUMIKI checkout" >&2; exit 2; } ;;
+esac
+if [ -n "$script" ] && [ ! -f "$src/$script" ]; then
+    echo "$name: $src has no $script; run it from a checkout that has it" >&2
+    exit 2
+fi
+
+# Clears the image's PYTHONPATH (it carries gdsfactory 9) and finds the SKY130 PCells.
+. "$venv/bin/tsumiki-env"
+if [ "$src" != "$venv/src" ]; then
+    # The checkout comes before the copy installed in the venv.
+    export PYTHONPATH="$src"
+    echo "$name: code from $src, tools from the image" >&2
+fi
+export TSUMIKI_SRC="$src"
+
+case "$name" in
+    tsumiki-run)
+        [ $# -gt 0 ] || { echo "usage: tsumiki-run CMD [ARGS...]" >&2; exit 2; }
+        PATH="$venv/bin:$PATH" exec "$@" ;;
+    tsumiki-gui)
+        # gui.server is found from the code's own directory.
+        cd "$src"
+        exec "$venv/bin/python3" -B -m gui.server --host 0.0.0.0 --port 7860 "$@" ;;
+    *)
+        exec "$venv/bin/python3" -B "$src/$script" "$@" ;;
+esac
+### scripts/tools/tsumiki-grade
+#!/bin/bash
+# The TSUMIKI commands, with the code from the checkout you are in.
+#
+#   tsumiki-example    examples/run_example.py   compile + DRC + LVS + RC-PEX of a shipped example
+#   tsumiki-grade      verifier/grade_one.py
+#   tsumiki-eval       eval/eval_vllm.py         needs a model endpoint
+#   tsumiki-eval-hier  eval/eval_hier_vllm.py
+#   tsumiki-baseline   eval/eval_non_llm.py
+#   tsumiki-compare    eval/compare_models.py    several models side by side
+#   tsumiki-models     eval/models.py            list models.toml; --ping asks each
+#                      (models.toml: in the folder you run from)
+#   tsumiki-gui        gui.server on port 7860 of the container
+#   tsumiki-run CMD [ARGS...]   any program in the same environment: python3 is
+#                      TSUMIKI's, and the code is importable (pytest, bash, ...)
+#
+# The Python, Magic, Netgen, ngspice, KLayout and bubblewrap are always the
+# image's. The TSUMIKI code is:
+#   the checkout the command is run in    when the directory, or one above it,
+#                                         is a TSUMIKI checkout
+#   the copy in the image                 otherwise (/nc/apps/tsumiki/src)
+# TSUMIKI_SRC=DIR names a checkout, TSUMIKI_SRC=builtin the image's copy.
+#
+# The other names here are links to this file. `nc-run` gives every tsumiki-*
+# command what the sandbox needs: see "runs" in scripts/nc-run.json.
+set -eu
+venv=/nc/apps/tsumiki
+name=${0##*/}
+
+script=""
+case "$name" in
+    tsumiki-example)   script=examples/run_example.py ;;
+    tsumiki-grade)     script=verifier/grade_one.py ;;
+    tsumiki-eval)      script=eval/eval_vllm.py ;;
+    tsumiki-eval-hier) script=eval/eval_hier_vllm.py ;;
+    tsumiki-baseline)  script=eval/eval_non_llm.py ;;
+    tsumiki-compare)   script=eval/compare_models.py ;;
+    tsumiki-models)    script=eval/models.py ;;
+    tsumiki-gui|tsumiki-run) ;;
+    *) echo "$name: not a TSUMIKI command" >&2; exit 2 ;;
+esac
+
+[ -x "$venv/bin/python3" ] || { echo "$name: this image has no TSUMIKI ($venv)" >&2; exit 127; }
+
+is_checkout() { [ -f "$1/verifier/grade_one.py" ] && [ -f "$1/tsumiki/api/layout_api_v2.py" ]; }
+
+src=${TSUMIKI_SRC:-}
+if [ -z "$src" ]; then
+    dir=$PWD
+    while :; do
+        if is_checkout "$dir"; then src=$dir; break; fi
+        [ "$dir" = / ] && break
+        dir=$(dirname "$dir")
+    done
+fi
+case "$src" in
+    ""|builtin) src=$venv/src ;;
+    *) is_checkout "$src" || { echo "$name: TSUMIKI_SRC=$src is not a TSUMIKI checkout" >&2; exit 2; } ;;
+esac
+if [ -n "$script" ] && [ ! -f "$src/$script" ]; then
+    echo "$name: $src has no $script; run it from a checkout that has it" >&2
+    exit 2
+fi
+
+# Clears the image's PYTHONPATH (it carries gdsfactory 9) and finds the SKY130 PCells.
+. "$venv/bin/tsumiki-env"
+if [ "$src" != "$venv/src" ]; then
+    # The checkout comes before the copy installed in the venv.
+    export PYTHONPATH="$src"
+    echo "$name: code from $src, tools from the image" >&2
+fi
+export TSUMIKI_SRC="$src"
+
+case "$name" in
+    tsumiki-run)
+        [ $# -gt 0 ] || { echo "usage: tsumiki-run CMD [ARGS...]" >&2; exit 2; }
+        PATH="$venv/bin:$PATH" exec "$@" ;;
+    tsumiki-gui)
+        # gui.server is found from the code's own directory.
+        cd "$src"
+        exec "$venv/bin/python3" -B -m gui.server --host 0.0.0.0 --port 7860 "$@" ;;
+    *)
+        exec "$venv/bin/python3" -B "$src/$script" "$@" ;;
+esac
+### scripts/tools/tsumiki-gui
+#!/bin/bash
+# The TSUMIKI commands, with the code from the checkout you are in.
+#
+#   tsumiki-example    examples/run_example.py   compile + DRC + LVS + RC-PEX of a shipped example
+#   tsumiki-grade      verifier/grade_one.py
+#   tsumiki-eval       eval/eval_vllm.py         needs a model endpoint
+#   tsumiki-eval-hier  eval/eval_hier_vllm.py
+#   tsumiki-baseline   eval/eval_non_llm.py
+#   tsumiki-compare    eval/compare_models.py    several models side by side
+#   tsumiki-models     eval/models.py            list models.toml; --ping asks each
+#                      (models.toml: in the folder you run from)
+#   tsumiki-gui        gui.server on port 7860 of the container
+#   tsumiki-run CMD [ARGS...]   any program in the same environment: python3 is
+#                      TSUMIKI's, and the code is importable (pytest, bash, ...)
+#
+# The Python, Magic, Netgen, ngspice, KLayout and bubblewrap are always the
+# image's. The TSUMIKI code is:
+#   the checkout the command is run in    when the directory, or one above it,
+#                                         is a TSUMIKI checkout
+#   the copy in the image                 otherwise (/nc/apps/tsumiki/src)
+# TSUMIKI_SRC=DIR names a checkout, TSUMIKI_SRC=builtin the image's copy.
+#
+# The other names here are links to this file. `nc-run` gives every tsumiki-*
+# command what the sandbox needs: see "runs" in scripts/nc-run.json.
+set -eu
+venv=/nc/apps/tsumiki
+name=${0##*/}
+
+script=""
+case "$name" in
+    tsumiki-example)   script=examples/run_example.py ;;
+    tsumiki-grade)     script=verifier/grade_one.py ;;
+    tsumiki-eval)      script=eval/eval_vllm.py ;;
+    tsumiki-eval-hier) script=eval/eval_hier_vllm.py ;;
+    tsumiki-baseline)  script=eval/eval_non_llm.py ;;
+    tsumiki-compare)   script=eval/compare_models.py ;;
+    tsumiki-models)    script=eval/models.py ;;
+    tsumiki-gui|tsumiki-run) ;;
+    *) echo "$name: not a TSUMIKI command" >&2; exit 2 ;;
+esac
+
+[ -x "$venv/bin/python3" ] || { echo "$name: this image has no TSUMIKI ($venv)" >&2; exit 127; }
+
+is_checkout() { [ -f "$1/verifier/grade_one.py" ] && [ -f "$1/tsumiki/api/layout_api_v2.py" ]; }
+
+src=${TSUMIKI_SRC:-}
+if [ -z "$src" ]; then
+    dir=$PWD
+    while :; do
+        if is_checkout "$dir"; then src=$dir; break; fi
+        [ "$dir" = / ] && break
+        dir=$(dirname "$dir")
+    done
+fi
+case "$src" in
+    ""|builtin) src=$venv/src ;;
+    *) is_checkout "$src" || { echo "$name: TSUMIKI_SRC=$src is not a TSUMIKI checkout" >&2; exit 2; } ;;
+esac
+if [ -n "$script" ] && [ ! -f "$src/$script" ]; then
+    echo "$name: $src has no $script; run it from a checkout that has it" >&2
+    exit 2
+fi
+
+# Clears the image's PYTHONPATH (it carries gdsfactory 9) and finds the SKY130 PCells.
+. "$venv/bin/tsumiki-env"
+if [ "$src" != "$venv/src" ]; then
+    # The checkout comes before the copy installed in the venv.
+    export PYTHONPATH="$src"
+    echo "$name: code from $src, tools from the image" >&2
+fi
+export TSUMIKI_SRC="$src"
+
+case "$name" in
+    tsumiki-run)
+        [ $# -gt 0 ] || { echo "usage: tsumiki-run CMD [ARGS...]" >&2; exit 2; }
+        PATH="$venv/bin:$PATH" exec "$@" ;;
+    tsumiki-gui)
+        # gui.server is found from the code's own directory.
+        cd "$src"
+        exec "$venv/bin/python3" -B -m gui.server --host 0.0.0.0 --port 7860 "$@" ;;
+    *)
+        exec "$venv/bin/python3" -B "$src/$script" "$@" ;;
+esac
+### scripts/tools/tsumiki-models
+#!/bin/bash
+# The TSUMIKI commands, with the code from the checkout you are in.
+#
+#   tsumiki-example    examples/run_example.py   compile + DRC + LVS + RC-PEX of a shipped example
+#   tsumiki-grade      verifier/grade_one.py
+#   tsumiki-eval       eval/eval_vllm.py         needs a model endpoint
+#   tsumiki-eval-hier  eval/eval_hier_vllm.py
+#   tsumiki-baseline   eval/eval_non_llm.py
+#   tsumiki-compare    eval/compare_models.py    several models side by side
+#   tsumiki-models     eval/models.py            list models.toml; --ping asks each
+#                      (models.toml: in the folder you run from)
+#   tsumiki-gui        gui.server on port 7860 of the container
+#   tsumiki-run CMD [ARGS...]   any program in the same environment: python3 is
+#                      TSUMIKI's, and the code is importable (pytest, bash, ...)
+#
+# The Python, Magic, Netgen, ngspice, KLayout and bubblewrap are always the
+# image's. The TSUMIKI code is:
+#   the checkout the command is run in    when the directory, or one above it,
+#                                         is a TSUMIKI checkout
+#   the copy in the image                 otherwise (/nc/apps/tsumiki/src)
+# TSUMIKI_SRC=DIR names a checkout, TSUMIKI_SRC=builtin the image's copy.
+#
+# The other names here are links to this file. `nc-run` gives every tsumiki-*
+# command what the sandbox needs: see "runs" in scripts/nc-run.json.
+set -eu
+venv=/nc/apps/tsumiki
+name=${0##*/}
+
+script=""
+case "$name" in
+    tsumiki-example)   script=examples/run_example.py ;;
+    tsumiki-grade)     script=verifier/grade_one.py ;;
+    tsumiki-eval)      script=eval/eval_vllm.py ;;
+    tsumiki-eval-hier) script=eval/eval_hier_vllm.py ;;
+    tsumiki-baseline)  script=eval/eval_non_llm.py ;;
+    tsumiki-compare)   script=eval/compare_models.py ;;
+    tsumiki-models)    script=eval/models.py ;;
+    tsumiki-gui|tsumiki-run) ;;
+    *) echo "$name: not a TSUMIKI command" >&2; exit 2 ;;
+esac
+
+[ -x "$venv/bin/python3" ] || { echo "$name: this image has no TSUMIKI ($venv)" >&2; exit 127; }
+
+is_checkout() { [ -f "$1/verifier/grade_one.py" ] && [ -f "$1/tsumiki/api/layout_api_v2.py" ]; }
+
+src=${TSUMIKI_SRC:-}
+if [ -z "$src" ]; then
+    dir=$PWD
+    while :; do
+        if is_checkout "$dir"; then src=$dir; break; fi
+        [ "$dir" = / ] && break
+        dir=$(dirname "$dir")
+    done
+fi
+case "$src" in
+    ""|builtin) src=$venv/src ;;
+    *) is_checkout "$src" || { echo "$name: TSUMIKI_SRC=$src is not a TSUMIKI checkout" >&2; exit 2; } ;;
+esac
+if [ -n "$script" ] && [ ! -f "$src/$script" ]; then
+    echo "$name: $src has no $script; run it from a checkout that has it" >&2
+    exit 2
+fi
+
+# Clears the image's PYTHONPATH (it carries gdsfactory 9) and finds the SKY130 PCells.
+. "$venv/bin/tsumiki-env"
+if [ "$src" != "$venv/src" ]; then
+    # The checkout comes before the copy installed in the venv.
+    export PYTHONPATH="$src"
+    echo "$name: code from $src, tools from the image" >&2
+fi
+export TSUMIKI_SRC="$src"
+
+case "$name" in
+    tsumiki-run)
+        [ $# -gt 0 ] || { echo "usage: tsumiki-run CMD [ARGS...]" >&2; exit 2; }
+        PATH="$venv/bin:$PATH" exec "$@" ;;
+    tsumiki-gui)
+        # gui.server is found from the code's own directory.
+        cd "$src"
+        exec "$venv/bin/python3" -B -m gui.server --host 0.0.0.0 --port 7860 "$@" ;;
+    *)
+        exec "$venv/bin/python3" -B "$src/$script" "$@" ;;
+esac
+### scripts/tools/tsumiki-run
+#!/bin/bash
+# The TSUMIKI commands, with the code from the checkout you are in.
+#
+#   tsumiki-example    examples/run_example.py   compile + DRC + LVS + RC-PEX of a shipped example
+#   tsumiki-grade      verifier/grade_one.py
+#   tsumiki-eval       eval/eval_vllm.py         needs a model endpoint
+#   tsumiki-eval-hier  eval/eval_hier_vllm.py
+#   tsumiki-baseline   eval/eval_non_llm.py
+#   tsumiki-compare    eval/compare_models.py    several models side by side
+#   tsumiki-models     eval/models.py            list models.toml; --ping asks each
+#                      (models.toml: in the folder you run from)
+#   tsumiki-gui        gui.server on port 7860 of the container
+#   tsumiki-run CMD [ARGS...]   any program in the same environment: python3 is
+#                      TSUMIKI's, and the code is importable (pytest, bash, ...)
+#
+# The Python, Magic, Netgen, ngspice, KLayout and bubblewrap are always the
+# image's. The TSUMIKI code is:
+#   the checkout the command is run in    when the directory, or one above it,
+#                                         is a TSUMIKI checkout
+#   the copy in the image                 otherwise (/nc/apps/tsumiki/src)
+# TSUMIKI_SRC=DIR names a checkout, TSUMIKI_SRC=builtin the image's copy.
+#
+# The other names here are links to this file. `nc-run` gives every tsumiki-*
+# command what the sandbox needs: see "runs" in scripts/nc-run.json.
+set -eu
+venv=/nc/apps/tsumiki
+name=${0##*/}
+
+script=""
+case "$name" in
+    tsumiki-example)   script=examples/run_example.py ;;
+    tsumiki-grade)     script=verifier/grade_one.py ;;
+    tsumiki-eval)      script=eval/eval_vllm.py ;;
+    tsumiki-eval-hier) script=eval/eval_hier_vllm.py ;;
+    tsumiki-baseline)  script=eval/eval_non_llm.py ;;
+    tsumiki-compare)   script=eval/compare_models.py ;;
+    tsumiki-models)    script=eval/models.py ;;
+    tsumiki-gui|tsumiki-run) ;;
+    *) echo "$name: not a TSUMIKI command" >&2; exit 2 ;;
+esac
+
+[ -x "$venv/bin/python3" ] || { echo "$name: this image has no TSUMIKI ($venv)" >&2; exit 127; }
+
+is_checkout() { [ -f "$1/verifier/grade_one.py" ] && [ -f "$1/tsumiki/api/layout_api_v2.py" ]; }
+
+src=${TSUMIKI_SRC:-}
+if [ -z "$src" ]; then
+    dir=$PWD
+    while :; do
+        if is_checkout "$dir"; then src=$dir; break; fi
+        [ "$dir" = / ] && break
+        dir=$(dirname "$dir")
+    done
+fi
+case "$src" in
+    ""|builtin) src=$venv/src ;;
+    *) is_checkout "$src" || { echo "$name: TSUMIKI_SRC=$src is not a TSUMIKI checkout" >&2; exit 2; } ;;
+esac
+if [ -n "$script" ] && [ ! -f "$src/$script" ]; then
+    echo "$name: $src has no $script; run it from a checkout that has it" >&2
+    exit 2
+fi
+
+# Clears the image's PYTHONPATH (it carries gdsfactory 9) and finds the SKY130 PCells.
+. "$venv/bin/tsumiki-env"
+if [ "$src" != "$venv/src" ]; then
+    # The checkout comes before the copy installed in the venv.
+    export PYTHONPATH="$src"
+    echo "$name: code from $src, tools from the image" >&2
+fi
+export TSUMIKI_SRC="$src"
+
+case "$name" in
+    tsumiki-run)
+        [ $# -gt 0 ] || { echo "usage: tsumiki-run CMD [ARGS...]" >&2; exit 2; }
+        PATH="$venv/bin:$PATH" exec "$@" ;;
+    tsumiki-gui)
+        # gui.server is found from the code's own directory.
+        cd "$src"
+        exec "$venv/bin/python3" -B -m gui.server --host 0.0.0.0 --port 7860 "$@" ;;
+    *)
+        exec "$venv/bin/python3" -B "$src/$script" "$@" ;;
+esac
+### nc-run.json runs
+['_comment', 'env', 'backends', 'x11', 'runs', 'notes', 'examples', 'unsupported']
+{
+ "_comment": [
+  "What one tool's container needs beyond the common run. Keys are tool names",
+  "or shell patterns; every entry that matches applies, in the order written.",
+  "  docker_args  extra `docker run` arguments",
+  "  host_paths   true: the workspace is also mounted at its host path and the",
+  "               run starts there, as with --host-paths",
+  "  pass_env     variables (names or patterns) handed to the container when",
+  "               they are set on the host",
+  "  pdk_tag      the build of the PDK image to mount instead of latest;",
+  "               NC_PDK_TAG on the command line wins",
+  "  publish      the port published when the command gives no -p",
+  "  why          one paragraph for `nc-run help TOOL`",
+  "This is how a repository gets its tools from this image through nc-run",
+  "alone, with no `docker run` of its own."
+ ],
+ "tsumiki-*": {
+  "why": "TSUMIKI runs the model-written layout program in bubblewrap and fails closed without it. Inside a container bwrap needs seccomp=unconfined, systempaths=unconfined and SYS_ADMIN. Its sandbox mounts a /work of its own, so the checkout is used at its host path. The benchmark is graded on the sky130 build upstream pins (open_pdks 0fe599b2); NC_PDK_TAG=latest uses the newest instead.",
+  "docker_args": [
+   "--security-opt",
+   "seccomp=unconfined",
+   "--security-opt",
+   "systempaths=unconfined",
+   "--cap-add",
+   "SYS_ADMIN",
+   "--add-host",
+   "host.docker.internal:host-gateway"
+  ],
+  "host_paths": true,
+  "pass_env": [
+   "*_API_KEY",
+   "TSUMIKI_*"
+  ],
+  "pdk_tag": "0fe599b2afb6708d281543108caf8310912f54af"
+ },
+ "tsumiki-gui": {
+  "publish": [
+   "127.0.0.1:7860:7860"
+  ]
+ }
+}

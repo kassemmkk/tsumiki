@@ -1,0 +1,78 @@
+import { spawn } from "node:child_process";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import * as vscode from "vscode";
+import { type AppId, APPS, appCommand, appFor } from "./apps";
+import { errorText, which } from "./util";
+
+const NO_SCREEN = "There is no app screen here. `tsumiki-code` starts one: an X display in the container that KLayout, Magic and xschem draw on, with a VNC viewer page for the browser.";
+
+/**
+ * The app screen: an X display on the machine where the extension runs, and the VNC viewer page that shows it.
+ * The launcher (`tsumiki-code`) starts both and names them in TSUMIKI_SCREEN_DISPLAY and TSUMIKI_SCREEN_URL.
+ */
+export class Screen {
+  constructor(private readonly log: vscode.LogOutputChannel, private readonly pdkPath: () => string | undefined) {}
+
+  /** The viewer page. The address carries the display's password, so it is never logged. */
+  get url(): string | undefined { return process.env.TSUMIKI_SCREEN_URL || undefined; }
+  get display(): string | undefined { return process.env.TSUMIKI_SCREEN_DISPLAY || undefined; }
+  get available(): boolean { return !!this.url && !!this.display; }
+
+  /** Opens the viewer in the integrated browser. */
+  async show(): Promise<void> {
+    const url = this.url;
+    if (!url) throw new Error(NO_SCREEN);
+    // Called without asking first whether the command is there: the Simple Browser registers it only when it is first called.
+    try { await vscode.commands.executeCommand("simpleBrowser.show", url); } catch (e) {
+      this.log.info(`The integrated browser is not available (${errorText(e)}); opening the app screen in the system browser`);
+      // Passed as text: a Uri would encode the "=" and "&" after "#", and the viewer would not read them.
+      await vscode.env.openExternal(url as unknown as vscode.Uri);
+    }
+  }
+
+  /** Asks which program to start, then starts it empty in the workspace folder. */
+  async pick(): Promise<void> {
+    if (!this.available) throw new Error(NO_SCREEN);
+    const choice = await vscode.window.showQuickPick(APPS.map((a) => ({ label: a.label, detail: a.detail, id: a.id })), { title: "Run on the app screen" });
+    if (choice) await this.run(choice.id);
+  }
+
+  /** Opens a file in the program that edits it. */
+  async open(uri: vscode.Uri | undefined): Promise<void> {
+    if (!this.available) throw new Error(NO_SCREEN);
+    if (!uri || uri.scheme !== "file") throw new Error("Select a layout or schematic file that is saved on disk, then run this again.");
+    const id = appFor(uri.fsPath);
+    if (!id) throw new Error(`No program is set for ${path.extname(uri.fsPath) || "this kind of"} files. KLayout opens .gds and .oas, Magic opens .mag, xschem opens .sch and .sym.`);
+    await this.run(id, uri.fsPath);
+  }
+
+  private async run(id: AppId, file?: string): Promise<void> {
+    const app = APPS.find((a) => a.id === id)!;
+    const folder = vscode.workspace.workspaceFolders?.find((f) => f.uri.scheme === "file")?.uri.fsPath ?? os.homedir();
+    const cmd = appCommand(id, file, folder, this.pdkPath(), fs.existsSync);
+    const program = which(cmd.program);
+    if (!program) throw new Error(`${app.label} (${cmd.program}) was not found on this machine's PATH.`);
+    // Output goes to a file, not to this process: the program has to outlive a reload of the window.
+    const logFile = path.join(os.tmpdir(), "tsumiki-screen", `${id}.log`);
+    fs.mkdirSync(path.dirname(logFile), { recursive: true });
+    const out = fs.openSync(logFile, "w");
+    const child = spawn(program, cmd.args, { cwd: cmd.cwd, env: { ...process.env, DISPLAY: this.display }, detached: true, stdio: ["ignore", out, out] });
+    fs.closeSync(out);
+    // A program that cannot start says so at once. One that is still running after a moment has its window.
+    const early = await new Promise<number | Error | undefined>((done) => {
+      child.once("error", done);
+      child.once("exit", (code) => done(code ?? 1));
+      setTimeout(() => done(undefined), 1500);
+    });
+    if (early instanceof Error) throw new Error(`${app.label} did not start: ${early.message}`);
+    if (early) {
+      const last = fs.readFileSync(logFile, "utf8").trim().split("\n").slice(-3).join(" ");
+      throw new Error(`${app.label} stopped right after it started${last ? `: ${last}` : "."}`);
+    }
+    child.unref();
+    this.log.info(`Started ${app.label} on the app screen: ${program} ${cmd.args.join(" ")} (output in ${logFile})`);
+    await this.show();
+  }
+}

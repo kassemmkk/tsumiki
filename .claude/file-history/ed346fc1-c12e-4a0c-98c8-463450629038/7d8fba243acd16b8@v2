@@ -1,0 +1,300 @@
+// The Magic side of the viewer. A .mag file is text, so it is read and drawn here and in the
+// panel; what comes from the PDK image is the technology (layer names, their order, Magic's
+// own colours and stipples, the size of a lambda) and the PDK's cells a layout uses. That is
+// asked of the image once and kept on this machine, so a layout opens without a container.
+'use strict'
+
+const crypto = require('crypto')
+const fs = require('fs')
+const path = require('path')
+const { TECHS, techFor, techIn, runOnce } = require('../common/ncc.js')
+const { parseMag } = require('./mag.js')
+
+const MAX_WALK = 20000
+const SKIP_DIRS = new Set(['node_modules', '.git', '.nc_runs', '__pycache__'])
+const KEPT_VERSION = 1
+/** PDK cells are kept on disk up to this much text; past it only the technology is */
+const MAX_KEPT = 48 << 20
+/** PDKs under an agreement: nothing of them is written outside their image */
+const NOT_KEPT = new Set(['gf22fdx'])
+
+const hex = (c) => `#${c.map((v) => Math.max(0, Math.min(255, v | 0)).toString(16).padStart(2, '0')).join('')}`
+
+/** one stipple of Magic's (eight bytes, a row each) as rows of `*` and `.` */
+const stippleRows = (bytes) => bytes.map((b) => b.toString(2).padStart(8, '0').replace(/1/g, '*').replace(/0/g, '.'))
+
+class MagicBackend {
+  /** @param {{ncc: () => string|null, image?: () => string, log: (s: string) => void, cacheDir?: string}} opts */
+  constructor(opts) {
+    this.opts = opts
+    this.script = fs.readFileSync(path.join(__dirname, 'magtech.py'), 'utf8')
+    /** technology key -> Set of cell names the image does not have: not asked for again */
+    this.absent = new Map()
+    /** technology key -> the technology as magtech.py describes it */
+    this.techs_ = new Map()
+    /** technology key -> Map(cell name -> {path, text}) of PDK cells already fetched */
+    this.pdkCells = new Map()
+    /** folder -> Map(cell name -> file) */
+    this.index = new Map()
+  }
+
+  get name() { return 'Magic' }
+  techs() { return TECHS.map(({ key, label }) => ({ key, label })) }
+
+  /** the technology the file itself names on its `tech` line */
+  detect(file) {
+    try {
+      const fd = fs.openSync(file, 'r')
+      const buf = Buffer.alloc(512)
+      const n = fs.readSync(fd, buf, 0, buf.length, 0)
+      fs.closeSync(fd)
+      const m = /^tech\s+(\S+)/m.exec(buf.toString('latin1', 0, n))
+      if (!m) return null
+      return (techFor(m[1]) || {}).key || techIn(m[1])
+    } catch { return null }
+  }
+
+  /** every .mag file under a folder, by cell name: where the cells a layout uses are looked for */
+  cellFiles(root) {
+    const have = this.index.get(root)
+    if (have && Date.now() - have.at < 5000) return have.map
+    const map = new Map()
+    let seen = 0
+    const walk = (dir, depth) => {
+      if (depth > 8 || seen > MAX_WALK) return
+      let names
+      try { names = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+      for (const e of names) {
+        if (++seen > MAX_WALK) return
+        if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name) && !e.name.startsWith('.')) walk(path.join(dir, e.name), depth + 1) }
+        else if (e.name.endsWith('.mag') && !map.has(e.name.slice(0, -4))) map.set(e.name.slice(0, -4), path.join(dir, e.name))
+      }
+    }
+    walk(root, 0)
+    this.index.set(root, { at: Date.now(), map })
+    return map
+  }
+
+  /** where what the image said about a technology is kept, or null when it is not kept */
+  keptFile(tech) {
+    if (!this.opts.cacheDir || NOT_KEPT.has(tech)) return null
+    const image = (this.opts.image && this.opts.image()) || ''
+    const tag = image ? `-${crypto.createHash('sha1').update(image).digest('hex').slice(0, 8)}` : ''
+    return path.join(this.opts.cacheDir, `magic-${tech.replace(/[^\w.-]/g, '_')}${tag}.json`)
+  }
+
+  /** the technology and the PDK cells kept from an earlier session, if this one has none yet */
+  restore(tech) {
+    if (this.techs_.has(tech)) return
+    const file = this.keptFile(tech)
+    if (!file) return
+    let got
+    try { got = JSON.parse(fs.readFileSync(file, 'utf8')) } catch { return }
+    if (!got || got.v !== KEPT_VERSION || !got.technology) return
+    this.techs_.set(tech, got.technology)
+    const pdk = this.pdkCells.get(tech) || new Map()
+    this.pdkCells.set(tech, pdk)
+    for (const [name, c] of Object.entries(got.cells || {})) if (!pdk.has(name)) pdk.set(name, c)
+    this.absent.set(tech, new Set(got.absent || []))
+    this.opts.log(`${tech}: technology read on ${String(got.saved).slice(0, 10)} is used, no container (${pdk.size} PDK cells kept)`)
+  }
+
+  keep(tech) {
+    const file = this.keptFile(tech)
+    if (!file || !this.techs_.has(tech)) return
+    try {
+      const doc = { v: KEPT_VERSION, tech, saved: new Date().toISOString(), technology: this.techs_.get(tech), absent: [...(this.absent.get(tech) || [])], cells: Object.fromEntries(this.pdkCells.get(tech) || []) }
+      let text = JSON.stringify(doc)
+      if (text.length > MAX_KEPT) text = JSON.stringify({ ...doc, cells: {} })
+      fs.mkdirSync(path.dirname(file), { recursive: true })
+      fs.writeFileSync(`${file}.${process.pid}.tmp`, text)
+      fs.renameSync(`${file}.${process.pid}.tmp`, file)
+    } catch (e) { this.opts.log(`${tech}: the technology could not be kept (${e.message}); it is read from the image again next time`) }
+  }
+
+  /** drop what is known of a technology, here and on disk: the next layout asks the image again */
+  forget(tech) {
+    this.techs_.delete(tech)
+    this.pdkCells.delete(tech)
+    this.absent.delete(tech)
+    const file = this.keptFile(tech)
+    if (file) try { fs.unlinkSync(file) } catch { /* nothing was kept */ }
+  }
+
+  /** run magtech.py in the image: the technology if it is not known yet, and the PDK cells asked for */
+  async fromImage(ctx, names) {
+    const wantTech = !this.techs_.has(ctx.tech)
+    if (!wantTech && !names.length) return { cells: {}, missing: [] }
+    names = names.slice(0, 300)
+    const args = ['python3', '-c', this.script, ...(wantTech ? ['tech'] : []), ...(names.length ? ['cells', ...names] : [])]
+    const out = await runOnce({ ncc: this.opts.ncc(), tech: ctx.tech, image: this.opts.image && this.opts.image(), cwd: path.dirname(ctx.file), args, log: this.opts.log })
+    const m = /<<<NCJSON\n([\s\S]*)\nNCJSON>>>/.exec(out)
+    if (!m) throw new Error(`The ${ctx.tech} image did not describe its Magic technology:\n${out.trim().split('\n').slice(-6).join('\n')}`)
+    const got = JSON.parse(m[1])
+    if (got.technology) this.techs_.set(ctx.tech, got.technology)
+    const absent = this.absent.get(ctx.tech) || new Set()
+    this.absent.set(ctx.tech, absent)
+    for (const name of names) if (!(got.cells || {})[name]) absent.add(name)
+    return { cells: got.cells || {}, missing: got.missing || [] }
+  }
+
+  /** @param {{file: string, root: string, tech: string}} ctx */
+  async load(ctx, fresh) {
+    // the file is read again every time; the technology stays (forget() is what drops it)
+    if (fresh) this.index.clear()
+    this.restore(ctx.tech)
+    const topName = path.basename(ctx.file).replace(/\.mag$/i, '')
+    const top = parseMag(fs.readFileSync(ctx.file, 'utf8'))
+    if (!top.ok) throw new Error(`${path.basename(ctx.file)} is not a Magic layout: its first line is not "magic".`)
+
+    // the cells below the top one: beside the file that uses them, where the file says, anywhere
+    // in the folder, and last the PDK's own libraries in the image
+    /** name -> {parsed, file, from} */
+    const cells = new Map([[topName, { parsed: top, file: ctx.file, from: 'file' }]])
+    const unresolved = new Set()
+    const pdk = this.pdkCells.get(ctx.tech) || new Map()
+    this.pdkCells.set(ctx.tech, pdk)
+    const queue = [topName]
+    const visit = () => {
+      while (queue.length) {
+        const name = queue.pop()
+        const cell = cells.get(name)
+        const dir = cell.file ? path.dirname(cell.file) : null
+        for (const use of cell.parsed.uses) {
+          if (cells.has(use.cell) || unresolved.has(use.cell)) continue
+          const tries = []
+          if (dir && cell.from !== 'pdk') {
+            tries.push(path.join(dir, `${use.cell}.mag`))
+            if (use.dir && !use.dir.includes('$')) tries.push(path.resolve(dir, use.dir.replace(/^~/, process.env.HOME || '~'), `${use.cell}.mag`))
+            const indexed = this.cellFiles(ctx.root).get(use.cell)
+            if (indexed) tries.push(indexed)
+          }
+          let found = false
+          for (const f of tries) {
+            let text
+            try { text = fs.readFileSync(f, 'utf8') } catch { continue }
+            cells.set(use.cell, { parsed: parseMag(text), file: f, from: 'file' })
+            found = true
+            break
+          }
+          if (!found && pdk.has(use.cell)) {
+            cells.set(use.cell, { parsed: parseMag(pdk.get(use.cell).text), file: pdk.get(use.cell).path, from: 'pdk' })
+            found = true
+          }
+          if (found) queue.push(use.cell)
+          else unresolved.add(use.cell)
+        }
+      }
+    }
+    visit()
+    let missing = []
+    // cells the image is known not to have are not a reason to start a container again
+    const absent = this.absent.get(ctx.tech) || new Set()
+    const wanted = [...unresolved].filter((name) => !absent.has(name))
+    if (!this.techs_.has(ctx.tech) || wanted.length) {
+      const got = await this.fromImage(ctx, wanted)
+      for (const [name, c] of Object.entries(got.cells)) pdk.set(name, c)
+      this.keep(ctx.tech)
+      unresolved.clear()
+      // the cells that used them are walked once more, now that the PDK's cells are known
+      for (const name of cells.keys()) queue.push(name)
+      visit()
+    }
+    missing = [...unresolved]
+    const tech = this.techs_.get(ctx.tech)
+    return this.describe(ctx, tech, topName, cells, missing)
+  }
+
+  describe(ctx, tech, topName, cells, missing) {
+    const t = techFor(ctx.tech)
+    const planeOf = new Map(tech.planes.map((p, i) => [p, i]))
+    const style = (name) => {
+      const d = tech.dstyles[name]
+      if (!d) return null
+      const color = hex(d.color)
+      const rows = d.fill === 'stipple' && tech.stipples[d.stipple] ? stippleRows(tech.stipples[d.stipple]) : null
+      const fill = d.fill === 'solid' ? 'solid' : d.fill === 'stipple' ? (rows ? 'pattern' : 'solid') : d.fill === 'cross' ? 'cross' : 'hollow'
+      return { color, fill, rows, frame: d.outline || fill === 'hollow' || fill === 'cross' ? color : null }
+    }
+    const order = tech.types.map((ty, i) => ({ ty, i })).sort((a, b) => (planeOf.get(a.ty.plane) ?? 99) - (planeOf.get(b.ty.plane) ?? 99) || a.i - b.i)
+    const layers = order.map(({ ty }) => ({
+      id: ty.name, name: ty.name, alias: ty.aliases.join(', '), group: ty.plane, used: false, visible: true,
+      styles: (tech.styles[ty.name] || []).map(style).filter(Boolean),
+    }))
+    const byId = new Map(layers.map((l) => [l.id, l]))
+    for (const l of layers) if (!l.styles.length) l.styles = [{ color: '#9aa0a6', fill: 'hollow', rows: null, frame: '#9aa0a6' }]
+    const unknown = new Set()
+    const layerOf = (name) => {
+      const id = tech.alias[name] || name
+      let l = byId.get(id)
+      if (!l) {
+        l = { id, name: id, alias: '', group: 'not in the technology', used: false, visible: true, unknown: true, styles: [{ color: '#9aa0a6', fill: 'hollow', rows: null, frame: '#9aa0a6' }] }
+        byId.set(id, l)
+        layers.push(l)
+        unknown.add(id)
+      }
+      l.used = true
+      return l.id
+    }
+
+    const shapes = {}
+    const tree = {}
+    for (const [name, { parsed }] of cells) {
+      // micrometres per unit of this file: lambda per unit times the size of a lambda
+      const u = (parsed.scale[0] / parsed.scale[1]) * (tech.scaleNm || 10) / 1000
+      const r = (v) => Math.round(v * u * 1e5) / 1e5
+      const rects = {}
+      for (const [layer, list] of Object.entries(parsed.layers)) {
+        if (!list.length) continue
+        const id = layerOf(layer)
+        const into = (rects[id] ||= [])
+        for (const v of list) into.push(r(v))
+      }
+      const tris = {}
+      for (const [layer, list] of Object.entries(parsed.tris)) {
+        const id = layerOf(layer)
+        tris[id] = (tris[id] || []).concat(list.map(([x1, y1, x2, y2, d]) => [r(x1), r(y1), r(x2), r(y2), d]))
+      }
+      const uses = parsed.uses.map((us) => {
+        const child = cells.get(us.cell)
+        // the placement moves in this file's units; the child's own box is in the child's
+        const cu = child ? (child.parsed.scale[0] / child.parsed.scale[1]) * (tech.scaleNm || 10) / 1000 : u
+        const a = us.array
+        return {
+          cell: us.cell, inst: us.inst, missing: !child,
+          t: [us.t[0], us.t[1], r(us.t[2]), us.t[3], us.t[4], r(us.t[5])],
+          nx: a ? Math.abs(a[1] - a[0]) + 1 : 1, ny: a ? Math.abs(a[4] - a[3]) + 1 : 1,
+          dx: a ? Math.round(a[2] * cu * 1e5) / 1e5 : 0, dy: a ? Math.round(a[5] * cu * 1e5) / 1e5 : 0,
+          box: us.box ? us.box.map((v) => Math.round(v * cu * 1e5) / 1e5) : null,
+        }
+      })
+      const labels = parsed.labels.map((l) => ({ layer: tech.alias[l.layer] || l.layer, box: l.box.map(r), text: l.text, port: l.port !== null }))
+      const fixed = /^\s*(-?\d+)\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)/.exec(parsed.props.FIXED_BBOX || '')
+      shapes[name] = { rects, tris, uses, labels, fixed: fixed ? fixed.slice(1, 5).map((v) => r(Number(v))) : null }
+      tree[name] = [...new Set(parsed.uses.map((us) => us.cell))].sort()
+    }
+    for (const m of missing) tree[m] ||= []
+
+    const notes = []
+    const top = cells.get(topName).parsed
+    if (top.tech && techFor(top.tech) && techFor(top.tech).key !== ctx.tech) notes.push(`The file says tech ${top.tech}; it is drawn with the layers of ${ctx.tech}.`)
+    else if (top.tech && top.tech !== tech.tech) notes.push(`The file says tech ${top.tech}; the ${ctx.tech} image has ${tech.tech}.`)
+    if (unknown.size) notes.push(`${unknown.size} layer${unknown.size > 1 ? 's' : ''} of this layout ${unknown.size > 1 ? 'are' : 'is'} not in the ${tech.tech} technology: ${[...unknown].slice(0, 6).join(', ')}${unknown.size > 6 ? '…' : ''}.`)
+    if (missing.length) notes.push(`${missing.length} cell${missing.length > 1 ? 's were' : ' was'} not found and ${missing.length > 1 ? 'are' : 'is'} drawn as a box: ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '…' : ''}.`)
+    if (!tech.scaleNm) notes.push('The technology does not say how large a lambda is; 10 nm is assumed.')
+    const fromPdk = [...cells.values()].filter((c) => c.from === 'pdk').length
+    return {
+      kind: 'vector', tool: 'Magic', title: path.basename(ctx.file), tech: ctx.tech, techLabel: t ? t.label : ctx.tech,
+      unit: 'µm', cell: topName, top: [topName], cells: tree, cellCount: cells.size, box: null, levels: 1,
+      layers, shapes, note: notes.join(' '), background: hex(tech.background),
+      chip: `Magic · ${path.basename(tech.file)} · λ ${tech.scaleNm || '?'} nm${fromPdk ? ` · ${fromPdk} PDK cell${fromPdk > 1 ? 's' : ''}` : ''}`,
+    }
+  }
+
+  async call(ctx, op) { throw new Error(`unknown request ${op}`) }
+  close() {}
+  running() { return [] }
+  dispose() {}
+}
+
+module.exports = { MagicBackend }

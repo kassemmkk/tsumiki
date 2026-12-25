@@ -1,0 +1,224 @@
+## Quickstart
+
+### On this Mac: tools from the nc-apps image
+
+Magic, Netgen, ngspice, KLayout, bubblewrap, the SKY130 PDK and the Python environment are the image's, reached through nc-apps' launcher `ncc`. The code that runs is this checkout's. Nothing below needs installing on the machine beyond what [What the Workspace Needs to Run](#what-the-workspace-needs-to-run) lists.
+
+```bash
+ncc -i tsumiki-example --example ota_2stage_miller --out-dir runs/ota_miller   # compile, DRC, LVS, RC-PEX of a shipped example
+ncc -i tsumiki-run python3 -m unittest discover -s tests                        # the unit and end-to-end tests
+scripts/nc_tsumiki.sh --help                                                    # every command and setting
+```
+
+The first compiles [`examples/ota_2stage_miller.py`](examples/ota_2stage_miller.py) inside the fail-closed sandbox, runs Magic DRC + Netgen LVS + structural/constraint/density checks, extracts full native R+C parasitics, and simulates the AC open-loop & DC follower `ngspice` testbenches.
+
+| Command (`ncc -i ...`) | Runs | Use |
+| :--- | :--- | :--- |
+| `tsumiki-example` | `examples/run_example.py` | compile and sign off a shipped example |
+| `tsumiki-models` | `eval/models.py` | list `models.toml`; `--ping` sends each model a one-word request |
+| `tsumiki-eval` | `eval/eval_vllm.py` | one model on one task file, multi-round |
+| `tsumiki-compare` | `eval/compare_models.py` | several models on the same task file, one table |
+| `tsumiki-eval-hier` | `eval/eval_hier_vllm.py` | hierarchical flow for the subsystem tasks |
+| `tsumiki-baseline` | `eval/eval_non_llm.py` | `--mode row_placer` or `random_legal`, no model |
+| `tsumiki-grade` | `verifier/grade_one.py` | grade one program from a `GRADE_REQ.json` |
+| `tsumiki-gui` | `gui.server` | the web workbench on `http://127.0.0.1:7860` |
+| `tsumiki-run CMD` | any program | TSUMIKI's Python, this checkout importable, the sandbox working |
+
+`scripts/nc_tsumiki.sh COMMAND` is the same as `ncc -i COMMAND`, from anywhere in the checkout.
+
+### On a Linux machine with its own tools (the upstream path)
+
+Running the Python files directly is refused outside the image, because the verifier takes its tools from the image only. `TSUMIKI_HOST_TOOLS=1` lifts that for a Linux machine set up as in steps 1 and 2. The sandbox needs Linux, so this path does not apply to the Mac itself.
+
+#### 1. Install Open-Source EDA Tools & SKY130A PDK (Linux Required for Sandbox)
+
+TSUMIKI relies on standard open-source SKY130 tooling:
+- **Magic** (native DRC + LVS / native R+C extraction)
+- **Netgen** (LVS)
+- **ngspice** (post-layout RC-PEX simulation, KLU recommended)
+- **SKY130A PDK** (e.g., via [Volare](https://github.com/efabless/volare) or OpenLane)
+- **bubblewrap (`bwrap`)** + `libseccomp` (**Linux only** — fail-closed execution sandbox)
+
+Configure your SKY130 environment (standard OpenLane / Volare convention):
+
+```bash
+export TSUMIKI_HOST_TOOLS=1          # use this machine's tools and PDK, not the nc-apps image
+export PDK_ROOT=/path/to/volare/sky130/versions/<pdk_hash>
+export PDK=sky130A
+# Optional overrides if tools/files are in custom locations:
+# export SKY130_MAGIC_TECH=$PDK_ROOT/$PDK/libs.tech/magic/sky130A.tech
+# export SKY130_MAGIC_RC=$PDK_ROOT/$PDK/libs.tech/magic/sky130A.magicrc
+# export SKY130_NETGEN_SETUP=$PDK_ROOT/$PDK/libs.tech/netgen/sky130A_setup.tcl
+# export SKY130_SPICE_LIB=$PDK_ROOT/$PDK/libs.tech/ngspice/sky130.lib.spice
+# export MAGIC_BIN=magic NETGEN_BIN=netgen NGSPICE_BIN=ngspice
+```
+
+#### 2. Install Python Package
+
+```bash
+git clone https://github.com/Keio-CSG/tsumiki.git
+cd tsumiki
+pip install -e ".[dev]"
+```
+
+#### 3. Run the End-to-End 2-Stage Miller OTA Example (GDS + Magic DRC + Netgen LVS + ngspice RC-PEX)
+
+```bash
+python examples/run_example.py --example ota_2stage_miller
+```
+
+#### 4. Run Unit & End-to-End Tests
+
+```bash
+pytest tests/test_unit.py
+pytest tests/test_smoke_e2e.py
+```
+
+---
+
+## Models: Local and Hosted, Side by Side
+
+Every model, local or hosted, is one named entry in `models.toml`, and every eval command takes `--model NAME`. That is what lets a local MLX model and a hosted API run on the same tasks, seeds and rounds and land in one table. [`docs/MODELS.md`](docs/MODELS.md) has the full reference; these are the steps.
+
+```mermaid
+flowchart LR
+    B["1 Build<br/>build_tsumiki_mlx.sh"]
+    S["2 Serve<br/>serve_tsumiki_mlx.sh"]
+    T["3 Name<br/>models.toml"]
+    K["4 Key<br/>export ..._API_KEY"]
+    P["5 Check<br/>tsumiki-models --ping"]
+    C["6 Compare<br/>tsumiki-compare"]
+    R["COMPARISON.md"]
+    B --> S
+    S --> T
+    T --> K
+    K --> P
+    P --> C
+    C --> R
+```
+
+**1. Build the local models (once).** Needs `hf`, `uv` and `mlx_lm` (`brew install mlx-lm`). The script downloads the base model and the LoRA adapter, merges them and converts to MLX, into `$TSUMIKI_MODELS_DIR` (default `/Volumes/xwz/experiments-llm/models`):
+
+```bash
+scripts/build_tsumiki_mlx.sh --list          # the variants and their sizes
+scripts/build_tsumiki_mlx.sh 9b-8bit 9b-4bit
+```
+
+**2. Start the local server and leave it running**, in a terminal of its own, on the Mac (not in the container):
+
+```bash
+scripts/serve_tsumiki_mlx.sh 9b-8bit         # http://127.0.0.1:8000/v1
+curl -s http://127.0.0.1:8000/v1/models      # from another terminal: lists the built models
+scripts/chat_mlx.py 9b-8bit                  # optional: talk to it
+```
+
+One server serves every built variant: it loads the model a request names and unloads the previous one.
+
+**3. Name the models.** Copy the example and edit it. `models.toml` is git-ignored because it may hold keys.
+
+```bash
+cp models.example.toml models.toml
+```
+
+```toml
+# A local model: the server from step 2. `model` is the folder the server loads.
+[models.tsumiki-9b-8bit]
+base_url = "http://127.0.0.1:8000/v1"
+model = "/Volumes/xwz/experiments-llm/models/tsumiki-9b-mlx-8bit"
+local = true
+concurrency = 2
+timeout = 1800
+
+# A hosted model with the Anthropic API.
+[models.claude]
+api = "anthropic"
+base_url = "https://api.anthropic.com"
+model = "claude-opus-5-5"
+api_key_env = "ANTHROPIC_API_KEY"
+concurrency = 8
+
+# A hosted model behind an OpenAI-style API or gateway.
+[models.gateway]
+base_url = "https://YOUR-GATEWAY/v1"
+model = "MODEL-ID"
+api_key_env = "GATEWAY_API_KEY"
+drop = ["top_p"]            # request fields this endpoint rejects, if any
+```
+
+Write `127.0.0.1` for a server on the Mac; inside the container the eval scripts turn it into `host.docker.internal` themselves.
+
+**4. Give the key to the shell that will run `ncc`.** Only variables whose names end in `_API_KEY` (and those starting with `TSUMIKI_`) are passed into the container, so name the variable in `api_key_env` accordingly:
+
+```bash
+export ANTHROPIC_API_KEY=...
+```
+
+**5. Check that every model answers:**
+
+```bash
+ncc -i tsumiki-models --ping
+#   tsumiki-9b-8bit   openai     /Volumes/.../tsumiki-9b-mlx-8bit  @ http://host.docker.internal:8000/v1  -> 'ok'
+#   claude            anthropic  claude-opus-5-5  @ https://api.anthropic.com  -> 'ok'
+```
+
+**6. Compare.** Start small, then run the real thing:
+
+```bash
+# a first look: 3 tasks, 2 rounds, 1 seed
+ncc -i tsumiki-compare --models tsumiki-9b-8bit,claude \
+    --tasks-json benchmarks/easy_108.json --out-dir runs/cmp_try --limit 3 --rounds 2 --seeds 1
+
+# the full budget of the paper: 4 seeds, up to 5 rounds
+ncc -i tsumiki-compare --models tsumiki-9b-8bit,claude \
+    --tasks-json benchmarks/easy_108.json --out-dir runs/cmp_easy \
+    -- --thinking-mode repair_only
+```
+
+`tsumiki-compare` runs the models one after another into `runs/cmp_easy/MODEL/` and writes `runs/cmp_easy/COMPARISON.md` and `COMPARISON.json`. Arguments after `--` go to every eval. A rerun continues where it stopped.
+
+**Both at the same time.** A local and a hosted model do not share a model server, so they can run together. Start one eval per model, each in its own terminal, into the folder `tsumiki-compare` would use, then build the table from what is on disk:
+
+```bash
+# terminal A
+ncc -i tsumiki-eval --model tsumiki-9b-8bit --tasks-json benchmarks/easy_108.json \
+    --out-dir runs/cmp_easy/tsumiki-9b-8bit --rounds 5 --seeds 4 --thinking-mode repair_only
+# terminal B
+ncc -i tsumiki-eval --model claude --tasks-json benchmarks/easy_108.json \
+    --out-dir runs/cmp_easy/claude --rounds 5 --seeds 4
+# when both are done
+ncc -i tsumiki-compare --report-only --models tsumiki-9b-8bit,claude \
+    --tasks-json benchmarks/easy_108.json --out-dir runs/cmp_easy --rounds 5 --seeds 4
+```
+
+Give `--report-only` the same `--rounds`, `--seeds` and `--limit` as the runs: it prints them in the table's heading and does not read them back. Two local models should still go one after the other, since the one server would swap models on every request. Both evals grade on the Mac's CPU, eight gradings at a time each by default (`--grade-workers`).
+
+---
+
+## Your Own Test Circuits
+
+Circuits you want to evaluate models on go under [`suites/`](suites/), one folder per circuit, grouped by technology and collection:
+
+```
+suites/<technology>/<collection>/<circuit>/
+    task.json           the circuit as the model is given it
+    netlist.spice       the same netlist as a file
+    pex_manifest.json   optional: post-layout tests and their limits
+    tb/*.spice          optional: one ngspice testbench per test
+```
+
+[`eval/suite.py`](eval/suite.py) imports netlists into that form, checks them and builds the task file the eval commands take:
+
+```bash
+ncc -i tsumiki-run python3 -m eval.suite import-netlist my_amp.spice --to suites/sky130A/mine
+ncc -i tsumiki-run python3 -m eval.suite list
+ncc -i tsumiki-run python3 -m eval.suite check suites/sky130A/mine
+ncc -i tsumiki-run python3 -m eval.suite build suites/sky130A/mine --out runs/suites/mine.json
+
+ncc -i tsumiki-compare --models tsumiki-9b-8bit,claude \
+    --tasks-json runs/suites/mine.json --out-dir runs/cmp_mine
+```
+
+[`docs/EVALUATION.md`](docs/EVALUATION.md) describes the folder and how to add circuits, and [`docs/TESTBENCHES.md`](docs/TESTBENCHES.md) the testbench packages. The compiler and the verifier are SKY130-only today: one backend, [`tsumiki/backends/sky130_backend.py`](tsumiki/backends/sky130_backend.py), which builds the `nfet`/`pfet` families (`01v8`, `lvt`, `hvt`, `g5v0d10v5`, `nvt`), `cap_mim_m3_1` and `res_high_po_0p35`/`0p69`. A circuit drawn in another PDK has to be ported first; [`examples/amp_e1/make_amp_e1_task.py`](examples/amp_e1/make_amp_e1_task.py) is a worked port of a gf180mcuD amplifier (`amp_e1.spice` at the repository root).
+
+---
+

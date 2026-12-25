@@ -1,0 +1,1173 @@
+// The layout panel of both extensions. It shows one layout in one of two ways:
+//
+//   raster  the host draws the picture (real KLayout in the PDK image) for the part in view;
+//           panning and zooming move the last picture at once and ask for a sharp one
+//   vector  the host sent the rectangles (a Magic layout); they are drawn here
+//
+// Around the picture, both get the same tools: technology list, cell tree, layer table with
+// the technology's names and patterns, hierarchy depth, rulers that snap to shapes, and
+// "what is here" on a click.
+(function () {
+  'use strict'
+
+  // ------------------------------------------------------------------ host bridge
+  const vs = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null
+  let seq = 0
+  const waiting = new Map()
+  function post(m) {
+    if (vs) { vs.postMessage(m); return }
+    // outside the IDE (scripts/dev.mjs): the answers come back with the request
+    fetch('/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) })
+      .then((r) => r.json()).then((list) => list.forEach(onMessage))
+      .catch((e) => onMessage(m.id ? { id: m.id, error: String(e) } : { event: 'error', message: String(e) }))
+  }
+  function call(op, args) {
+    return new Promise((resolve, reject) => {
+      const id = ++seq
+      waiting.set(id, { resolve, reject })
+      post({ id, op, args })
+    })
+  }
+  window.addEventListener('message', (e) => onMessage(e.data))
+
+  // ------------------------------------------------------------------ state
+  const S = {
+    doc: null,
+    view: { cx: 0, cy: 0, k: 1 }, // centre in world units, pixels per unit
+    hidden: new Set(), // layer ids
+    depth: null, // hierarchy levels drawn below the cell; null = all
+    texts: true,
+    grid: false,
+    light: false,
+    usedOnly: true,
+    layerFilter: '',
+    cellFilter: '',
+    open: new Set(), // expanded rows of the cell tree, by path
+    panels: { cells: true, layers: true },
+    tool: 'pan',
+    rulers: [],
+    ruler: null, // the one being drawn
+    band: null, // zoom box being dragged, in screen pixels
+    picked: null, // { shapes, index, more }
+    mouse: null, // world position of the pointer
+    img: null, // raster: { bmp, box }
+    flat: null, // vector: the cell flattened to the depth
+    busy: 0,
+    renderMs: null,
+  }
+  let W = 0
+  let H = 0
+  let dpr = 1
+  let frame = 0
+
+  // ------------------------------------------------------------------ DOM
+  const ICON = {
+    fit: '<path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/>',
+    plus: '<path d="M8 3v10M3 8h10"/>',
+    minus: '<path d="M3 8h10"/>',
+    ruler: '<path d="M1.5 11.5l10-10 3 3-10 10zM4.5 8.5l1.5 1.5M7 6l1.5 1.5M9.5 3.5L11 5"/>',
+    text: '<path d="M3 4V3h10v1M8 3v10M6 13h4"/>',
+    grid: '<path d="M2 2h12v12H2zM2 6h12M2 10h12M6 2v12M10 2v12"/>',
+    sun: '<circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M13 3l-1.4 1.4M4.4 11.6L3 13"/>',
+    tree: '<path d="M3 2v9h4M3 6h4M9 5h5M9 11h5"/>',
+    layers: '<path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"/>',
+    reload: '<path d="M13 8a5 5 0 1 1-1.5-3.5M13 2v3h-3"/>',
+    up: '<path d="M8 13V3M4 7l4-4 4 4"/>',
+  }
+  const icon = (n) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e }
+  const $ = (id) => document.getElementById(id)
+
+  document.body.innerHTML = `
+  <div class="app">
+    <header class="bar">
+      <span class="brand" id="brand"></span>
+      <label class="field" title="The technology this layout is shown with: its layer names, colours and patterns"><span>Technology</span><select id="tech"></select></label>
+      <span class="sep"></span>
+      <button id="b-fit" title="Fit the cell in the view (F)">${icon('fit')}</button>
+      <button id="b-in" title="Zoom in (+)">${icon('plus')}</button>
+      <button id="b-out" title="Zoom out (−)">${icon('minus')}</button>
+      <span class="sep"></span>
+      <span class="depth" title="How many levels of the hierarchy are drawn. Cells below are shown as boxes.  [ and ]">
+        <span class="lbl">Depth</span><button id="b-shallow">${icon('minus')}</button><b id="depth">all</b><button id="b-deep">${icon('plus')}</button>
+      </span>
+      <span class="sep"></span>
+      <button id="b-ruler" class="toggle" title="Ruler: click two points, they snap to the shapes (R). Esc removes the rulers.">${icon('ruler')}<span>Ruler</span></button>
+      <button id="b-text" class="toggle" title="Show labels (T)">${icon('text')}</button>
+      <button id="b-grid" class="toggle" title="Show a grid (G)">${icon('grid')}</button>
+      <button id="b-light" class="toggle" title="Light background (B)">${icon('sun')}</button>
+      <button id="b-reload" title="Read the file again">${icon('reload')}</button>
+      <span class="grow"></span>
+      <span class="chip" id="chip"></span>
+      <button id="b-cells" class="toggle" title="Cells (C)">${icon('tree')}</button>
+      <button id="b-layers" class="toggle" title="Layers (L)">${icon('layers')}</button>
+    </header>
+    <main>
+      <aside class="panel" id="p-cells">
+        <div class="phead"><span>Cells</span><span class="count" id="cellcount"></span></div>
+        <input class="filter" id="cellfilter" placeholder="Find a cell" spellcheck="false">
+        <div class="list" id="cells"></div>
+      </aside>
+      <div class="grip" id="g-cells" title="Drag to resize"></div>
+      <section class="stage" id="stage">
+        <canvas id="canvas"></canvas>
+        <div class="crumb" id="crumb"></div>
+        <div class="note" id="note"></div>
+        <div class="card" id="card"></div>
+        <div class="veil" id="veil"><div class="spinner"></div><div class="veiltext" id="veiltext"></div><button id="b-retry">Try again</button></div>
+      </section>
+      <div class="grip" id="g-layers" title="Drag to resize"></div>
+      <aside class="panel" id="p-layers">
+        <div class="phead"><span>Layers</span><span class="count" id="layercount"></span></div>
+        <input class="filter" id="layerfilter" placeholder="Find a layer by name or number" spellcheck="false">
+        <div class="ptools">
+          <button id="b-all" title="Show every layer">All</button><button id="b-none" title="Hide every layer">None</button>
+          <label title="List only the layers this layout uses"><input type="checkbox" id="usedonly" checked> In this layout</label>
+        </div>
+        <div class="list" id="layers"></div>
+        <div class="hint">Click a layer to hide or show it. Alt-click shows it alone.</div>
+      </aside>
+    </main>
+    <footer class="status">
+      <span class="coords" id="coords"></span>
+      <span class="sel" id="sel"></span>
+      <span class="grow"></span>
+      <span id="size"></span>
+      <span id="timing"></span>
+    </footer>
+  </div>`
+
+  const canvas = $('canvas')
+  const ctx = canvas.getContext('2d')
+  const stage = $('stage')
+
+  // ------------------------------------------------------------------ geometry helpers
+  const sx = (x) => (x - S.view.cx) * S.view.k + W / 2
+  const sy = (y) => H / 2 - (y - S.view.cy) * S.view.k
+  const wx = (px) => (px - W / 2) / S.view.k + S.view.cx
+  const wy = (py) => (H / 2 - py) / S.view.k + S.view.cy
+  const viewBox = () => [wx(0), wy(H), wx(W), wy(0)]
+
+  /** a length in the layout's unit, with the digits that matter at the current zoom */
+  function fmt(v) {
+    const a = Math.abs(v)
+    const d = a >= 1000 ? 1 : a >= 100 ? 2 : 3
+    return (Math.round(v * 10 ** d) / 10 ** d).toFixed(d)
+  }
+  const fmtExact = (v) => String(Math.round(v * 1e4) / 1e4)
+
+  function nice(v) {
+    const p = 10 ** Math.floor(Math.log10(v))
+    const m = v / p
+    return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p
+  }
+
+  // ------------------------------------------------------------------ vector layouts
+  /**
+   * The cell with the cells it uses put in place, down to `depth` levels (null: all of them).
+   * Rectangles per layer as [x1, y1, x2, y2, …]; what is cut off by the depth, or was not
+   * found, becomes a frame with the cell's name.
+   */
+  function flatten(doc, cellName, depth) {
+    const LIMIT = 3000000
+    const out = { rects: new Map(), src: new Map(), polys: new Map(), frames: [], labels: [], sources: [], box: null, count: 0, cut: false, levels: 1 }
+    const boxes = new Map()
+    const levelsOf = new Map()
+    const bboxOf = (name, seen) => {
+      if (boxes.has(name)) return boxes.get(name)
+      const c = doc.shapes[name]
+      let b = null
+      const add = (x1, y1, x2, y2) => { b = b ? [Math.min(b[0], x1), Math.min(b[1], y1), Math.max(b[2], x2), Math.max(b[3], y2)] : [x1, y1, x2, y2] }
+      let lev = 1
+      if (c && !seen.has(name)) {
+        seen.add(name)
+        for (const arr of Object.values(c.rects)) for (let i = 0; i < arr.length; i += 4) add(arr[i], arr[i + 1], arr[i + 2], arr[i + 3])
+        for (const list of Object.values(c.tris)) for (const t of list) add(t[0], t[1], t[2], t[3])
+        for (const u of c.uses) {
+          const cb = (doc.shapes[u.cell] ? bboxOf(u.cell, seen) : null) || u.box
+          if (doc.shapes[u.cell]) lev = Math.max(lev, 1 + (levelsOf.get(u.cell) || 1))
+          if (!cb) continue
+          for (const [ix, iy] of [[0, 0], [u.nx - 1, u.ny - 1]]) {
+            const r = tr(u.t, cb[0] + ix * u.dx, cb[1] + iy * u.dy, cb[2] + ix * u.dx, cb[3] + iy * u.dy)
+            add(r[0], r[1], r[2], r[3])
+          }
+        }
+        seen.delete(name)
+      }
+      boxes.set(name, b)
+      levelsOf.set(name, lev)
+      return b
+    }
+    /** a box through a placement [a b c d e f]: x' = a x + b y + c, y' = d x + e y + f */
+    function tr(t, x1, y1, x2, y2) {
+      const ax = t[0] * x1 + t[1] * y1 + t[2]
+      const ay = t[3] * x1 + t[4] * y1 + t[5]
+      const bx = t[0] * x2 + t[1] * y2 + t[2]
+      const by = t[3] * x2 + t[4] * y2 + t[5]
+      return [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)]
+    }
+    const mul = (p, q) => [
+      p[0] * q[0] + p[1] * q[3], p[0] * q[1] + p[1] * q[4], p[0] * q[2] + p[1] * q[5] + p[2],
+      p[3] * q[0] + p[4] * q[3], p[3] * q[1] + p[4] * q[4], p[3] * q[2] + p[4] * q[5] + p[5],
+    ]
+    const put = (id, r, s) => {
+      let a = out.rects.get(id)
+      if (!a) { a = []; out.rects.set(id, a); out.src.set(id, []) }
+      a.push(r[0], r[1], r[2], r[3])
+      out.src.get(id).push(s)
+      out.count++
+    }
+    const walk = (name, t, level, pathName, stack) => {
+      const c = doc.shapes[name]
+      if (!c || out.count > LIMIT) { if (c) out.cut = true; return }
+      const s = out.sources.push(pathName ? `${pathName} (${name})` : name) - 1
+      for (const [id, arr] of Object.entries(c.rects)) {
+        for (let i = 0; i < arr.length; i += 4) put(id, tr(t, arr[i], arr[i + 1], arr[i + 2], arr[i + 3]), s)
+      }
+      for (const [id, list] of Object.entries(c.tris)) {
+        for (const [x1, y1, x2, y2, d] of list) {
+          const south = d.includes('s')
+          const east = d.includes('e')
+          const corner = [east ? x2 : x1, south ? y1 : y2]
+          const pts = [corner, [east ? x1 : x2, corner[1]], [corner[0], south ? y2 : y1]]
+          const poly = pts.map(([x, y]) => [t[0] * x + t[1] * y + t[2], t[3] * x + t[4] * y + t[5]])
+          if (!out.polys.has(id)) out.polys.set(id, [])
+          out.polys.get(id).push(poly)
+        }
+      }
+      for (const l of c.labels) {
+        const r = tr(t, l.box[0], l.box[1], l.box[2], l.box[3])
+        out.labels.push({ x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, box: r, text: l.text, port: l.port, layer: l.layer, top: level === 0 })
+      }
+      for (const u of c.uses) {
+        const child = doc.shapes[u.cell]
+        const cb = (child ? bboxOf(u.cell, new Set()) : null) || u.box
+        for (let ix = 0; ix < u.nx; ix++) {
+          for (let iy = 0; iy < u.ny; iy++) {
+            const tu = mul(t, mul(u.t, [1, 0, ix * u.dx, 0, 1, iy * u.dy]))
+            const instName = (pathName ? `${pathName}/` : '') + u.inst + (u.nx > 1 || u.ny > 1 ? `[${ix},${iy}]` : '')
+            const deeper = child && !stack.includes(u.cell) && (depth === null || level < depth)
+            if (deeper) walk(u.cell, tu, level + 1, instName, [...stack, u.cell])
+            else if (cb) { const r = tr(tu, cb[0], cb[1], cb[2], cb[3]); out.frames.push({ box: r, name: u.cell, inst: u.inst, missing: !child }) }
+          }
+        }
+      }
+    }
+    out.box = bboxOf(cellName, new Set()) || [0, 0, 1, 1]
+    out.levels = levelsOf.get(cellName) || 1
+    walk(cellName, [1, 0, 0, 0, 1, 0], 0, '', [cellName])
+    for (const [id, a] of out.rects) out.rects.set(id, Float64Array.from(a))
+    const top = doc.shapes[cellName]
+    out.fixed = top && top.fixed
+    return out
+  }
+
+  function reflat() {
+    const d = S.doc
+    if (!d || d.kind !== 'vector') return
+    S.flat = flatten(d, d.cell, S.depth)
+    d.box = S.flat.box
+    d.levels = S.flat.levels
+  }
+
+  // ------------------------------------------------------------------ patterns and swatches
+  const patterns = new Map()
+  /** a stipple (rows of `*` and `.`) in one colour, as a canvas pattern in screen pixels */
+  function patternFor(rows, color) {
+    const key = `${color}|${dpr}|${rows.join('/')}`
+    let p = patterns.get(key)
+    if (p) return p
+    const h = rows.length
+    const w = Math.max(...rows.map((r) => r.length))
+    const s = Math.max(1, Math.round(dpr))
+    const c = document.createElement('canvas')
+    c.width = w * s
+    c.height = h * s
+    const g = c.getContext('2d')
+    g.fillStyle = color
+    rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '*') g.fillRect(x * s, y * s, s, s) })
+    p = ctx.createPattern(c, 'repeat')
+    // one bit of the stipple is one screen pixel (two device pixels on a dense display)
+    p.setTransform(new DOMMatrix().scale(1 / dpr))
+    patterns.set(key, p)
+    return p
+  }
+
+  const bg = () => (S.light ? (S.doc && S.doc.kind === 'vector' && S.doc.background) || '#ffffff' : '#000000')
+  const ink = () => (S.light ? '#111111' : '#ffffff')
+  /** a layer colour as it is drawn: Magic's inks are made for its light background, so on a
+   *  dark one the black ones are drawn light */
+  function shade(color) {
+    if (S.light || !S.doc || S.doc.kind !== 'vector') return color
+    const n = parseInt(color.slice(1), 16)
+    const lum = 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)
+    return lum < 45 ? '#c8c8c8' : color
+  }
+
+  function swatch(layer) {
+    const c = document.createElement('canvas')
+    const w = 30
+    const h = 16
+    c.width = w * dpr
+    c.height = h * dpr
+    c.className = 'sw'
+    const g = c.getContext('2d')
+    g.scale(dpr, dpr)
+    g.fillStyle = bg()
+    g.fillRect(0, 0, w, h)
+    for (const raw of layer.styles) {
+      const st = { ...raw, color: shade(raw.color), frame: raw.frame && shade(raw.frame) }
+      if (st.fill === 'solid') { g.globalAlpha = S.doc.kind === 'vector' ? 0.85 : 1; g.fillStyle = st.color; g.fillRect(0, 0, w, h); g.globalAlpha = 1 }
+      else if (st.fill === 'pattern' && st.rows) {
+        const key = st.rows
+        const s = 1
+        g.fillStyle = st.color
+        for (let y = 0; y < h; y++) { const row = key[y % key.length]; for (let x = 0; x < w; x++) if (row[x % row.length] === '*') g.fillRect(x * s, y * s, s, s) }
+      } else if (st.fill === 'cross') {
+        g.strokeStyle = st.color; g.lineWidth = 1
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(w, h); g.moveTo(0, h); g.lineTo(w, 0); g.stroke()
+      }
+      if (st.frame) { g.strokeStyle = st.frame; g.lineWidth = 2; g.strokeRect(0, 0, w, h) }
+    }
+    return c
+  }
+
+  // ------------------------------------------------------------------ drawing
+  function resize() {
+    const r = stage.getBoundingClientRect()
+    const nd = window.devicePixelRatio || 1
+    if (Math.round(r.width) === W && Math.round(r.height) === H && nd === dpr) return
+    W = Math.max(1, Math.round(r.width))
+    H = Math.max(1, Math.round(r.height))
+    dpr = nd
+    canvas.width = Math.round(W * dpr)
+    canvas.height = Math.round(H * dpr)
+    canvas.style.width = `${W}px`
+    canvas.style.height = `${H}px`
+    draw()
+    wantPicture()
+  }
+
+  function draw() {
+    if (frame) return
+    frame = requestAnimationFrame(() => { frame = 0; paint() })
+  }
+
+  function paint() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.globalAlpha = 1
+    ctx.fillStyle = bg()
+    ctx.fillRect(0, 0, W, H)
+    const d = S.doc
+    if (!d) return
+    if (S.grid) paintGrid()
+    if (d.kind === 'raster') paintRaster()
+    else paintVector()
+    paintOverlay()
+  }
+
+  function paintRaster() {
+    const im = S.img
+    if (!im) return
+    const [x1, y1, x2, y2] = im.box
+    const dx = sx(x1)
+    const dy = sy(y2)
+    const dw = (x2 - x1) * S.view.k
+    const dh = (y2 - y1) * S.view.k
+    // KLayout's picture carries its own background: with a grid under it, only the shapes show
+    ctx.imageSmoothingEnabled = Math.abs(dw - W) > 0.5 || !im.sharp
+    if (S.grid) ctx.globalCompositeOperation = S.light ? 'multiply' : 'lighten'
+    ctx.drawImage(im.bmp, dx, dy, dw, dh)
+    ctx.globalCompositeOperation = 'source-over'
+  }
+
+  function paintVector() {
+    const f = S.flat
+    if (!f) return
+    const [vx1, vy1, vx2, vy2] = viewBox()
+    const k = S.view.k
+    const { cx, cy } = S.view
+    const hw = W / 2
+    const hh = H / 2
+    for (const layer of S.doc.layers) {
+      if (S.hidden.has(layer.id)) continue
+      const arr = f.rects.get(layer.id)
+      const polys = f.polys.get(layer.id)
+      if (!arr && !polys) continue
+      const p = new Path2D()
+      const cross = layer.styles.some((s) => s.fill === 'cross') ? new Path2D() : null
+      let any = false
+      if (arr) {
+        for (let i = 0; i < arr.length; i += 4) {
+          if (arr[i + 2] < vx1 || arr[i] > vx2 || arr[i + 3] < vy1 || arr[i + 1] > vy2) continue
+          const ax = Math.round((arr[i] - cx) * k + hw)
+          const bx = Math.round((arr[i + 2] - cx) * k + hw)
+          const ay = Math.round(hh - (arr[i + 3] - cy) * k)
+          const by = Math.round(hh - (arr[i + 1] - cy) * k)
+          p.rect(ax, ay, Math.max(1, bx - ax), Math.max(1, by - ay))
+          if (cross && bx - ax > 3 && by - ay > 3) { cross.moveTo(ax, ay); cross.lineTo(bx, by); cross.moveTo(ax, by); cross.lineTo(bx, ay) }
+          any = true
+        }
+      }
+      if (polys) {
+        for (const poly of polys) {
+          p.moveTo(sx(poly[0][0]), sy(poly[0][1]))
+          for (let i = 1; i < poly.length; i++) p.lineTo(sx(poly[i][0]), sy(poly[i][1]))
+          p.closePath()
+          any = true
+        }
+      }
+      if (!any) continue
+      for (const st of layer.styles) {
+        const color = shade(st.color)
+        if (st.fill === 'solid') { ctx.globalAlpha = 0.8; ctx.fillStyle = color; ctx.fill(p); ctx.globalAlpha = 1 }
+        else if (st.fill === 'pattern' && st.rows) { ctx.fillStyle = patternFor(st.rows, color); ctx.fill(p) }
+        else if (st.fill === 'cross' && cross) { ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.stroke(cross) }
+        if (st.frame) { ctx.strokeStyle = shade(st.frame); ctx.lineWidth = 1; ctx.save(); ctx.translate(0.5, 0.5); ctx.stroke(p); ctx.restore() }
+      }
+    }
+    // cells below the depth, and cells that were not found, as boxes with their name
+    ctx.lineWidth = 1
+    ctx.font = '11px ui-monospace, Menlo, monospace'
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'center'
+    for (const fr of f.frames) {
+      const [x1, y1, x2, y2] = fr.box
+      if (x2 < vx1 || x1 > vx2 || y2 < vy1 || y1 > vy2) continue
+      const ax = Math.round(sx(x1)) + 0.5
+      const ay = Math.round(sy(y2)) + 0.5
+      const w = Math.round((x2 - x1) * k)
+      const h = Math.round((y2 - y1) * k)
+      ctx.strokeStyle = fr.missing ? '#ff6b6b' : S.light ? '#333333' : '#d0d0d0'
+      ctx.setLineDash(fr.missing ? [4, 3] : [])
+      ctx.strokeRect(ax, ay, w, h)
+      ctx.setLineDash([])
+      if (w > 40 && h > 12) {
+        ctx.fillStyle = ctx.strokeStyle
+        const name = fr.name.length * 6.6 > w - 8 ? `${fr.name.slice(0, Math.max(3, Math.floor((w - 14) / 6.6)))}…` : fr.name
+        ctx.fillText(name, ax + w / 2, ay + h / 2)
+      }
+    }
+    if (f.fixed) {
+      const [x1, y1, x2, y2] = f.fixed
+      ctx.strokeStyle = S.light ? '#555555' : '#9aa0a6'
+      ctx.setLineDash([6, 4])
+      ctx.strokeRect(Math.round(sx(x1)) + 0.5, Math.round(sy(y2)) + 0.5, Math.round((x2 - x1) * k), Math.round((y2 - y1) * k))
+      ctx.setLineDash([])
+    }
+    if (S.texts && f.labels.length) {
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'alphabetic'
+      let shown = 0
+      for (const l of f.labels) {
+        if (l.x < vx1 || l.x > vx2 || l.y < vy1 || l.y > vy2) continue
+        if (S.hidden.has(l.layer)) continue
+        if (++shown > 1200) break
+        const px = Math.round(sx(l.x))
+        const py = Math.round(sy(l.y))
+        ctx.fillStyle = l.port ? (S.light ? '#0b3d91' : '#ffd166') : ink()
+        ctx.fillRect(px - 2, py - 2, 4, 4)
+        if (l.top || k > 40) {
+          ctx.font = `${l.port ? '600 ' : ''}11px ui-monospace, Menlo, monospace`
+          ctx.lineWidth = 3
+          ctx.strokeStyle = S.light ? 'rgba(255,255,255,.8)' : 'rgba(0,0,0,.75)'
+          ctx.strokeText(l.text, px + 5, py - 4)
+          ctx.fillText(l.text, px + 5, py - 4)
+        }
+      }
+    }
+  }
+
+  function paintGrid() {
+    const step = nice(60 / S.view.k)
+    const [x1, y1, x2, y2] = viewBox()
+    ctx.strokeStyle = S.light ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.10)'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    for (let x = Math.ceil(x1 / step) * step; x <= x2; x += step) { const p = Math.round(sx(x)) + 0.5; ctx.moveTo(p, 0); ctx.lineTo(p, H) }
+    for (let y = Math.ceil(y1 / step) * step; y <= y2; y += step) { const p = Math.round(sy(y)) + 0.5; ctx.moveTo(0, p); ctx.lineTo(W, p) }
+    ctx.stroke()
+    // the origin
+    ctx.strokeStyle = S.light ? 'rgba(0,0,0,.35)' : 'rgba(255,255,255,.35)'
+    ctx.beginPath()
+    ctx.moveTo(Math.round(sx(0)) + 0.5, 0); ctx.lineTo(Math.round(sx(0)) + 0.5, H)
+    ctx.moveTo(0, Math.round(sy(0)) + 0.5); ctx.lineTo(W, Math.round(sy(0)) + 0.5)
+    ctx.stroke()
+  }
+
+  function tag(text, x, y, color) {
+    ctx.font = '11px ui-monospace, Menlo, monospace'
+    const w = ctx.measureText(text).width + 10
+    const bx = Math.max(4, Math.min(W - w - 4, x - w / 2))
+    const by = Math.max(4, Math.min(H - 22, y - 9))
+    ctx.fillStyle = S.light ? 'rgba(255,255,255,.92)' : 'rgba(20,22,26,.92)'
+    ctx.strokeStyle = color
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.roundRect(bx + 0.5, by + 0.5, w, 18, 4)
+    ctx.fill()
+    ctx.stroke()
+    ctx.fillStyle = S.light ? '#111' : '#fff'
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, bx + 5, by + 9.5)
+  }
+
+  function paintRuler(r, live) {
+    const ax = sx(r.a[0])
+    const ay = sy(r.a[1])
+    const bx = sx(r.b[0])
+    const by = sy(r.b[1])
+    const color = '#ffd166'
+    ctx.strokeStyle = S.light ? '#000' : '#000'
+    ctx.lineWidth = 3
+    ctx.globalAlpha = 0.45
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke()
+    ctx.globalAlpha = 1
+    ctx.strokeStyle = color
+    ctx.lineWidth = 1.5
+    if (live) ctx.setLineDash([5, 4])
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke()
+    ctx.setLineDash([])
+    // ticks across the ends
+    const len = Math.hypot(bx - ax, by - ay) || 1
+    const nx = -(by - ay) / len * 6
+    const ny = (bx - ax) / len * 6
+    ctx.beginPath()
+    ctx.moveTo(ax - nx, ay - ny); ctx.lineTo(ax + nx, ay + ny)
+    ctx.moveTo(bx - nx, by - ny); ctx.lineTo(bx + nx, by + ny)
+    ctx.stroke()
+    const dx = Math.abs(r.b[0] - r.a[0])
+    const dy = Math.abs(r.b[1] - r.a[1])
+    const u = S.doc.unit
+    const text = dx < 1e-9 || dy < 1e-9 ? `${fmtExact(Math.hypot(dx, dy))} ${u}` : `${fmtExact(Math.hypot(dx, dy))} ${u}   Δx ${fmtExact(dx)}  Δy ${fmtExact(dy)}`
+    tag(text, (ax + bx) / 2, (ay + by) / 2 - 16, color)
+  }
+
+  function paintOverlay() {
+    // what was picked
+    const pk = S.picked && S.picked.shapes[S.picked.index]
+    if (pk) {
+      ctx.beginPath()
+      if (pk.points && pk.points.length > 2) {
+        ctx.moveTo(sx(pk.points[0][0]), sy(pk.points[0][1]))
+        for (let i = 1; i < pk.points.length; i++) ctx.lineTo(sx(pk.points[i][0]), sy(pk.points[i][1]))
+        ctx.closePath()
+      } else {
+        const [x1, y1, x2, y2] = pk.box
+        ctx.rect(sx(x1), sy(y2), Math.max(2, (x2 - x1) * S.view.k), Math.max(2, (y2 - y1) * S.view.k))
+      }
+      ctx.lineWidth = 4
+      ctx.strokeStyle = 'rgba(0,0,0,.55)'
+      ctx.stroke()
+      ctx.lineWidth = 2
+      ctx.strokeStyle = S.light ? '#d6336c' : '#ffffff'
+      ctx.setLineDash([6, 4])
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
+    for (const r of S.rulers) paintRuler(r, false)
+    if (S.ruler) paintRuler(S.ruler, true)
+    if (S.band) {
+      const { x0, y0, x1, y1 } = S.band
+      ctx.fillStyle = 'rgba(120,170,255,.15)'
+      ctx.strokeStyle = '#78aaff'
+      ctx.lineWidth = 1
+      ctx.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0))
+      ctx.strokeRect(Math.min(x0, x1) + 0.5, Math.min(y0, y1) + 0.5, Math.abs(x1 - x0), Math.abs(y1 - y0))
+    }
+    // scale bar
+    const len = nice(110 / S.view.k)
+    const px = len * S.view.k
+    const x = 14
+    const y = H - 16
+    ctx.strokeStyle = 'rgba(0,0,0,.6)'
+    ctx.lineWidth = 4
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + px, y); ctx.stroke()
+    ctx.strokeStyle = ink()
+    ctx.lineWidth = 1.5
+    ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x, y); ctx.lineTo(x + px, y); ctx.lineTo(x + px, y - 4); ctx.stroke()
+    ctx.font = '11px ui-monospace, Menlo, monospace'
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'alphabetic'
+    const label = `${len >= 1 ? len : Number(len.toPrecision(3))} ${S.doc.unit}`
+    ctx.lineWidth = 3
+    ctx.strokeStyle = S.light ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.8)'
+    ctx.strokeText(label, x + 4, y - 6)
+    ctx.fillStyle = ink()
+    ctx.fillText(label, x + 4, y - 6)
+  }
+
+  // ------------------------------------------------------------------ raster pictures
+  let pictureTimer = 0
+  let sharpTimer = 0
+  let inFlight = false
+  let stale = false
+  /** On a dense display a picture comes twice: at once at one picture pixel per screen pixel,
+   *  which is a quarter of the work, and at full sharpness when the view has come to rest. */
+  function wantPicture(now) {
+    const d = S.doc
+    if (!d || d.kind !== 'raster') return
+    clearTimeout(pictureTimer)
+    clearTimeout(sharpTimer)
+    pictureTimer = setTimeout(() => fetchPicture(false), now ? 0 : 60)
+  }
+  function renderArgs() {
+    return {
+      cell: S.doc.cell, hidden: [...S.hidden], levels: [0, S.depth === null ? 99 : S.depth + 1],
+      texts: S.texts, background: bg(),
+    }
+  }
+  async function fetchPicture(sharp) {
+    const d = S.doc
+    if (!d || d.kind !== 'raster' || W < 2 || H < 2) return
+    if (inFlight) { stale = true; return }
+    inFlight = true
+    stale = false
+    const box = viewBox()
+    const t0 = performance.now()
+    const scale = sharp || dpr <= 1.25 ? dpr : 1
+    try {
+      const out = await call('render', { ...renderArgs(), box, w: Math.min(8192, Math.round(W * scale)), h: Math.min(8192, Math.round(H * scale)) })
+      if (S.doc !== d) return
+      const bmp = await createImageBitmap(toBlob(out.png))
+      if (S.doc !== d) return
+      if (S.img && S.img.bmp.close) S.img.bmp.close()
+      S.img = { bmp, box, sharp: scale === dpr }
+      S.renderMs = Math.round(performance.now() - t0)
+      if (scale !== dpr) S.quickMs = S.renderMs
+      $('timing').textContent = scale === dpr && dpr > 1.25 && S.quickMs ? `${S.quickMs} ms, sharp ${S.renderMs} ms` : `${S.renderMs} ms`
+      draw()
+      if (scale !== dpr && !stale) sharpTimer = setTimeout(() => fetchPicture(true), 180)
+    } catch (e) {
+      $('timing').textContent = String(e.message || e).split('\n')[0].slice(0, 120)
+    } finally {
+      inFlight = false
+      if (stale) wantPicture(true)
+    }
+  }
+  /** picture bytes however the host managed to send them */
+  function toBlob(png) {
+    let bytes
+    if (typeof png === 'string') { const s = atob(png); bytes = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i) }
+    else if (png instanceof ArrayBuffer || ArrayBuffer.isView(png)) bytes = png
+    else if (png && Array.isArray(png.data)) bytes = Uint8Array.from(png.data)
+    else bytes = Uint8Array.from(Object.values(png || {}))
+    return new Blob([bytes], { type: 'image/png' })
+  }
+
+  function viewChanged() {
+    draw()
+    wantPicture()
+  }
+  /** a layer, the depth or a display choice changed: the picture itself is different now */
+  function contentChanged() {
+    if (S.doc && S.doc.kind === 'vector') draw()
+    else wantPicture(true)
+    draw()
+  }
+
+  // ------------------------------------------------------------------ navigation
+  function fit(box) {
+    const b = box || (S.doc && S.doc.box)
+    if (!b || W < 2) return
+    const w = Math.max(b[2] - b[0], 1e-6)
+    const h = Math.max(b[3] - b[1], 1e-6)
+    S.view = { cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2, k: Math.min(W / w, H / h) * 0.9 }
+    viewChanged()
+  }
+  function zoomAt(px, py, factor) {
+    const x = wx(px)
+    const y = wy(py)
+    const k = Math.max(1e-4, Math.min(1e7, S.view.k * factor))
+    S.view = { k, cx: x - (px - W / 2) / k, cy: y + (py - H / 2) / k }
+    viewChanged()
+  }
+
+  async function setCell(name) {
+    const d = S.doc
+    if (!d || name === d.cell) return
+    S.picked = null
+    showCard()
+    if (d.kind === 'raster') {
+      busy(1)
+      try {
+        const info = await call('cell', { cell: name })
+        if (S.doc !== d) return
+        d.cell = info.cell
+        d.box = info.box
+        d.levels = info.levels
+      } catch (e) { flash(String(e.message || e)); return } finally { busy(-1) }
+    } else {
+      if (!d.shapes[name]) { flash(`${name} was not found, so there is nothing to show.`); return }
+      d.cell = name
+      reflat()
+    }
+    if (S.depth !== null && S.depth > d.levels - 1) S.depth = null
+    S.rulers = []
+    updateChrome()
+    renderCells()
+    fit()
+    wantPicture(true)
+  }
+
+  function setDepth(v) {
+    const max = Math.max(0, S.doc.levels - 1)
+    if (v !== null) v = Math.max(0, Math.min(max, v))
+    if (v !== null && v >= max) v = null
+    if (v === S.depth) return
+    S.depth = v
+    if (S.doc.kind === 'vector') { const levels = S.doc.levels; reflat(); S.doc.levels = levels }
+    updateChrome()
+    contentChanged()
+  }
+
+  // ------------------------------------------------------------------ what is here
+  function pickLocal(x, y, r) {
+    const f = S.flat
+    const found = []
+    if (!f) return { shapes: found, more: 0 }
+    for (const layer of S.doc.layers) {
+      if (S.hidden.has(layer.id)) continue
+      const arr = f.rects.get(layer.id)
+      if (!arr) continue
+      const src = f.src.get(layer.id)
+      for (let i = 0; i < arr.length; i += 4) {
+        if (x + r < arr[i] || x - r > arr[i + 2] || y + r < arr[i + 1] || y - r > arr[i + 3]) continue
+        found.push({ layerId: layer.id, kind: 'box', cell: f.sources[src[i / 4]], box: [arr[i], arr[i + 1], arr[i + 2], arr[i + 3]], area: (arr[i + 2] - arr[i]) * (arr[i + 3] - arr[i + 1]) })
+      }
+    }
+    found.sort((a, b) => a.area - b.area)
+    return { shapes: found.slice(0, 16), more: Math.max(0, found.length - 16) }
+  }
+  async function pickAt(x, y, r) {
+    if (S.doc.kind === 'vector') return pickLocal(x, y, r)
+    return call('pick', { ...renderArgs(), x, y, r })
+  }
+
+  /** the corner or edge of a shape nearest to a point, if one is within `tol` */
+  function snap(pt, shapes, tol) {
+    let best = null
+    let bestD = tol
+    let edge = null
+    let edgeD = tol
+    for (const s of shapes) {
+      const pts = s.points && s.points.length > 2 ? s.points : [[s.box[0], s.box[1]], [s.box[2], s.box[1]], [s.box[2], s.box[3]], [s.box[0], s.box[3]]]
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i]
+        const b = pts[(i + 1) % pts.length]
+        const d = Math.hypot(a[0] - pt[0], a[1] - pt[1])
+        if (d < bestD) { bestD = d; best = a }
+        const vx = b[0] - a[0]
+        const vy = b[1] - a[1]
+        const l2 = vx * vx + vy * vy
+        if (!l2) continue
+        const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * vx + (pt[1] - a[1]) * vy) / l2))
+        const q = [a[0] + t * vx, a[1] + t * vy]
+        const de = Math.hypot(q[0] - pt[0], q[1] - pt[1])
+        if (de < edgeD) { edgeD = de; edge = q }
+      }
+    }
+    const got = best || edge || pt
+    return [Math.round(got[0] * 1e6) / 1e6, Math.round(got[1] * 1e6) / 1e6]
+  }
+
+  async function clickAt(px, py, shift) {
+    const d = S.doc
+    const pt = [wx(px), wy(py)]
+    const tol = 7 / S.view.k
+    if (S.tool === 'ruler') {
+      let p = pt
+      try { p = snap(pt, (await pickAt(pt[0], pt[1], tol)).shapes, tol) } catch { /* no snapping then */ }
+      if (S.doc !== d) return
+      if (!S.ruler) S.ruler = { a: p, b: p }
+      else {
+        let b = p
+        if (shift) b = Math.abs(p[0] - S.ruler.a[0]) > Math.abs(p[1] - S.ruler.a[1]) ? [p[0], S.ruler.a[1]] : [S.ruler.a[0], p[1]]
+        S.rulers.push({ a: S.ruler.a, b })
+        S.ruler = null
+      }
+      draw()
+      return
+    }
+    try {
+      const got = await pickAt(pt[0], pt[1], 3 / S.view.k)
+      if (S.doc !== d) return
+      S.picked = got.shapes.length ? { shapes: got.shapes, more: got.more, index: 0 } : null
+    } catch (e) { flash(String(e.message || e)); S.picked = null }
+    showCard()
+    draw()
+  }
+
+  function showCard() {
+    const card = $('card')
+    const pk = S.picked
+    card.textContent = ''
+    $('sel').textContent = ''
+    if (!pk) { card.classList.remove('on'); return }
+    card.classList.add('on')
+    const head = el('div', 'chead')
+    head.append(el('span', '', `${pk.shapes.length + pk.more} shape${pk.shapes.length + pk.more === 1 ? '' : 's'} here`))
+    const x = el('button', 'x', '×')
+    x.title = 'Close (Esc)'
+    x.onclick = () => { S.picked = null; showCard(); draw() }
+    head.append(x)
+    card.append(head)
+    const byId = new Map(S.doc.layers.map((l) => [l.id, l]))
+    pk.shapes.forEach((s, i) => {
+      const layer = byId.get(s.layerId)
+      const row = el('div', `crow${i === pk.index ? ' on' : ''}`)
+      if (layer) row.append(swatch(layer))
+      const text = el('div', 'ctext')
+      const name = layer ? layer.name || layer.num : '?'
+      text.append(el('div', 'cname', `${name}${layer && layer.num && layer.name ? `  ${layer.num}` : ''}`))
+      const w = s.box[2] - s.box[0]
+      const h = s.box[3] - s.box[1]
+      text.append(el('div', 'cdim', s.kind === 'text' ? `text "${s.text}"` : `${s.kind}  ${fmtExact(w)} × ${fmtExact(h)} ${S.doc.unit}`))
+      if (s.cell && s.cell !== S.doc.cell) text.append(el('div', 'ccell', `in ${s.cell}`))
+      row.append(text)
+      row.onclick = () => { pk.index = i; showCard(); draw() }
+      card.append(row)
+    })
+    if (pk.more) card.append(el('div', 'cmore', `and ${pk.more} more`))
+    const s = pk.shapes[pk.index]
+    const layer = byId.get(s.layerId)
+    $('sel').textContent = `${layer ? layer.name || layer.num : ''}  ${fmtExact(s.box[2] - s.box[0])} × ${fmtExact(s.box[3] - s.box[1])} ${S.doc.unit}  at (${fmtExact(s.box[0])}, ${fmtExact(s.box[1])})`
+  }
+
+  // ------------------------------------------------------------------ panels
+  function renderLayers() {
+    const d = S.doc
+    const list = $('layers')
+    list.textContent = ''
+    if (!d) return
+    const q = S.layerFilter.trim().toLowerCase()
+    const rows = d.layers.filter((l) => (!S.usedOnly || l.used) && (!q || (l.name || '').toLowerCase().includes(q) || (l.num || '').includes(q) || (l.alias || '').toLowerCase().includes(q)))
+    const used = d.layers.filter((l) => l.used).length
+    $('layercount').textContent = S.usedOnly ? `${used} used of ${d.layers.length}` : `${d.layers.length}`
+    let group = null
+    const frag = document.createDocumentFragment()
+    for (const l of rows.slice(0, 1500)) {
+      if (l.group && l.group !== group) { group = l.group; frag.append(el('div', 'group', group)) }
+      const row = el('div', `row${S.hidden.has(l.id) ? ' off' : ''}${l.used ? '' : ' unused'}${l.unknown ? ' unknown' : ''}`)
+      row.append(swatch(l))
+      const name = el('span', `name${l.name ? '' : ' anon'}`, l.name || l.num || '?')
+      row.append(name)
+      if (l.alias) row.append(el('span', 'alias', l.alias.split(', ')[0]))
+      if (l.num && l.name) row.append(el('span', 'num', l.num))
+      row.title = [l.name || '(no name in this technology)', l.num && `GDS ${l.num}`, l.alias && `also ${l.alias}`, l.group && `plane ${l.group}`, l.used ? '' : 'not used in this layout'].filter(Boolean).join('\n')
+      row.onclick = (e) => {
+        if (e.altKey || e.shiftKey || e.metaKey) {
+          const others = d.layers.filter((o) => o.id !== l.id)
+          const alone = !S.hidden.has(l.id) && others.every((o) => S.hidden.has(o.id))
+          S.hidden = alone ? new Set() : new Set(others.map((o) => o.id))
+        } else if (S.hidden.has(l.id)) S.hidden.delete(l.id)
+        else S.hidden.add(l.id)
+        renderLayers()
+        contentChanged()
+      }
+      frag.append(row)
+    }
+    if (!rows.length) frag.append(el('div', 'empty', q ? 'No layer matches.' : 'No layers.'))
+    list.append(frag)
+  }
+
+  function renderCells() {
+    const d = S.doc
+    const list = $('cells')
+    list.textContent = ''
+    if (!d) return
+    const q = S.cellFilter.trim().toLowerCase()
+    const total = d.cellCount || Object.keys(d.cells).length
+    $('cellcount').textContent = `${total}`
+    const frag = document.createDocumentFragment()
+    const LIMIT = 1500
+    let n = 0
+    const add = (name, level, path) => {
+      if (++n > LIMIT) return
+      const kids = d.cells[name] || []
+      const row = el('div', `row cell${name === d.cell ? ' on' : ''}${d.kind === 'vector' && !d.shapes[name] ? ' unknown' : ''}`)
+      row.style.paddingLeft = `${6 + level * 12}px`
+      const tw = el('span', `tw${kids.length ? '' : ' leaf'}`, kids.length ? (S.open.has(path) ? '▾' : '▸') : '')
+      tw.onclick = (e) => { e.stopPropagation(); if (S.open.has(path)) S.open.delete(path); else S.open.add(path); renderCells() }
+      row.append(tw, el('span', 'name', name))
+      if (kids.length) row.append(el('span', 'num', String(kids.length)))
+      row.title = name
+      row.onclick = () => setCell(name)
+      frag.append(row)
+      if (kids.length && S.open.has(path) && level < 24) for (const k of kids) add(k, level + 1, `${path}/${k}`)
+    }
+    if (q) {
+      const names = Object.keys(d.cells).filter((c) => c.toLowerCase().includes(q)).sort()
+      for (const name of names) { if (++n > LIMIT) break; const row = el('div', `row cell${name === d.cell ? ' on' : ''}`); row.append(el('span', 'tw leaf', ''), el('span', 'name', name)); row.title = name; row.onclick = () => setCell(name); frag.append(row) }
+      if (!names.length) frag.append(el('div', 'empty', 'No cell matches.'))
+    } else {
+      for (const name of d.top) add(name, 0, name)
+    }
+    if (n > LIMIT) frag.append(el('div', 'empty', `${n - LIMIT} more: use the filter.`))
+    if (d.cellsCut) frag.append(el('div', 'empty', 'This layout has more cells than are listed.'))
+    list.append(frag)
+    const on = list.querySelector('.row.on')
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' })
+  }
+
+  function updateChrome() {
+    const d = S.doc
+    document.body.classList.toggle('light', S.light)
+    $('b-ruler').classList.toggle('on', S.tool === 'ruler')
+    $('b-text').classList.toggle('on', S.texts)
+    $('b-grid').classList.toggle('on', S.grid)
+    $('b-light').classList.toggle('on', S.light)
+    $('b-cells').classList.toggle('on', S.panels.cells)
+    $('b-layers').classList.toggle('on', S.panels.layers)
+    $('p-cells').classList.toggle('shut', !S.panels.cells)
+    $('p-layers').classList.toggle('shut', !S.panels.layers)
+    $('g-cells').classList.toggle('shut', !S.panels.cells)
+    $('g-layers').classList.toggle('shut', !S.panels.layers)
+    canvas.style.cursor = S.tool === 'ruler' ? 'crosshair' : 'default'
+    if (!d) return
+    $('brand').textContent = d.tool
+    $('chip').textContent = d.chip || ''
+    $('chip').title = d.chip || ''
+    $('crumb').textContent = d.cell
+    $('depth').textContent = S.depth === null ? 'all' : String(S.depth)
+    const max = Math.max(0, d.levels - 1)
+    $('b-shallow').disabled = max === 0 || S.depth === 0
+    $('b-deep').disabled = max === 0 || S.depth === null
+    if (d.box) $('size').textContent = `${d.cell}  ${fmt(d.box[2] - d.box[0])} × ${fmt(d.box[3] - d.box[1])} ${d.unit}`
+    const note = $('note')
+    note.textContent = d.note || ''
+    note.classList.toggle('on', !!d.note && !S.noteShut)
+    if (d.note) { const x = el('button', 'x', '×'); x.onclick = () => { S.noteShut = true; note.classList.remove('on') }; note.append(x) }
+  }
+
+  function setTechs(techs, current) {
+    const sel = $('tech')
+    sel.textContent = ''
+    for (const t of techs || []) {
+      const o = el('option', '', `${t.key}  ·  ${t.label}`)
+      o.value = t.key
+      sel.append(o)
+    }
+    sel.value = current
+  }
+
+  function busy(n) {
+    S.busy = Math.max(0, S.busy + n)
+    document.body.classList.toggle('busy', S.busy > 0)
+  }
+  function veil(text, error) {
+    const v = $('veil')
+    v.classList.toggle('on', !!text)
+    v.classList.toggle('error', !!error)
+    $('veiltext').textContent = text || ''
+  }
+  let flashTimer = 0
+  function flash(text) {
+    $('sel').textContent = text
+    clearTimeout(flashTimer)
+    flashTimer = setTimeout(() => { if ($('sel').textContent === text) $('sel').textContent = '' }, 6000)
+  }
+
+  // ------------------------------------------------------------------ messages from the host
+  function onMessage(m) {
+    if (!m) return
+    if (m.id && waiting.has(m.id)) {
+      const w = waiting.get(m.id)
+      waiting.delete(m.id)
+      if (m.error) w.reject(new Error(m.error))
+      else w.resolve(m.result)
+      return
+    }
+    if (m.event === 'loading') { setTechs(m.techs, m.tech); veil(m.text) }
+    else if (m.event === 'error') { setTechs(m.techs, m.tech); veil(m.message, true) }
+    else if (m.event === 'changed') post({ op: 'reload' })
+    else if (m.event === 'doc') setDoc(m.doc)
+  }
+
+  function setDoc(doc) {
+    const before = S.doc
+    const sameFile = !!before && before.title === doc.title && before.kind === doc.kind
+    const same = sameFile && before.tech === doc.tech
+    // layers stay hidden over a reload: found again by what they are called
+    const key = (l) => `${l.name}|${l.num || ''}`
+    const hiddenKeys = same ? new Set(before.layers.filter((l) => S.hidden.has(l.id)).map(key)) : new Set()
+    const cell = sameFile && before.cell
+    S.doc = doc
+    S.hidden = new Set(doc.layers.filter((l) => hiddenKeys.has(key(l)) || l.visible === false).map((l) => l.id))
+    S.picked = null
+    S.img = null
+    S.noteShut = false
+    if (!sameFile) { S.rulers = []; S.depth = null; S.open = new Set(doc.top.length <= 3 ? doc.top : []) }
+    // a Magic layout's size depends on the technology's lambda: its rulers do not carry over
+    if (!same && doc.kind === 'vector') S.rulers = []
+    // Magic's colours are made for its light background; KLayout's tables for a black one
+    if (!before || before.kind !== doc.kind) { S.light = doc.kind === 'vector'; patterns.clear() }
+    S.ruler = null
+    veil('')
+    setTechs(doc.techs, doc.tech)
+    $('tech').title = `Shown with ${doc.tech} (${doc.techWhy || ''}). Change it if the layer names do not fit.`
+    const finish = () => {
+      if (doc.kind === 'vector') reflat()
+      showCard()
+      renderLayers()
+      renderCells()
+      updateChrome()
+      resize()
+      if (!sameFile || (doc.kind === 'vector' && (!same || before.cell !== doc.cell))) fit()
+      else viewChanged()
+      wantPicture(true)
+    }
+    if (cell && cell !== doc.cell && (doc.cells[cell] || (doc.shapes && doc.shapes[cell]))) {
+      // back to the cell that was shown before the reload
+      finish()
+      const keep = { ...S.view }
+      setCell(cell).then(() => { if (doc.kind === 'raster' || same) { S.view = keep; viewChanged() } })
+    } else finish()
+  }
+
+  // ------------------------------------------------------------------ input
+  let drag = null
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!S.doc) return
+    canvas.setPointerCapture(e.pointerId)
+    const r = canvas.getBoundingClientRect()
+    const px = e.clientX - r.left
+    const py = e.clientY - r.top
+    const zoomBox = e.button === 2 || (e.button === 0 && e.shiftKey && S.tool !== 'ruler')
+    drag = { px, py, moved: false, button: e.button, mode: zoomBox ? 'band' : 'pan', view: { ...S.view }, shift: e.shiftKey }
+  })
+  canvas.addEventListener('pointermove', (e) => {
+    const r = canvas.getBoundingClientRect()
+    const px = e.clientX - r.left
+    const py = e.clientY - r.top
+    if (S.doc) {
+      S.mouse = [wx(px), wy(py)]
+      $('coords').textContent = `x ${fmt(S.mouse[0])}   y ${fmt(S.mouse[1])}  ${S.doc.unit}`
+      if (S.ruler) {
+        let b = S.mouse
+        if (e.shiftKey) b = Math.abs(b[0] - S.ruler.a[0]) > Math.abs(b[1] - S.ruler.a[1]) ? [b[0], S.ruler.a[1]] : [S.ruler.a[0], b[1]]
+        S.ruler.b = b
+        draw()
+      }
+    }
+    if (!drag) return
+    if (!drag.moved && Math.hypot(px - drag.px, py - drag.py) < 4) return
+    drag.moved = true
+    if (drag.mode === 'band') { S.band = { x0: drag.px, y0: drag.py, x1: px, y1: py }; draw(); return }
+    canvas.style.cursor = 'grabbing'
+    S.view = { k: drag.view.k, cx: drag.view.cx - (px - drag.px) / drag.view.k, cy: drag.view.cy + (py - drag.py) / drag.view.k }
+    viewChanged()
+  })
+  canvas.addEventListener('pointerup', (e) => {
+    const d = drag
+    drag = null
+    if (!d) return
+    canvas.style.cursor = S.tool === 'ruler' ? 'crosshair' : 'default'
+    const r = canvas.getBoundingClientRect()
+    const px = e.clientX - r.left
+    const py = e.clientY - r.top
+    if (d.mode === 'band') {
+      const b = S.band
+      S.band = null
+      if (b && Math.abs(b.x1 - b.x0) > 6 && Math.abs(b.y1 - b.y0) > 6) fit([wx(Math.min(b.x0, b.x1)), wy(Math.max(b.y0, b.y1)), wx(Math.max(b.x0, b.x1)), wy(Math.min(b.y0, b.y1))])
+      else draw()
+      return
+    }
+    if (!d.moved && d.button === 0) void clickAt(px, py, e.shiftKey)
+  })
+  canvas.addEventListener('pointerleave', () => { $('coords').textContent = '' })
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault())
+  canvas.addEventListener('wheel', (e) => {
+    if (!S.doc) return
+    e.preventDefault()
+    const r = canvas.getBoundingClientRect()
+    const unit = e.deltaMode === 1 ? 16 : 1
+    zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * unit * (e.ctrlKey ? 0.01 : 0.0022)))
+  }, { passive: false })
+  canvas.addEventListener('dblclick', (e) => {
+    // into the cell under the pointer, when a frame of it is drawn there
+    const d = S.doc
+    if (!d || d.kind !== 'vector' || !S.flat) return
+    const r = canvas.getBoundingClientRect()
+    const x = wx(e.clientX - r.left)
+    const y = wy(e.clientY - r.top)
+    const hit = S.flat.frames.filter((f) => !f.missing && x >= f.box[0] && x <= f.box[2] && y >= f.box[1] && y <= f.box[3])
+      .sort((a, b) => (a.box[2] - a.box[0]) * (a.box[3] - a.box[1]) - (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]))[0]
+    if (hit) void setCell(hit.name)
+  })
+
+  for (const [grip, panel, dir] of [['g-cells', 'p-cells', 1], ['g-layers', 'p-layers', -1]]) {
+    const g = $(grip)
+    g.addEventListener('pointerdown', (e) => {
+      g.setPointerCapture(e.pointerId)
+      const start = e.clientX
+      const w0 = $(panel).getBoundingClientRect().width
+      const move = (ev) => { $(panel).style.width = `${Math.max(140, Math.min(640, w0 + dir * (ev.clientX - start)))}px`; resize() }
+      const up = () => { g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up) }
+      g.addEventListener('pointermove', move)
+      g.addEventListener('pointerup', up)
+    })
+  }
+
+  const toggle = (key, obj = S) => { obj[key] = !obj[key] }
+  const actions = {
+    fit: () => fit(),
+    zin: () => zoomAt(W / 2, H / 2, 1.5),
+    zout: () => zoomAt(W / 2, H / 2, 1 / 1.5),
+    ruler: () => { S.tool = S.tool === 'ruler' ? 'pan' : 'ruler'; S.ruler = null; updateChrome(); draw() },
+    text: () => { toggle('texts'); updateChrome(); contentChanged() },
+    grid: () => { toggle('grid'); updateChrome(); draw() },
+    light: () => { toggle('light'); patterns.clear(); updateChrome(); renderLayers(); showCard(); contentChanged() },
+    cells: () => { toggle('cells', S.panels); updateChrome(); resize() },
+    layers: () => { toggle('layers', S.panels); updateChrome(); resize() },
+    shallow: () => setDepth((S.depth === null ? Math.max(0, S.doc.levels - 1) : S.depth) - 1),
+    deep: () => setDepth(S.depth === null ? null : S.depth + 1),
+    reload: () => post({ op: 'reload' }),
+  }
+  const bind = (id, fn) => { $(id).onclick = () => { if (S.doc || id === 'b-reload') fn(); canvas.focus() } }
+  bind('b-fit', actions.fit); bind('b-in', actions.zin); bind('b-out', actions.zout)
+  bind('b-ruler', actions.ruler); bind('b-text', actions.text); bind('b-grid', actions.grid); bind('b-light', actions.light)
+  bind('b-cells', actions.cells); bind('b-layers', actions.layers)
+  bind('b-shallow', actions.shallow); bind('b-deep', actions.deep); bind('b-reload', actions.reload)
+  $('b-retry').onclick = () => post({ op: 'reload' })
+  $('b-all').onclick = () => { S.hidden = new Set(); renderLayers(); contentChanged() }
+  $('b-none').onclick = () => { S.hidden = new Set(S.doc.layers.map((l) => l.id)); renderLayers(); contentChanged() }
+  $('usedonly').onchange = (e) => { S.usedOnly = e.target.checked; renderLayers() }
+  $('layerfilter').oninput = (e) => { S.layerFilter = e.target.value; renderLayers() }
+  $('cellfilter').oninput = (e) => { S.cellFilter = e.target.value; renderCells() }
+  $('tech').onchange = (e) => { veil(`Switching to ${e.target.value}…`); post({ op: 'setTech', tech: e.target.value }) }
+
+  window.addEventListener('keydown', (e) => {
+    const t = e.target
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) { if (e.key === 'Escape') t.blur(); return }
+    if (!S.doc || e.metaKey || e.ctrlKey) return
+    const step = 60 / S.view.k
+    const pan = (dx, dy) => { S.view = { ...S.view, cx: S.view.cx + dx, cy: S.view.cy + dy }; viewChanged() }
+    const map = {
+      f: actions.fit, F: actions.fit, '+': actions.zin, '=': actions.zin, '-': actions.zout, _: actions.zout,
+      r: actions.ruler, R: actions.ruler, t: actions.text, T: actions.text, g: actions.grid, G: actions.grid,
+      b: actions.light, B: actions.light, c: actions.cells, C: actions.cells, l: actions.layers, L: actions.layers,
+      '[': actions.shallow, ']': actions.deep, '*': () => setDepth(null),
+      ArrowLeft: () => pan(-step, 0), ArrowRight: () => pan(step, 0), ArrowUp: () => pan(0, step), ArrowDown: () => pan(0, -step),
+      Escape: () => {
+        if (S.ruler) S.ruler = null
+        else if (S.picked) { S.picked = null; showCard() }
+        else if (S.rulers.length) S.rulers = []
+        else if (S.tool === 'ruler') { S.tool = 'pan'; updateChrome() }
+        draw()
+      },
+    }
+    const fn = map[e.key]
+    if (fn) { e.preventDefault(); fn() }
+  })
+
+  new ResizeObserver(resize).observe(stage)
+  canvas.tabIndex = 0
+  updateChrome()
+  veil('Opening the layout…')
+  post({ op: 'ready' })
+
+  // for tests: a look at what the panel holds
+  window.__layout = { S, fit, setCell, setDepth, sx, sy, wx, wy }
+})()

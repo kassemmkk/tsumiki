@@ -1,0 +1,58 @@
+/** The GUI programs that can run on the app screen, and how each is started. No VS Code imports, so the tests can load this. */
+import * as path from "node:path";
+
+export type AppId = "klayout" | "magic" | "xschem" | "gtkwave" | "terminal";
+
+export interface App { id: AppId; label: string; detail: string; program: string }
+
+export const APPS: App[] = [
+  { id: "klayout", label: "KLayout", detail: "Layout viewer and editor (GDS, OASIS)", program: "klayout" },
+  { id: "magic", label: "Magic", detail: "Layout editor (.mag)", program: "magic" },
+  { id: "xschem", label: "xschem", detail: "Schematic editor (.sch, .sym)", program: "xschem" },
+  { id: "gtkwave", label: "GTKWave", detail: "Waveform viewer", program: "gtkwave" },
+  { id: "terminal", label: "Terminal", detail: "A shell on the screen, for any other program", program: "xfce4-terminal" },
+];
+
+/** The program that edits this kind of file, if there is one. */
+export function appFor(file: string): AppId | undefined {
+  const ext = path.extname(file).toLowerCase();
+  if ([".gds", ".gds2", ".gdsii", ".oas", ".oasis"].includes(ext)) return "klayout";
+  if (ext === ".mag") return "magic";
+  if (ext === ".sch" || ext === ".sym") return "xschem";
+  if ([".vcd", ".fst", ".ghw"].includes(ext)) return "gtkwave";
+  return undefined;
+}
+
+export interface AppCommand { program: string; args: string[]; cwd: string }
+
+/**
+ * The command line that starts an app, on a file or empty.
+ * `pdk` is the PDK directory, such as /nc/pdks/sky130A. `exists` says whether a file is there.
+ * Each program starts in the file's own folder, so cells and symbols beside the file are found.
+ * A setup file in that folder is used before the one of the PDK.
+ */
+export function appCommand(id: AppId, file: string | undefined, folder: string, pdk: string | undefined, exists: (file: string) => boolean): AppCommand {
+  const app = APPS.find((a) => a.id === id)!;
+  const cwd = file ? path.dirname(file) : folder;
+  const name = pdk ? path.basename(pdk) : "";
+  const first = (...files: (string | false | undefined)[]) => files.find((f): f is string => !!f && exists(f));
+  const tech = (rest: string) => pdk && path.join(pdk, "libs.tech", rest);
+  let args: string[] = [];
+  if (id === "klayout") {
+    // The technology and layer files give the layers their SKY130 names and colours. -e: editable.
+    const lyt = first(tech(`klayout/tech/${name}.lyt`)), lyp = first(tech(`klayout/tech/${name}.lyp`));
+    args = ["-e", ...(lyt ? ["-nn", lyt] : []), ...(lyp ? ["-l", lyp] : []), ...(file ? [file] : [])];
+  } else if (id === "magic") {
+    // -d XR draws on the X display. Magic takes a cell name, which is the file name without .mag.
+    const rc = first(path.join(cwd, ".magicrc"), path.join(cwd, "magicrc"), tech(`magic/${name}.magicrc`));
+    args = ["-d", "XR", ...(rc ? ["-rcfile", rc] : []), ...(file ? [path.basename(file).replace(/\.mag$/i, "")] : [])];
+  } else if (id === "xschem") {
+    const rc = first(path.join(cwd, "xschemrc"), path.join(cwd, ".xschemrc"), tech("xschem/xschemrc"));
+    args = [...(rc ? ["--rcfile", rc] : []), ...(file ? [path.basename(file)] : [])];
+  } else if (id === "gtkwave") {
+    args = file ? [file] : [];
+  } else {
+    args = ["--working-directory", cwd];
+  }
+  return { program: app.program, args, cwd };
+}

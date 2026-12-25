@@ -1,0 +1,41 @@
+# Your model endpoints (git-ignored). Field reference and more examples:
+# models.example.toml. Check them with:  scripts/nc_tsumiki.sh tsumiki-models --ping
+
+# ---- Local MLX (scripts/serve_tsumiki_mlx.sh; one server on :8000 serves all) ----
+
+[models.tsumiki-9b]
+api = "openai"
+base_url = "http://127.0.0.1:8000/v1"
+model = "/Volumes/xwz/experiments-llm/models/tsumiki-9b-mlx"
+local = true
+concurrency = 4
+
+[models.tsumiki-9b-4bit]
+api = "openai"
+base_url = "http://127.0.0.1:8000/v1"
+model = "/Volumes/xwz/experiments-llm/models/tsumiki-9b-mlx-4bit"
+local = true
+concurrency = 4
+
+# After `scripts/build_tsumiki_mlx.sh 27b-8bit`, uncomment:
+# [models.tsumiki-27b-8bit]
+# api = "openai"
+# base_url = "http://127.0.0.1:8000/v1"
+# model = "/Volumes/xwz/experiments-llm/models/tsumiki-27b-mlx-8bit"
+# local = true
+# concurrency = 2
+
+# ---- Hosted: Claude on Astra ----
+# Fill in Astra's API address, model id and key.
+#  - If Astra speaks the Anthropic API (/v1/messages): keep api = "anthropic".
+#  - If it is OpenAI-compatible (/v1/chat/completions): set api = "openai" and add
+#    drop = ["top_p"].
+#  - If it wants "Authorization: Bearer KEY" instead of the x-api-key header, replace
+#    api_key with:  headers = { Authorization = "Bearer YOUR-KEY" }
+# Uncomment when filled in (until then it would make every comparison fail):
+# [models.claude-astra]
+# api = "anthropic"
+# base_url = "https://ASTRA-API-ADDRESS"
+# model = "CLAUDE-MODEL-ID-ON-ASTRA"
+# api_key = "YOUR-ASTRA-KEY"
+# concurrency = 8
