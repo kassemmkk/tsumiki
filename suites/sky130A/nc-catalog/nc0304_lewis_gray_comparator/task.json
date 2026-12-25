@@ -1,0 +1,381 @@
+{
+  "id": "nc0304_lewis_gray_comparator",
+  "tier": "custom",
+  "family": "nc0304_lewis_gray_comparator",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "INP",
+    "INN",
+    "CLK",
+    "Q",
+    "QB",
+    "REFP",
+    "REFN"
+  ],
+  "devices": [
+    {
+      "name": "XMT",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "T",
+        "CLK",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 0.15,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "A",
+        "INP",
+        "T",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "A",
+        "REFN",
+        "T",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "B",
+        "INN",
+        "T",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM4",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "B",
+        "REFP",
+        "T",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM7",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "ON",
+        "OP",
+        "VDD",
+        "VDD"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM8",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "OP",
+        "ON",
+        "VDD",
+        "VDD"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XS1",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "ON",
+        "CLK",
+        "VDD",
+        "VDD"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XS2",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "OP",
+        "CLK",
+        "VDD",
+        "VDD"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM5",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "ON",
+        "OP",
+        "A",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM6",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OP",
+        "ON",
+        "B",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XBN_P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "SET",
+        "ON",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XBP_P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "RST",
+        "OP",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XL_G1PA",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "L_G1N",
+        "RST",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XL_G1PB",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "Q",
+        "QB",
+        "L_G1N",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XL_G2PA",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "L_G2N",
+        "SET",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XL_G2PB",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "QB",
+        "Q",
+        "L_G2N",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XBN_N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "SET",
+        "ON",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XBP_N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "RST",
+        "OP",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XL_G1NA",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "Q",
+        "RST",
+        "VSS",
+        "VSS"
+      ],
+      "w": 0.5,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XL_G1NB",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "Q",
+        "QB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 0.5,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XL_G2NA",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "QB",
+        "SET",
+        "VSS",
+        "VSS"
+      ],
+      "w": 0.5,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XL_G2NB",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "QB",
+        "Q",
+        "VSS",
+        "VSS"
+      ],
+      "w": 0.5,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS INP INN CLK Q QB REFP REFN\nXMT T CLK VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=0.15 nf=2 m=1\nXM1 A INP T VSS sky130_fd_pr__nfet_01v8 w=2 l=0.5 nf=1 m=1\nXM2 A REFN T VSS sky130_fd_pr__nfet_01v8 w=2 l=0.5 nf=1 m=1\nXM3 B INN T VSS sky130_fd_pr__nfet_01v8 w=2 l=0.5 nf=1 m=1\nXM4 B REFP T VSS sky130_fd_pr__nfet_01v8 w=2 l=0.5 nf=1 m=1\nXM7 ON OP VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=2 m=1\nXM8 OP ON VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=2 m=1\nXS1 ON CLK VDD VDD sky130_fd_pr__pfet_01v8 w=1 l=0.15 nf=1 m=1\nXS2 OP CLK VDD VDD sky130_fd_pr__pfet_01v8 w=1 l=0.15 nf=1 m=1\nXM5 ON OP A VSS sky130_fd_pr__nfet_01v8 w=2 l=0.15 nf=2 m=1\nXM6 OP ON B VSS sky130_fd_pr__nfet_01v8 w=2 l=0.15 nf=2 m=1\nXBN_P SET ON VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXBP_P RST OP VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXL_G1PA L_G1N RST VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXL_G1PB Q QB L_G1N VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXL_G2PA L_G2N SET VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXL_G2PB QB Q L_G2N VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXBN_N SET ON VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\nXBP_N RST OP VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\nXL_G1NA Q RST VSS VSS sky130_fd_pr__nfet_01v8 w=0.5 l=0.15 nf=1 m=1\nXL_G1NB Q QB VSS VSS sky130_fd_pr__nfet_01v8 w=0.5 l=0.15 nf=1 m=1\nXL_G2NA QB SET VSS VSS sky130_fd_pr__nfet_01v8 w=0.5 l=0.15 nf=1 m=1\nXL_G2NB QB Q VSS VSS sky130_fd_pr__nfet_01v8 w=0.5 l=0.15 nf=1 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 1358.5,
+  "area_ratio_limit": 1.5,
+  "description": "Lewis-Gray comparator (NC0304). Imported from the CACE project nc0304_lewis_gray_comparator.yaml."
+}

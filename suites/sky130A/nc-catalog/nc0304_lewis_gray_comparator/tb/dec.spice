@@ -1,0 +1,33 @@
+* nc0304_lewis_gray_comparator : Decision around a 100 mV reference: input 100 mV ± 20 mV, alternating, 50 MHz
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Vrp REFP cm 0.05
+Vrn REFN cm -0.05
+Vcm cm 0 1.2
+Vd d 0 PULSE(0.08 0.12 0 100p 100p 19.9n 40n)
+Ep INP cm d 0 0.5
+En INN cm d 0 -0.5
+Vck CLK 0 PULSE(0 1.8 5e-09 5e-11 5e-11 9.95e-09 2e-08)
+Cq Q 0 10f
+Cqb QB 0 10f
+XDUT VDD VSS INP INN CLK Q QB REFP REFN DUT_WRAPPER
+.control
+tran 20p 100n
+let swing = -1e+30
+let td = -1e+30
+let idd = -1e+30
+meas tran q1 find v(Q) at=59n
+meas tran q0 find v(Q) at=79n
+let swing = (q1-q0)/1.8
+meas tran td trig v(CLK) val=0.9 rise=1 td=40n targ v(Q) val=0.9 rise=1 td=40n
+meas tran iavg avg i(VVDD) from=20n to=100n
+let idd = -iavg
+echo RESULT swing = $&swing
+echo RESULT td = $&td
+echo RESULT idd = $&idd
+.endc
+.end

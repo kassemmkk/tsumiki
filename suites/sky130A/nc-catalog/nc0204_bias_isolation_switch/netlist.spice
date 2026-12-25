@@ -1,0 +1,12 @@
+.subckt TOP VDD VSS EN VIN VOUT
+XI1_P ENB EN VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1
+XI2_P ENI ENB VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1
+XI1_N ENB EN VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1
+XI2_N ENI ENB VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1
+XT1_P VIN ENB MID VDD sky130_fd_pr__pfet_01v8 w=4 l=0.5 nf=1 m=1
+XT2_P MID ENB VOUT VDD sky130_fd_pr__pfet_01v8 w=4 l=0.5 nf=1 m=1
+XT1_N VIN ENI MID VSS sky130_fd_pr__nfet_01v8 w=4 l=0.5 nf=1 m=1
+XT2_N MID ENI VOUT VSS sky130_fd_pr__nfet_01v8 w=4 l=0.5 nf=1 m=1
+XMSH MID ENB VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.5 nf=1 m=1
+XMPD VOUT ENB VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.5 nf=1 m=1
+.ends TOP

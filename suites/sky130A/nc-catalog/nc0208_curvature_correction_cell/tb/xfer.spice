@@ -1,0 +1,35 @@
+* nc0208_curvature_correction_cell : Transfer against the CTAT input (IPTAT = 9 µA)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ipt IPTAT 0 9e-06
+Ict VDD ICTAT 10u
+Vout ICORR 0 0.9
+XDUT VDD VSS IPTAT ICTAT ICORR DUT_WRAPPER
+.control
+dc Ict 2u 20u 0.1u
+let xh = -1e+30
+let xc = -1e+30
+let xd = -1e+30
+let eh = -1e+30
+let ec = -1e+30
+let iq = -1e+30
+let ic = -i(Vout)
+meas dc xh find ic at=5u
+meas dc xd find ic at=10.5u
+meas dc xc find ic at=16u
+let eh = xh - (9e-06 - 5u)
+let ec = xc - (16u - 9e-06*4/3)
+meas dc idd find i(VVDD) at=10.5u
+let iq = -idd
+echo RESULT xh = $&xh
+echo RESULT xc = $&xc
+echo RESULT xd = $&xd
+echo RESULT eh = $&eh
+echo RESULT ec = $&ec
+echo RESULT iq = $&iq
+.endc
+.end

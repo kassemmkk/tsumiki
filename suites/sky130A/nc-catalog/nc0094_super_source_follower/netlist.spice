@@ -1,0 +1,10 @@
+.subckt TOP VDD VSS IN OUT IB
+XMP0 PB PB VDD VDD sky130_fd_pr__pfet_01v8 w=16 l=1 nf=4 m=1
+XM0 IB IB VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=2 m=1
+XM4 PB IB VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=2 m=1
+XMPS OUT PB VDD VDD sky130_fd_pr__pfet_01v8 w=16 l=1 nf=4 m=4
+XM3 X IB VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=2 m=2
+XM1 X IN OUT OUT sky130_fd_pr__pfet_01v8_lvt w=64 l=2 nf=8 m=1
+XCX X VSS sky130_fd_pr__cap_mim_m3_1 w=22.35 l=22.35 m=4
+XM2 OUT X VSS VSS sky130_fd_pr__nfet_01v8_lvt w=32 l=0.5 nf=8 m=1
+.ends TOP

@@ -1,0 +1,18 @@
+** sch_path: /work/examples/analog-catalog/lib/references_and_bias/bias_generation_and_startup/nc0208_curvature_correction_cell/xschem/nc0208_curvature_correction_cell.sch
+.subckt TOP VDD VSS IPTAT ICTAT ICORR
+*.PININFO VDD:B VSS:B IPTAT:I ICTAT:I ICORR:O
+XMP0 IPTAT IPTAT VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=3 m=3
+XMN0 ICTAT ICTAT VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=2 m=2
+XMP1 sh IPTAT VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=3 m=3
+XMN1 sh ICTAT VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=2 m=2
+XMH sh sh VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=2 m=2
+XMHO ICORR sh VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=2 m=2
+XMPC pc pc VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=3 m=3
+XMPD sc pc VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=3 m=3
+XMP2 na IPTAT VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=4 m=4
+XMN2 pc ICTAT VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=2 m=2
+XMNA na na VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=2 m=2
+XMNB sc na VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=2 m=2
+XMC sc sc VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=2 m=2
+XMCO ICORR sc VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=2 m=2
+.ends TOP

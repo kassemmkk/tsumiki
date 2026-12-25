@@ -1,0 +1,24 @@
+* nc0195_dynamic_tail_bias : Clock stopped (CLK low and CLK high)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Vcm cm 0 0.9
+Vdm dm 0 dc 0.01 ac 1
+Einp INP cm dm 0 0.5
+Einn INN cm dm 0 -0.5
+Vclk CLK 0 0
+XDUT VDD VSS CLK INP INN OUTP OUTN DUT_WRAPPER
+.control
+dc Vclk 0 2 0.01
+let ilow = -1e+30
+let ihigh = -1e+30
+let idd = -i(VVDD)
+meas dc ilow find idd at=0
+meas dc ihigh find idd at=1.8
+echo RESULT ilow = $&ilow
+echo RESULT ihigh = $&ihigh
+.endc
+.end

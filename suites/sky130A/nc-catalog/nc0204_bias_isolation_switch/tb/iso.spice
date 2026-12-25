@@ -1,0 +1,22 @@
+* nc0204_bias_isolation_switch : Isolation when disabled (signal on VIN, 1 kΩ source)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Vs s 0 dc 0.7 ac 1
+Rs s VIN 1k
+Ven EN 0 0
+Cl VOUT 0 2e-12
+XDUT VDD VSS EN VIN VOUT DUT_WRAPPER
+.control
+ac dec 10 1e3 1e9
+let iso1m = -1e+30
+let iso100m = -1e+30
+meas ac iso1m find vdb(VOUT) at=1e6
+meas ac iso100m find vdb(VOUT) at=1e8
+echo RESULT iso1m = $&iso1m
+echo RESULT iso100m = $&iso100m
+.endc
+.end

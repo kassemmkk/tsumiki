@@ -1,0 +1,60 @@
+{
+  "id": "nc0113_mirror_active_load",
+  "tier": "custom",
+  "family": "nc0113_mirror_active_load",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VSS",
+    "IN",
+    "OUT"
+  ],
+  "devices": [
+    {
+      "name": "XM3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "IN",
+        "IN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 4.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XM4",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUT",
+        "IN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 4.0,
+      "nf": 4,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VSS IN OUT\nXM3 IN IN VSS VSS sky130_fd_pr__nfet_01v8 w=16 l=4 nf=4 m=1\nXM4 OUT IN VSS VSS sky130_fd_pr__nfet_01v8 w=16 l=4 nf=4 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 1747.2,
+  "area_ratio_limit": 1.5,
+  "description": "Mirror active load (NC0113). Imported from the CACE project nc0113_mirror_active_load.yaml."
+}

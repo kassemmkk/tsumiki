@@ -1,0 +1,45 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "sc",
+      "tb": "tb/sc.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "gerr",
+          "unit": "-",
+          "min": -13.121,
+          "max": 2.5011
+        },
+        {
+          "name": "sum_err",
+          "unit": "V",
+          "min": -0.019556,
+          "max": 0.003719
+        },
+        {
+          "name": "tslew",
+          "unit": "s",
+          "max": 3.2036e-07,
+          "min": -1e+29
+        },
+        {
+          "name": "rip",
+          "unit": "V",
+          "max": 0.00099792,
+          "min": -1e+29
+        },
+        {
+          "name": "irest",
+          "unit": "A",
+          "max": 0.0001042,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/gain_stages/nc0088_cascode_stage/xschem/nc0088_cascode_stage.sch
+.subckt TOP VDD VSS IN OUT IB
+*.PININFO VDD:B VSS:B IN:I OUT:O IB:I
+XMP0 IB IB VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=16 nf=4 ad=2.32 as=3.48 pd=17.16 ps=25.74 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=1
+XMPC vc IB VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=16 nf=4 ad=2.32 as=3.48 pd=17.16 ps=25.74 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=1
+XMC vc vc VSS VSS sky130_fd_pr__nfet_01v8 L=2 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1
+XMPL OUT IB VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=16 nf=4 ad=2.32 as=3.48 pd=17.16 ps=25.74 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=4 m=4
+XM1 n1 IN VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=20 nf=4 ad=2.9 as=4.35 pd=21.16 ps=31.74 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0 mult=1
+XM2 OUT vc n1 VSS sky130_fd_pr__nfet_01v8 L=0.5 W=20 nf=4 ad=2.9 as=4.35 pd=21.16 ps=31.74 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0 mult=1
+.ends TOP

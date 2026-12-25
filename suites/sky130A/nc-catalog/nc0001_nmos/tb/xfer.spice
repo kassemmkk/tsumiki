@@ -1,0 +1,30 @@
+* nc0001_nmos : Transfer characteristic (VDS = 1.8 V)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+Vd D 0 1.8
+Vg G 0 0.9
+Vs S 0 0
+Vb B 0 0
+XDUT D G S B DUT_WRAPPER
+.control
+dc Vg 0 1.8 0.01
+let idsat = -1e+30
+let gm09 = -1e+30
+let ioff = -1e+30
+let ss = -1e+30
+let id = -i(Vd)
+let gm = deriv(id)
+meas dc idsat find id at=1.8
+meas dc gm09 find gm at=0.9
+meas dc ioff find id at=0
+meas dc v1 when id=1e-9
+meas dc v2 when id=1e-8
+let ss = (v2-v1)*1e3
+echo RESULT idsat = $&idsat
+echo RESULT gm09 = $&gm09
+echo RESULT ioff = $&ioff
+echo RESULT ss = $&ss
+.endc
+.end

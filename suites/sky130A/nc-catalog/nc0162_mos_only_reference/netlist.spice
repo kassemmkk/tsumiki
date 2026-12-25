@@ -1,0 +1,11 @@
+.subckt TOP VDD VSS VREF
+XM3 N1 PG VDD VDD sky130_fd_pr__pfet_01v8 w=8 l=4 nf=1 m=1
+XM4 PG PG VDD VDD sky130_fd_pr__pfet_01v8 w=8 l=4 nf=1 m=1
+XM5 VREF PG VDD VDD sky130_fd_pr__pfet_01v8 w=8 l=4 nf=1 m=1
+XM1 N1 N1 VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=1 m=2
+XM2 PG N1 SR VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=1 m=16
+XMR SR VREF VSS VSS sky130_fd_pr__nfet_01v8 w=0.5 l=8 nf=1 m=9
+XMD VREF VREF VSS VSS sky130_fd_pr__nfet_01v8 w=0.5 l=8 nf=1 m=4
+XMSA VDD PG N1 VSS sky130_fd_pr__nfet_g5v0d10v5 w=0.42 l=4 nf=1 m=1
+XMSB VDD PG VREF VSS sky130_fd_pr__nfet_g5v0d10v5 w=0.42 l=4 nf=1 m=1
+.ends TOP

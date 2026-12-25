@@ -13,6 +13,12 @@ Environment variables (all optional if PDK_ROOT or PDKPATH is set):
 - NETGEN_BIN          : Netgen executable (default: 'netgen')
 - NGSPICE_BIN         : ngspice executable (default: 'ngspice')
 - KLAYOUT_BIN         : Optional KLayout executable (default: 'klayout')
+
+Where the tools come from: the nc-apps image, and nowhere else by default. Magic, Netgen,
+ngspice and KLayout differ between builds, and so do the results, so a run outside that
+image is refused instead of using whatever this machine has on PATH. Run through `ncc`
+(`ncc -i tsumiki-example ...`, `ncc -i tsumiki-run CMD`) or scripts/nc_tsumiki.sh.
+- TSUMIKI_HOST_TOOLS=1 : use this machine's own tools and PDK anyway
 """
 from __future__ import annotations
 
@@ -57,7 +63,27 @@ def _env_or_pdk(env_key: str, pdk: Path | None, rel: str) -> Path | None:
     return (pdk / rel) if pdk is not None else None
 
 
+def in_nc_apps_image() -> bool:
+    """True inside the nc-apps image: it sets NC_APPS to its tool tree, /nc/apps."""
+    root = os.environ.get("NC_APPS", "").strip() or "/nc/apps"
+    return Path(root, "magic").is_dir()
+
+
+def require_nc_apps_tools() -> None:
+    """Refuse to resolve tools outside the nc-apps image, unless told otherwise."""
+    if in_nc_apps_image() or os.environ.get("TSUMIKI_HOST_TOOLS", "").strip() == "1":
+        return
+    raise RuntimeError(
+        "TSUMIKI takes Magic, Netgen, ngspice and KLayout from the nc-apps image, and this "
+        "is not that image. Run it through ncc from this checkout, for example "
+        "`ncc -i tsumiki-example --example ota_5t_diff --out-dir runs/x` or "
+        "`ncc -i tsumiki-run python3 FILE.py` (scripts/nc_tsumiki.sh does the same). "
+        "TSUMIKI_HOST_TOOLS=1 uses the tools and the PDK installed on this machine instead."
+    )
+
+
 def get_pdk_config() -> PDKConfig:
+    require_nc_apps_tools()
     pdk = resolve_pdk_path()
     kl_env = os.environ.get("KLAYOUT_BIN", "").strip()
     kl_bin = kl_env or shutil.which("klayout")

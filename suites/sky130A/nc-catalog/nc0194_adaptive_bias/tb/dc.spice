@@ -1,0 +1,39 @@
+* nc0194_adaptive_bias : Tail and output current against the differential input (OUT held at VDD/2)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Iin VDD IBIAS 5e-06
+Vcm cm 0 1
+Vdm dm 0 dc 0 ac 1
+Einp INP cm dm 0 0.5
+Einn INN cm dm 0 -0.5
+Vout OUT 0 0.9
+XDUT VDD VSS IBIAS INP INN OUT DUT_WRAPPER
+.control
+dc Vdm -0.4 0.4 0.005
+let iq0 = -1e+30
+let ipk = -1e+30
+let boost = -1e+30
+let iop = -1e+30
+let ion = -1e+30
+let gm0 = -1e+30
+let io = i(Vout)
+let idd = -i(VVDD)
+meas dc iq0 find idd at=0
+meas dc ipk find idd at=0.3
+meas dc iop find io at=0.3
+meas dc ion find io at=-0.3
+let boost = ipk/iq0
+let gmv = deriv(io)
+meas dc gm0 find gmv at=0
+echo RESULT iq0 = $&iq0
+echo RESULT ipk = $&ipk
+echo RESULT boost = $&boost
+echo RESULT iop = $&iop
+echo RESULT ion = $&ion
+echo RESULT gm0 = $&gm0
+.endc
+.end

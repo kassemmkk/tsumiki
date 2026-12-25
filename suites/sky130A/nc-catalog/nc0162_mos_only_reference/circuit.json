@@ -1,0 +1,20 @@
+{
+  "technology": "sky130A",
+  "license": "Apache 2.0",
+  "source": {
+    "kind": "cace",
+    "project": "nc-apps/examples/analog-catalog/lib/references_and_bias/voltage_references/nc0162_mos_only_reference",
+    "yaml": "nc0162_mos_only_reference.yaml",
+    "cace_format": 5.2,
+    "netlist": "nc-apps/examples/analog-catalog/lib/references_and_bias/voltage_references/nc0162_mos_only_reference/netlist/schematic/nc0162_mos_only_reference.spice"
+  },
+  "benches": {
+    "tc": "imported",
+    "line": "imported",
+    "start": "imported",
+    "magic_area": "not a testbench (a layout or tool check of CACE's own)",
+    "magic_drc": "not a testbench (a layout or tool check of CACE's own)",
+    "netgen_lvs": "not a testbench (a layout or tool check of CACE's own)"
+  },
+  "limits": "CACE limits hold over every corner, supply and temperature of the project; TSUMIKI scores the typical point only (tt, 27 C, typical conditions)."
+}

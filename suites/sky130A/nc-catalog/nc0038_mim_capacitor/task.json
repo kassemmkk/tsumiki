@@ -1,0 +1,42 @@
+{
+  "id": "nc0038_mim_capacitor",
+  "tier": "custom",
+  "family": "nc0038_mim_capacitor",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "TOP",
+    "BOT"
+  ],
+  "devices": [
+    {
+      "name": "XC1",
+      "kind": "mim",
+      "model": "sky130_fd_pr__cap_mim_m3_1",
+      "nets": [
+        "TOP",
+        "BOT"
+      ],
+      "w": 22.35,
+      "l": 22.35,
+      "nf": 1,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP TOP BOT\nXC1 TOP BOT sky130_fd_pr__cap_mim_m3_1 w=22.35 l=22.35 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 4819.7,
+  "area_ratio_limit": 1.5,
+  "description": "MIM capacitor (NC0038). Imported from the CACE project nc0038_mim_capacitor.yaml."
+}

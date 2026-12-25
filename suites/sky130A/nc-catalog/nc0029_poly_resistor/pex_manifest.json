@@ -1,0 +1,21 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "tc",
+      "tb": "tb/tc.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "r25",
+          "unit": "Ω",
+          "min": 8755.6,
+          "max": 11498.0
+        }
+      ]
+    }
+  ]
+}

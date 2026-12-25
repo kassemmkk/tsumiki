@@ -59,7 +59,9 @@ def run_one(name: str, args: argparse.Namespace, extra: list[str]) -> int:
         cmd += ["--limit", str(args.limit)]
     cmd += extra
     print(f"\n===== {name}: {' '.join(cmd[2:])}", flush=True)
-    return subprocess.run(cmd, cwd=REPO_ROOT).returncode
+    # In the folder the command was run from: --tasks-json, --out-dir and models.toml are
+    # the user's paths, and the code may be a read-only copy.
+    return subprocess.run(cmd).returncode
 
 
 def flat_row(name: str, d: Path) -> dict:

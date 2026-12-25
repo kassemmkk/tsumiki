@@ -1,0 +1,93 @@
+{
+  "id": "nc0134_current_steering_mirror",
+  "tier": "custom",
+  "family": "nc0134_current_steering_mirror",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "IIN",
+    "SP",
+    "SN",
+    "OUTP",
+    "OUTN",
+    "VSS"
+  ],
+  "devices": [
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "IIN",
+        "IIN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "TAIL",
+        "IIN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUTP",
+        "SP",
+        "TAIL",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM4",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUTN",
+        "SN",
+        "TAIL",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 2,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP IIN SP SN OUTP OUTN VSS\nXM1 IIN IIN VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1\nXM2 TAIL IIN VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1\nXM3 OUTP SP TAIL VSS sky130_fd_pr__nfet_01v8 w=4 l=0.5 nf=2 m=1\nXM4 OUTN SN TAIL VSS sky130_fd_pr__nfet_01v8 w=4 l=0.5 nf=2 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 486.0,
+  "area_ratio_limit": 1.5,
+  "description": "Current steering mirror (NC0134). Imported from the CACE project nc0134_current_steering_mirror.yaml."
+}

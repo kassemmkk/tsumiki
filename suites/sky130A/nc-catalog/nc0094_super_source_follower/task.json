@@ -1,0 +1,150 @@
+{
+  "id": "nc0094_super_source_follower",
+  "tier": "custom",
+  "family": "nc0094_super_source_follower",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "IN",
+    "OUT",
+    "IB"
+  ],
+  "devices": [
+    {
+      "name": "XMP0",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "PB",
+        "PB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XM0",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "IB",
+        "IB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM4",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "PB",
+        "IB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XMPS",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "OUT",
+        "PB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 4
+    },
+    {
+      "name": "XM3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "X",
+        "IB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 2
+    },
+    {
+      "name": "XM1",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "X",
+        "IN",
+        "OUT",
+        "OUT"
+      ],
+      "w": 8.0,
+      "l": 2.0,
+      "nf": 8,
+      "m": 1
+    },
+    {
+      "name": "XCX",
+      "kind": "mim",
+      "model": "sky130_fd_pr__cap_mim_m3_1",
+      "nets": [
+        "X",
+        "VSS"
+      ],
+      "w": 22.35,
+      "l": 22.35,
+      "nf": 1,
+      "m": 4
+    },
+    {
+      "name": "XM2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "OUT",
+        "X",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 0.5,
+      "nf": 8,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS IN OUT IB\nXMP0 PB PB VDD VDD sky130_fd_pr__pfet_01v8 w=16 l=1 nf=4 m=1\nXM0 IB IB VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=2 m=1\nXM4 PB IB VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=2 m=1\nXMPS OUT PB VDD VDD sky130_fd_pr__pfet_01v8 w=16 l=1 nf=4 m=4\nXM3 X IB VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=2 m=2\nXM1 X IN OUT OUT sky130_fd_pr__pfet_01v8_lvt w=64 l=2 nf=8 m=1\nXCX X VSS sky130_fd_pr__cap_mim_m3_1 w=22.35 l=22.35 m=4\nXM2 OUT X VSS VSS sky130_fd_pr__nfet_01v8_lvt w=32 l=0.5 nf=8 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 24244.3,
+  "area_ratio_limit": 1.5,
+  "description": "Super source follower (NC0094). Imported from the CACE project nc0094_super_source_follower.yaml."
+}

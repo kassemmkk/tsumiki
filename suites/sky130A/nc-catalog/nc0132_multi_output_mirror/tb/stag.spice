@@ -1,0 +1,27 @@
+* nc0132_multi_output_mirror : Four outputs at different voltages (0.4, 0.8, 1.2 and 1.6 V)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVSS VSS 0 0
+Iin 0 IIN 1e-05
+V1 IO1 0 0.4
+V2 IO2 0 0.8
+V3 IO3 0 1.2
+V4 IO4 0 1.6
+XDUT IIN IO1 IO2 IO3 IO4 VSS DUT_WRAPPER
+.control
+op
+let itot = -1e+30
+let errtot = -1e+30
+let spread = -1e+30
+let i1 = -i(V1)
+let i4 = -i(V4)
+let itot = -(i(V1) + i(V2) + i(V3) + i(V4))
+let spread = (i4 - i1)/1e-05*100
+let errtot = (itot/(4*1e-05) - 1)*100
+echo RESULT itot = $&itot
+echo RESULT errtot = $&errtot
+echo RESULT spread = $&spread
+.endc
+.end

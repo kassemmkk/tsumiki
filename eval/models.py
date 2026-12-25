@@ -5,8 +5,9 @@ OpenAI-compatible hosted API, or an Anthropic-style API (Claude directly or thro
 a gateway). The eval scripts take --model NAME and call it through call_model(), so
 local and hosted models are run and compared the same way.
 
-The file is models.toml at the repo root (git-ignored, since it may hold API keys),
-or the path in $TSUMIKI_MODELS_FILE, or --models-file. See models.example.toml.
+The file is --models-file, or the path in $TSUMIKI_MODELS_FILE, or models.toml in the
+folder the command is run from, or models.toml next to the code (git-ignored, since it
+may hold API keys). See models.example.toml, which is next to the code.
 
   python3 -m eval.models            # list the models in the file
   python3 -m eval.models --ping     # send each one a tiny request
@@ -68,7 +69,12 @@ def models_file_path(path: str | os.PathLike | None = None) -> Path:
     if path:
         return Path(path)
     env = os.environ.get("TSUMIKI_MODELS_FILE")
-    return Path(env) if env else DEFAULT_MODELS_FILE
+    if env:
+        return Path(env)
+    # The folder the command is run from comes first: the code may be a read-only
+    # copy (the one in the nc-apps image), and the models are the user's, not the code's.
+    here = Path.cwd() / "models.toml"
+    return here if here.is_file() else DEFAULT_MODELS_FILE
 
 
 def _in_container() -> bool:
@@ -113,7 +119,10 @@ def _spec_from_table(name: str, t: dict[str, Any]) -> ModelSpec:
 def load_models(path: str | os.PathLike | None = None) -> dict[str, ModelSpec]:
     p = models_file_path(path)
     if not p.exists():
-        raise FileNotFoundError(f"models file not found: {p} (copy models.example.toml to models.toml)")
+        raise FileNotFoundError(
+            f"models file not found: {p}. Copy {REPO_ROOT / 'models.example.toml'} to models.toml "
+            "in the folder you run from, or name one with --models-file or $TSUMIKI_MODELS_FILE"
+        )
     with p.open("rb") as fh:
         doc = tomllib.load(fh)
     tables = doc.get("models", {})

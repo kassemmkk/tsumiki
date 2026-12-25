@@ -1,0 +1,22 @@
+* nc0162_mos_only_reference : Supply current and line regulation
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Cl VREF 0 2e-12
+XDUT VDD VSS VREF DUT_WRAPPER
+.control
+dc VVDD 1.584 2.016 0.0090
+let lnr = -1e+30
+let iq = -1e+30
+meas dc v1 find v(VREF) at=1.620
+meas dc v2 find v(VREF) at=1.980
+let lnr = (v2-v1)/0.360*1e3
+meas dc idd find i(VVDD) at=1.800
+let iq = -idd
+echo RESULT lnr = $&lnr
+echo RESULT iq = $&iq
+.endc
+.end

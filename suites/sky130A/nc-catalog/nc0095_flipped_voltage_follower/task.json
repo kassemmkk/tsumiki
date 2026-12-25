@@ -1,0 +1,105 @@
+{
+  "id": "nc0095_flipped_voltage_follower",
+  "tier": "custom",
+  "family": "nc0095_flipped_voltage_follower",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "IN",
+    "OUT",
+    "IB"
+  ],
+  "devices": [
+    {
+      "name": "XMP0",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "IB",
+        "IB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XMPS",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "X",
+        "IB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 2
+    },
+    {
+      "name": "XCX",
+      "kind": "mim",
+      "model": "sky130_fd_pr__cap_mim_m3_1",
+      "nets": [
+        "X",
+        "VSS"
+      ],
+      "w": 22.35,
+      "l": 22.35,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "X",
+        "IN",
+        "OUT",
+        "VSS"
+      ],
+      "w": 5.0,
+      "l": 0.5,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XM2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUT",
+        "X",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS IN OUT IB\nXMP0 IB IB VDD VDD sky130_fd_pr__pfet_01v8 w=16 l=1 nf=4 m=1\nXMPS X IB VDD VDD sky130_fd_pr__pfet_01v8 w=16 l=1 nf=4 m=2\nXCX X VSS sky130_fd_pr__cap_mim_m3_1 w=22.35 l=22.35 m=1\nXM1 X IN OUT VSS sky130_fd_pr__nfet_01v8 w=20 l=0.5 nf=4 m=1\nXM2 OUT X VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=2 nf=1 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 6375.8,
+  "area_ratio_limit": 1.5,
+  "description": "Flipped voltage follower (NC0095). Imported from the CACE project nc0095_flipped_voltage_follower.yaml."
+}

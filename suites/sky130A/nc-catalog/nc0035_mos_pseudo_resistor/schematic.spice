@@ -1,0 +1,7 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/passive_and_tunable_elements/nc0035_mos_pseudo_resistor/xschem/nc0035_mos_pseudo_resistor.sch
+.subckt TOP A B RST VSS
+*.PININFO A:B B:B RST:I VSS:B
+XM1 mid mid A A sky130_fd_pr__pfet_01v8 L=2 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1
+XM2 mid mid B B sky130_fd_pr__pfet_01v8 L=2 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1
+XM3 A RST B VSS sky130_fd_pr__nfet_01v8 L=0.5 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1
+.ends TOP

@@ -1,0 +1,76 @@
+{
+  "id": "nc0035_mos_pseudo_resistor",
+  "tier": "custom",
+  "family": "nc0035_mos_pseudo_resistor",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "A",
+    "B",
+    "RST",
+    "VSS"
+  ],
+  "devices": [
+    {
+      "name": "XM1",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "MID",
+        "MID",
+        "A",
+        "A"
+      ],
+      "w": 1.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM2",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "MID",
+        "MID",
+        "B",
+        "B"
+      ],
+      "w": 1.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "A",
+        "RST",
+        "B",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP A B RST VSS\nXM1 MID MID A A sky130_fd_pr__pfet_01v8 w=1 l=2 nf=1 m=1\nXM2 MID MID B B sky130_fd_pr__pfet_01v8 w=1 l=2 nf=1 m=1\nXM3 A RST B VSS sky130_fd_pr__nfet_01v8 w=1 l=0.5 nf=1 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 210.6,
+  "area_ratio_limit": 1.5,
+  "description": "MOS pseudo-resistor (NC0035). Imported from the CACE project nc0035_mos_pseudo_resistor.yaml."
+}

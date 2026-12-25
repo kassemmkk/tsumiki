@@ -1,0 +1,3 @@
+.subckt TOP G VT VSS
+XM1 VT G VT VSS sky130_fd_pr__nfet_01v8 w=40 l=0.5 nf=8 m=1
+.ends TOP

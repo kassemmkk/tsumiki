@@ -1,0 +1,20 @@
+* nc0095_flipped_voltage_follower : Output voltage against a current pushed into OUT
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ib IB 0 1e-05
+Vin IN 0 1.2
+Iload 0 OUT 0
+XDUT VDD VSS IN OUT IB DUT_WRAPPER
+.control
+dc Iload 0 40u 1u
+let dv = -1e+30
+meas dc v0 find v(OUT) at=0
+meas dc v30 find v(OUT) at=30u
+let dv = v30 - v0
+echo RESULT dv = $&dv
+.endc
+.end

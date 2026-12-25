@@ -1,0 +1,21 @@
+* nc0203_bias_current_splitter : Output resistance of one branch (OUT3, 5 µA, other outputs held)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVSS VSS 0 0
+Iin 0 IIN 4e-05
+V1 OUT1 0 0.9
+V2 OUT2 0 0.9
+V3 OUT3 0 dc 0.9 ac 1
+V4 OUT4 0 0.9
+XDUT IIN OUT1 OUT2 OUT3 OUT4 VSS DUT_WRAPPER
+.control
+ac dec 10 1 1e6
+let rout = -1e+30
+let g3 = abs(i(V3))
+meas ac g10 find g3 at=10
+let rout = 1/g10
+echo RESULT rout = $&rout
+.endc
+.end

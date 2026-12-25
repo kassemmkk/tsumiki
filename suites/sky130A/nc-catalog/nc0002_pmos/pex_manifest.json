@@ -1,0 +1,74 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "xfer",
+      "tb": "tb/xfer.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "idsat",
+          "unit": "A",
+          "min": 0.00032189,
+          "max": 0.0005487
+        },
+        {
+          "name": "gm18",
+          "unit": "-",
+          "min": 0.00065025,
+          "max": 0.0011311
+        },
+        {
+          "name": "ioff",
+          "unit": "A",
+          "max": 7.8982e-12,
+          "min": -1e+29
+        },
+        {
+          "name": "ss",
+          "unit": "-",
+          "max": 117.53,
+          "min": -1e+29
+        }
+      ]
+    },
+    {
+      "id": "vth",
+      "tb": "tb/vth.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "vth",
+          "unit": "V",
+          "min": 0.67607,
+          "max": 1.2349
+        }
+      ]
+    },
+    {
+      "id": "out",
+      "tb": "tb/out.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "id09",
+          "unit": "A",
+          "min": 5.5326e-05,
+          "max": 0.00021808
+        },
+        {
+          "name": "ro",
+          "unit": "-",
+          "min": 35.108
+        }
+      ]
+    }
+  ]
+}

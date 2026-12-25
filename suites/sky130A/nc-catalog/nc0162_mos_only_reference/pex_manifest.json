@@ -1,0 +1,75 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "tc",
+      "tb": "tb/tc.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "vnom",
+          "unit": "V",
+          "min": 0.73529,
+          "max": 0.92664
+        },
+        {
+          "name": "tc",
+          "unit": "-",
+          "max": 71.384,
+          "min": -1e+29
+        }
+      ]
+    },
+    {
+      "id": "line",
+      "tb": "tb/line.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "lnr",
+          "unit": "-",
+          "min": 29.234,
+          "max": 42.361
+        },
+        {
+          "name": "iq",
+          "unit": "A",
+          "max": 8.6476e-06,
+          "min": -1e+29
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "tb": "tb/start.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "vend",
+          "unit": "V",
+          "min": 0.2418,
+          "max": 0.9343
+        },
+        {
+          "name": "tst",
+          "unit": "s",
+          "max": 0.00017612,
+          "min": -1e+29
+        },
+        {
+          "name": "vrip",
+          "unit": "V",
+          "max": 0.0010607,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

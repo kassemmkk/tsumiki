@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
-# Run TSUMIKI inside the nc-apps Docker image, without `ncc`.
+# Run TSUMIKI with the tools of the nc-apps image, through `ncc`.
 #
 #   scripts/nc_tsumiki.sh [--builtin] COMMAND [ARGS...]
+#
+# Magic, Netgen, ngspice, KLayout, bubblewrap and the Python that runs TSUMIKI all come from
+# the nc-apps image. Nothing is taken from this machine's PATH, and this repository has no
+# tool settings of its own: `ncc`, nc-apps' launcher, names the image, mounts the SKY130 PDK
+# and gives the tsumiki-* commands what the sandbox needs ("runs" in nc-apps'
+# scripts/nc-run.json). This script is a short way to type `ncc -i COMMAND`; the same
+# commands work with ncc directly, from anywhere inside this checkout:
+#   ncc -i tsumiki-example --example ota_5t_diff --out-dir runs/ota_5t
 #
 # COMMAND is one of the TSUMIKI commands, or any program in the image:
 #   tsumiki-example    examples/run_example.py   (compile + DRC + LVS + RC-PEX of a shipped example)
@@ -12,33 +20,35 @@
 #   tsumiki-compare    eval/compare_models.py    (several models from models.toml, side by side)
 #   tsumiki-models     eval/models.py            (list models.toml; --ping checks each answers)
 #   tsumiki-gui        gui.server, published on http://127.0.0.1:${TSUMIKI_GUI_PORT:-7860}
+#   tsumiki-run CMD    any program in TSUMIKI's environment: its Python, this checkout
+#                      importable, the sandbox working
+#                      (tsumiki-run python3 -m unittest discover tests)
 #   tsumiki-code [DIR] VS Code in a web browser, served by the image's openvscode-server on
 #                      http://127.0.0.1:${TSUMIKI_CODE_PORT:-3000}, with the TSUMIKI Workbench
 #                      extension. Opens DIR (default: the current directory). Compile, DRC,
 #                      LVS and RC-PEX all run inside this one container; see "Web VS Code" below.
 #   tsumiki-code stop  stop that server, from any terminal
-#   bash, magic, ngspice, python3, ...  anything else runs as-is
+#   bash, magic, ngspice, python3, ...  anything else is `ncc -i` as in any repository
 #
-# By default the TSUMIKI code comes from THIS checkout, which is mounted into the
-# container. The Python that runs it is the image's TSUMIKI venv
-# (/nc/apps/tsumiki), which has the pinned dependencies (gdsfactory<9, gdstk, ...).
-# So your edits apply without rebuilding the image.
+# The TSUMIKI code comes from THIS checkout: ncc mounts it at its host path, so paths are
+# the same inside and outside the container and your edits apply without rebuilding the
+# image. The Python that runs it is the image's TSUMIKI venv (/nc/apps/tsumiki), which has
+# the pinned dependencies (gdsfactory<9, gdstk, ...).
 # --builtin runs the copy baked into the image instead (/nc/apps/tsumiki/src).
 #
-# Why not `ncc`: TSUMIKI runs programs in a fail-closed bubblewrap sandbox. Inside
-# a container that sandbox needs the docker flags below, and nc-run cannot add
-# docker flags for one tool. ncc also mounts the workspace at /work, which the
-# sandbox's own /work mount hides. Here the checkout is mounted at its host path
-# instead, so the paths are the same inside and outside the container.
+# Running the Python files directly on this machine (python3 eval/eval_vllm.py ...) is
+# refused: the verifier takes its tools from the image only. TSUMIKI_HOST_TOOLS=1 lifts
+# that, for a Linux machine that has the tools and the PDK installed.
 #
 # Settings (environment variables):
-#   TSUMIKI_NC_IMAGE    nc-apps image with /nc/apps/tsumiki    (default nc-apps:latest)
-#   TSUMIKI_PDK_IMAGE   sky130 PDK image. Default: the commit TSUMIKI pins
-#                       (0fe599b2...). The newer ghcr :latest PDK gives an rpm.1 DRC
-#                       error on the Miller OTA example.
-#   TSUMIKI_DOCKER_ARGS extra `docker run` arguments, split on spaces
+#   NC_APPS_IMAGE       the nc-apps image, instead of the one nc-apps' apps/apps.yaml names
+#   NC_PDK_TAG          the build of the sky130 PDK image. Default: the commit TSUMIKI pins
+#                       (0fe599b2...). The newer :latest PDK gives an rpm.1 DRC error on the
+#                       Miller OTA example.
+#   NC_REPO             the nc-apps checkout, when `ncc` is not on PATH
 #   TSUMIKI_GUI_PORT    host port for tsumiki-gui               (default 7860)
-#   *_API_KEY, TSUMIKI_MODELS_FILE  passed into the container if they are set
+#   *_API_KEY, TSUMIKI_*  passed into the container if they are set
+#   TSUMIKI_PDK_IMAGE, TSUMIKI_DOCKER_ARGS  for tsumiki-code only
 #
 # Models are named in models.toml at the repo root (see models.example.toml), e.g.
 #   scripts/nc_tsumiki.sh tsumiki-eval --model tsumiki-9b --tasks-json benchmarks/easy_108.json --out-dir runs/e
@@ -51,6 +61,8 @@
 #   the newest tsumiki-workbench-*.vsix next to this script, or the newest one in
 #   ~/Downloads/tsumiki-vscode. With none, the extension the image ships is used. It uses
 #   the image's TSUMIKI Python (/nc/apps/tsumiki) and the tools on the image's PATH.
+#   It is one long-running container with ports of its own, so this script starts it with
+#   `docker run` itself, on the image `ncc image` names and the same sky130 build.
 #   (The image carries this launcher on its own, with no checkout: the `tsumiki-code` command
 #   that /nc/apps/tsumiki/host/install.sh installs.)
 #   Stop it with Ctrl-C, or from another terminal with `tsumiki-code stop` (use the same
@@ -78,22 +90,14 @@
 #   Editor state lives in the container and is gone when it stops; files in DIR stay.
 #
 # Examples:
-#   scripts/nc_tsumiki.sh tsumiki-code
 #   scripts/nc_tsumiki.sh tsumiki-example --example ota_2stage_miller --out-dir runs/ota_miller
 #   scripts/nc_tsumiki.sh tsumiki-example --example ota_5t_diff --out-dir runs/ota_5t
-#   scripts/nc_tsumiki.sh bash
+#   scripts/nc_tsumiki.sh tsumiki-run python3 -m unittest discover tests
+#   scripts/nc_tsumiki.sh tsumiki-code
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-
-IMAGE="${TSUMIKI_NC_IMAGE:-nc-apps:latest}"
-PDK_IMAGE="${TSUMIKI_PDK_IMAGE:-ghcr.io/nativechips/nc-apps-pdk-sky130:0fe599b2afb6708d281543108caf8310912f54af}"
-GUI_PORT="${TSUMIKI_GUI_PORT:-7860}"
-CODE_PORT="${TSUMIKI_CODE_PORT:-3000}"
-MODEL_URL="${TSUMIKI_MODEL_URL:-http://host.docker.internal:${TSUMIKI_MLX_PORT:-8000}/v1}"
-OVS=/nc/apps/openvscode-server
-VENV=/nc/apps/tsumiki
 
 die() { echo "nc_tsumiki: $*" >&2; exit 2; }
 
@@ -103,11 +107,17 @@ case "${1:-}" in
   ""|-h|--help) sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
 esac
 
-command -v docker >/dev/null || die "docker not found"
-docker info >/dev/null 2>&1 || die "Docker is not running"
-for img in "$IMAGE" "$PDK_IMAGE"; do
-  docker image inspect "$img" >/dev/null 2>&1 || die "image $img is not present locally (docker pull it, or set TSUMIKI_NC_IMAGE / TSUMIKI_PDK_IMAGE)"
-done
+# ncc is the one way to the image. On PATH after nc-apps' install.sh; NC_REPO names a checkout.
+if [[ -n "${NC_REPO:-}" ]]; then
+  [[ -x "$NC_REPO/bin/ncc" ]] || die "NC_REPO=$NC_REPO has no bin/ncc"
+  NCC=("$NC_REPO/bin/ncc")
+elif command -v ncc >/dev/null; then
+  NCC=(ncc)
+else
+  die "ncc not found. TSUMIKI takes its tools from the nc-apps image: run ./install.sh in the nc-apps checkout, or set NC_REPO to it"
+fi
+# The name this script used for the image before ncc named it.
+[[ -n "${TSUMIKI_NC_IMAGE:-}" && -z "${NC_APPS_IMAGE:-}" ]] && export NC_APPS_IMAGE="$TSUMIKI_NC_IMAGE"
 
 # Work in the current directory if it is inside the checkout, else at its root.
 case "$PWD/" in
@@ -115,122 +125,138 @@ case "$PWD/" in
   *)              WORKDIR="$REPO_ROOT" ;;
 esac
 
-# Map a tsumiki-* command to the Python that runs it.
 cmd="$1"; shift
-src="$REPO_ROOT"; [[ $builtin == 1 ]] && src="$VENV/src"
-script=""
-case "$cmd" in
-  tsumiki-example)   script="examples/run_example.py" ;;
-  tsumiki-grade)     script="verifier/grade_one.py" ;;
-  tsumiki-eval)      script="eval/eval_vllm.py" ;;
-  tsumiki-eval-hier) script="eval/eval_hier_vllm.py" ;;
-  tsumiki-baseline)  script="eval/eval_non_llm.py" ;;
-  tsumiki-compare)   script="eval/compare_models.py" ;;
-  tsumiki-models)    script="eval/models.py" ;;
-esac
+
+if [[ "$cmd" != "tsumiki-code" ]]; then
+  for old in TSUMIKI_PDK_IMAGE TSUMIKI_DOCKER_ARGS; do
+    [[ -z "${!old:-}" ]] || die "$old applies to tsumiki-code only; ncc runs $cmd (NC_PDK_TAG picks the PDK build, NC_APPS_IMAGE the image)"
+  done
+  cd "$WORKDIR"
+  # ncc finds the checkout from the directory; --builtin asks for the image's copy.
+  [[ $builtin == 1 ]] && export TSUMIKI_SRC=builtin
+  case "$cmd" in
+    tsumiki-gui)
+      GUI_PORT="${TSUMIKI_GUI_PORT:-7860}"
+      echo "nc_tsumiki: GUI on http://127.0.0.1:${GUI_PORT}" >&2
+      exec "${NCC[@]}" -p "127.0.0.1:${GUI_PORT}:7860" -i "$cmd" "$@" ;;
+    *)
+      exec "${NCC[@]}" -i "$cmd" "$@" ;;
+  esac
+fi
+
+# ---- tsumiki-code: one long-running container with ports of its own ----
+command -v docker >/dev/null || die "docker not found"
+docker info >/dev/null 2>&1 || die "Docker is not running"
+IMAGE="$("${NCC[@]}" image)" || die "ncc could not name the nc-apps image"
+PDK_IMAGE="${TSUMIKI_PDK_IMAGE:-ghcr.io/nativechips/nc-apps-pdk-sky130:${NC_PDK_TAG:-0fe599b2afb6708d281543108caf8310912f54af}}"
+CODE_PORT="${TSUMIKI_CODE_PORT:-3000}"
+MODEL_URL="${TSUMIKI_MODEL_URL:-http://host.docker.internal:${TSUMIKI_MLX_PORT:-8000}/v1}"
+OVS=/nc/apps/openvscode-server
+for img in "$IMAGE" "$PDK_IMAGE"; do
+  docker image inspect "$img" >/dev/null 2>&1 || die "image $img is not present locally (docker pull it, or set NC_APPS_IMAGE / TSUMIKI_PDK_IMAGE)"
+done
 
 publish=()
 mounts=()
 model_pid=""
-if [[ "$cmd" == "tsumiki-code" ]]; then
-  code_name="tsumiki-code-${CODE_PORT}"
-  code_running() { [[ -n "$(docker ps -q --filter "name=^${code_name}$")" ]]; }
-  if [[ "${1:-}" == "stop" ]]; then
-    code_running || { echo "nc_tsumiki: no VS Code server is running on port ${CODE_PORT}" >&2; exit 0; }
-    docker stop -t 5 "$code_name" >/dev/null
-    echo "nc_tsumiki: stopped the VS Code server on port ${CODE_PORT}" >&2
-    exit 0
+code_name="tsumiki-code-${CODE_PORT}"
+code_running() { [[ -n "$(docker ps -q --filter "name=^${code_name}$")" ]]; }
+if [[ "${1:-}" == "stop" ]]; then
+  code_running || { echo "nc_tsumiki: no VS Code server is running on port ${CODE_PORT}" >&2; exit 0; }
+  docker stop -t 5 "$code_name" >/dev/null
+  echo "nc_tsumiki: stopped the VS Code server on port ${CODE_PORT}" >&2
+  exit 0
+fi
+code_running && die "a VS Code server is already running on port ${CODE_PORT}; stop it with: scripts/nc_tsumiki.sh tsumiki-code stop"
+# The folder to open, mounted at its host path so paths are the same on both sides.
+open_dir="$WORKDIR"
+if [[ $# -gt 0 ]]; then
+  [[ -d "$1" ]] || die "not a directory: $1"
+  open_dir="$(cd "$1" && pwd)"; shift
+  case "$open_dir/" in "$REPO_ROOT"/*) ;; *) mounts+=(-v "$open_dir:$open_dir") ;; esac
+fi
+# `|| true`: no match is not an error here; the check below reports it.
+vsix="${TSUMIKI_VSIX:-$(ls -t "$SCRIPT_DIR"/tsumiki-workbench-*.vsix 2>/dev/null | head -1 || true)}"
+vsix="${vsix:-$(ls -t "$HOME"/Downloads/tsumiki-vscode/tsumiki-workbench-*.vsix 2>/dev/null | head -1 || true)}"
+[[ -z "$vsix" || -f "$vsix" ]] || die "TSUMIKI_VSIX is not a file: $vsix"
+token="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+url="http://127.0.0.1:${CODE_PORT}/?tkn=${token}&folder=${open_dir}"
+publish=(-p "127.0.0.1:${CODE_PORT}:3000")
+# Ctrl-C has to reach the server itself: it runs under a wrapper script, and as process 1 that
+# wrapper would ignore the signal. --init puts a small init first, which passes it to both.
+mounts+=(--init -e TINI_KILL_PROCESS_GROUP=1 --name "$code_name")
+[[ -n "$vsix" ]] && mounts+=(-v "$vsix:/tmp/tsumiki-workbench.vsix:ro")
+mounts+=(-e "TSUMIKI_CODE_TOKEN=$token" -e "TSUMIKI_9B_BASE_URL=$MODEL_URL" -e "TSUMIKI_27B_BASE_URL=$MODEL_URL")
+# The app screen: an X display in the container and the noVNC page that shows it. The page
+# is on a loopback port, and any web page in a browser on this machine can reach those, so
+# the display has a password. It goes in the address after "#", which a browser keeps to itself.
+screen_url=""
+if [[ -z "${TSUMIKI_NO_SCREEN:-}" ]]; then
+  SCREEN_PORT="${TSUMIKI_SCREEN_PORT:-$((CODE_PORT + 3081))}"
+  # VNC reads 8 characters of a password. `|| true`: head closing the pipe is not an error.
+  screen_pw="$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 8 || true)"
+  [[ ${#screen_pw} -eq 8 ]] || die "could not make a password for the app screen"
+  screen_url="http://127.0.0.1:${SCREEN_PORT}/vnc.html#autoconnect=1&reconnect=1&resize=remote&password=${screen_pw}"
+  publish+=(-p "127.0.0.1:${SCREEN_PORT}:6080")
+  mounts+=(-e "TSUMIKI_SCREEN_PASSWORD=$screen_pw" -e "TSUMIKI_SCREEN_URL=$screen_url" -e "TSUMIKI_SCREEN_DISPLAY=:1"
+           -e "TSUMIKI_SCREEN_SIZE=${TSUMIKI_SCREEN_SIZE:-1600x900}")
+fi
+# The model service. From this side the container's host name is this machine.
+local_url="${MODEL_URL/host.docker.internal/127.0.0.1}"
+if [[ -z "${TSUMIKI_MODEL_URL:-}" && -z "${TSUMIKI_NO_MODEL:-}" ]] && ! curl -fsS -m 3 -o /dev/null "$local_url/models" 2>/dev/null; then
+  model_log="${TMPDIR:-/tmp}/tsumiki_mlx_server.log"
+  echo "nc_tsumiki: no model server on $local_url; starting scripts/serve_tsumiki_mlx.sh ${TSUMIKI_MODEL_VARIANT:-} (log: $model_log)" >&2
+  "$SCRIPT_DIR/serve_tsumiki_mlx.sh" ${TSUMIKI_MODEL_VARIANT:+"$TSUMIKI_MODEL_VARIANT"} >"$model_log" 2>&1 &
+  model_pid=$!
+  trap 'kill "$model_pid" 2>/dev/null || true' EXIT
+  for _ in $(seq 360); do
+    curl -fsS -m 3 -o /dev/null "$local_url/models" 2>/dev/null && break
+    kill -0 "$model_pid" 2>/dev/null || die "the model server did not start: $(tail -1 "$model_log")"
+    sleep 0.5
+  done
+fi
+# The name the model server knows its model by.
+model_name="${TSUMIKI_MODEL_NAME:-$(curl -fsS -m 3 "$local_url/models" 2>/dev/null |
+  python3 -I -c 'import json,sys; d=json.load(sys.stdin)["data"]; print(d[0]["id"] if len(d)==1 else "")' 2>/dev/null || true)}"
+if [[ -n "$model_name" ]]; then
+  shopt -s nocasematch
+  if [[ "$model_name" == *27b* ]]; then mounts+=(-e "TSUMIKI_27B_MODEL=$model_name"); else mounts+=(-e "TSUMIKI_9B_MODEL=$model_name"); fi
+  shopt -u nocasematch
+fi
+# Machine settings: the backend is the image's own TSUMIKI environment, started with the extension.
+inner=(bash -c '
+  set -e
+  ovs="$1"; folder="$2"
+  if [ -f /tmp/tsumiki-workbench.vsix ]; then
+    "$ovs/bin/openvscode-server" --install-extension /tmp/tsumiki-workbench.vsix --force --extensions-dir "$ovs/extensions-3p" >/dev/null
   fi
-  code_running && die "a VS Code server is already running on port ${CODE_PORT}; stop it with: scripts/nc_tsumiki.sh tsumiki-code stop"
-  # The folder to open, mounted at its host path so paths are the same on both sides.
-  open_dir="$WORKDIR"
-  if [[ $# -gt 0 ]]; then
-    [[ -d "$1" ]] || die "not a directory: $1"
-    open_dir="$(cd "$1" && pwd)"; shift
-    case "$open_dir/" in "$REPO_ROOT"/*) ;; *) mounts+=(-v "$open_dir:$open_dir") ;; esac
-  fi
-  # `|| true`: no match is not an error here; the check below reports it.
-  vsix="${TSUMIKI_VSIX:-$(ls -t "$SCRIPT_DIR"/tsumiki-workbench-*.vsix 2>/dev/null | head -1 || true)}"
-  vsix="${vsix:-$(ls -t "$HOME"/Downloads/tsumiki-vscode/tsumiki-workbench-*.vsix 2>/dev/null | head -1 || true)}"
-  [[ -z "$vsix" || -f "$vsix" ]] || die "TSUMIKI_VSIX is not a file: $vsix"
-  token="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
-  url="http://127.0.0.1:${CODE_PORT}/?tkn=${token}&folder=${open_dir}"
-  publish=(-p "127.0.0.1:${CODE_PORT}:3000")
-  # Ctrl-C has to reach the server itself: it runs under a wrapper script, and as process 1 that
-  # wrapper would ignore the signal. --init puts a small init first, which passes it to both.
-  mounts+=(--init -e TINI_KILL_PROCESS_GROUP=1 --name "$code_name")
-  [[ -n "$vsix" ]] && mounts+=(-v "$vsix:/tmp/tsumiki-workbench.vsix:ro")
-  mounts+=(-e "TSUMIKI_CODE_TOKEN=$token" -e "TSUMIKI_9B_BASE_URL=$MODEL_URL" -e "TSUMIKI_27B_BASE_URL=$MODEL_URL")
-  # The app screen: an X display in the container and the noVNC page that shows it. The page
-  # is on a loopback port, and any web page in a browser on this machine can reach those, so
-  # the display has a password. It goes in the address after "#", which a browser keeps to itself.
-  screen_url=""
-  if [[ -z "${TSUMIKI_NO_SCREEN:-}" ]]; then
-    SCREEN_PORT="${TSUMIKI_SCREEN_PORT:-$((CODE_PORT + 3081))}"
-    # VNC reads 8 characters of a password. `|| true`: head closing the pipe is not an error.
-    screen_pw="$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 8 || true)"
-    [[ ${#screen_pw} -eq 8 ]] || die "could not make a password for the app screen"
-    screen_url="http://127.0.0.1:${SCREEN_PORT}/vnc.html#autoconnect=1&reconnect=1&resize=remote&password=${screen_pw}"
-    publish+=(-p "127.0.0.1:${SCREEN_PORT}:6080")
-    mounts+=(-e "TSUMIKI_SCREEN_PASSWORD=$screen_pw" -e "TSUMIKI_SCREEN_URL=$screen_url" -e "TSUMIKI_SCREEN_DISPLAY=:1"
-             -e "TSUMIKI_SCREEN_SIZE=${TSUMIKI_SCREEN_SIZE:-1600x900}")
-  fi
-  # The model service. From this side the container's host name is this machine.
-  local_url="${MODEL_URL/host.docker.internal/127.0.0.1}"
-  if [[ -z "${TSUMIKI_MODEL_URL:-}" && -z "${TSUMIKI_NO_MODEL:-}" ]] && ! curl -fsS -m 3 -o /dev/null "$local_url/models" 2>/dev/null; then
-    model_log="${TMPDIR:-/tmp}/tsumiki_mlx_server.log"
-    echo "nc_tsumiki: no model server on $local_url; starting scripts/serve_tsumiki_mlx.sh ${TSUMIKI_MODEL_VARIANT:-} (log: $model_log)" >&2
-    "$SCRIPT_DIR/serve_tsumiki_mlx.sh" ${TSUMIKI_MODEL_VARIANT:+"$TSUMIKI_MODEL_VARIANT"} >"$model_log" 2>&1 &
-    model_pid=$!
-    trap 'kill "$model_pid" 2>/dev/null || true' EXIT
-    for _ in $(seq 360); do
-      curl -fsS -m 3 -o /dev/null "$local_url/models" 2>/dev/null && break
-      kill -0 "$model_pid" 2>/dev/null || die "the model server did not start: $(tail -1 "$model_log")"
-      sleep 0.5
-    done
-  fi
-  # The name the model server knows its model by.
-  model_name="${TSUMIKI_MODEL_NAME:-$(curl -fsS -m 3 "$local_url/models" 2>/dev/null |
-    python3 -I -c 'import json,sys; d=json.load(sys.stdin)["data"]; print(d[0]["id"] if len(d)==1 else "")' 2>/dev/null || true)}"
-  if [[ -n "$model_name" ]]; then
-    shopt -s nocasematch
-    if [[ "$model_name" == *27b* ]]; then mounts+=(-e "TSUMIKI_27B_MODEL=$model_name"); else mounts+=(-e "TSUMIKI_9B_MODEL=$model_name"); fi
-    shopt -u nocasematch
-  fi
-  # Machine settings: the backend is the image's own TSUMIKI environment, started with the extension.
-  inner=(bash -c '
-    set -e
-    ovs="$1"; folder="$2"
-    if [ -f /tmp/tsumiki-workbench.vsix ]; then
-      "$ovs/bin/openvscode-server" --install-extension /tmp/tsumiki-workbench.vsix --force --extensions-dir "$ovs/extensions-3p" >/dev/null
+  ls -d "$ovs"/extensions-3p/*.tsumiki-workbench-* >/dev/null 2>&1 || {
+    echo "nc_tsumiki: this image has no TSUMIKI Workbench extension and no .vsix was found: put one next to this script, or set TSUMIKI_VSIX" >&2; exit 3; }
+  # The app screen. TigerVNC is the X server and the VNC server; xfwm4 gives windows their
+  # frames; websockify serves the noVNC page and carries VNC to it. Only that page is
+  # published, so VNC itself listens on the container loopback only.
+  if [ -n "${TSUMIKI_SCREEN_URL:-}" ]; then
+    s=/tmp/tsumiki-screen; d="$TSUMIKI_SCREEN_DISPLAY"; mkdir -p "$s"
+    (umask 077; printf "%s\n" "$TSUMIKI_SCREEN_PASSWORD" | vncpasswd -f > "$s/passwd")
+    Xtigervnc "$d" -geometry "$TSUMIKI_SCREEN_SIZE" -depth 24 -rfbport 5901 -localhost=1 \
+      -SecurityTypes VncAuth -PasswordFile "$s/passwd" -AlwaysShared=1 -AcceptSetDesktopSize=1 \
+      -nolisten tcp >"$s/x.log" 2>&1 &
+    for _ in $(seq 40); do DISPLAY="$d" xset -q >/dev/null 2>&1 && break; sleep 0.25; done
+    if DISPLAY="$d" xset -q >/dev/null 2>&1; then
+      ( export DISPLAY="$d"
+        xsetroot -solid "#1e1e1e" || true
+        eval "$(dbus-launch --sh-syntax 2>/dev/null)" || true
+        setsid xfwm4 --compositor=off </dev/null >"$s/wm.log" 2>&1 & )
+      # websockify is written for the system Python; the PYTHONPATH of the image is for another one.
+      PYTHONPATH= setsid /usr/bin/python3 /usr/local/bin/websockify --web=/usr/share/novnc 0.0.0.0:6080 localhost:5901 \
+        </dev/null >"$s/web.log" 2>&1 &
+    else
+      echo "nc_tsumiki: the X display did not start, so there is no app screen: $(tail -1 "$s/x.log")" >&2
+      unset TSUMIKI_SCREEN_URL TSUMIKI_SCREEN_DISPLAY
     fi
-    ls -d "$ovs"/extensions-3p/*.tsumiki-workbench-* >/dev/null 2>&1 || {
-      echo "nc_tsumiki: this image has no TSUMIKI Workbench extension and no .vsix was found: put one next to this script, or set TSUMIKI_VSIX" >&2; exit 3; }
-    # The app screen. TigerVNC is the X server and the VNC server; xfwm4 gives windows their
-    # frames; websockify serves the noVNC page and carries VNC to it. Only that page is
-    # published, so VNC itself listens on the container loopback only.
-    if [ -n "${TSUMIKI_SCREEN_URL:-}" ]; then
-      s=/tmp/tsumiki-screen; d="$TSUMIKI_SCREEN_DISPLAY"; mkdir -p "$s"
-      (umask 077; printf "%s\n" "$TSUMIKI_SCREEN_PASSWORD" | vncpasswd -f > "$s/passwd")
-      Xtigervnc "$d" -geometry "$TSUMIKI_SCREEN_SIZE" -depth 24 -rfbport 5901 -localhost=1 \
-        -SecurityTypes VncAuth -PasswordFile "$s/passwd" -AlwaysShared=1 -AcceptSetDesktopSize=1 \
-        -nolisten tcp >"$s/x.log" 2>&1 &
-      for _ in $(seq 40); do DISPLAY="$d" xset -q >/dev/null 2>&1 && break; sleep 0.25; done
-      if DISPLAY="$d" xset -q >/dev/null 2>&1; then
-        ( export DISPLAY="$d"
-          xsetroot -solid "#1e1e1e" || true
-          eval "$(dbus-launch --sh-syntax 2>/dev/null)" || true
-          setsid xfwm4 --compositor=off </dev/null >"$s/wm.log" 2>&1 & )
-        # websockify is written for the system Python; the PYTHONPATH of the image is for another one.
-        PYTHONPATH= setsid /usr/bin/python3 /usr/local/bin/websockify --web=/usr/share/novnc 0.0.0.0:6080 localhost:5901 \
-          </dev/null >"$s/web.log" 2>&1 &
-      else
-        echo "nc_tsumiki: the X display did not start, so there is no app screen: $(tail -1 "$s/x.log")" >&2
-        unset TSUMIKI_SCREEN_URL TSUMIKI_SCREEN_DISPLAY
-      fi
-      unset TSUMIKI_SCREEN_PASSWORD
-    fi
-    python3 -I - "$ovs/data/Machine/settings.json" <<"PY"
+    unset TSUMIKI_SCREEN_PASSWORD
+  fi
+  python3 -I - "$ovs/data/Machine/settings.json" <<"PY"
 import json, os, sys
 path = sys.argv[1]
 try:
@@ -245,38 +271,24 @@ if display:
     settings["terminal.integrated.env.linux"] = {**settings.get("terminal.integrated.env.linux", {}), "DISPLAY": display}
 with open(path, "w") as f: json.dump(settings, f, indent=4)
 PY
-    (umask 077; printf %s "$TSUMIKI_CODE_TOKEN" > /tmp/code-token); unset TSUMIKI_CODE_TOKEN
-    exec "$ovs/bin/openvscode-server" --host 0.0.0.0 --port 3000 --connection-token-file /tmp/code-token \
-      --accept-server-license-terms --telemetry-level off \
-      --server-data-dir "$ovs" --extensions-dir "$ovs/extensions-3p" --default-folder "$folder"
-  ' _ "$OVS" "$open_dir")
-  echo "nc_tsumiki: VS Code on $url" >&2
-  echo "nc_tsumiki: model endpoint $MODEL_URL, model ${model_name:-not answering now; the workbench will use its stock names}" >&2
-  [[ -n "$screen_url" ]] && echo "nc_tsumiki: app screen (KLayout, Magic, xschem) on $screen_url" >&2
-  echo "nc_tsumiki: stop with Ctrl-C, or: scripts/nc_tsumiki.sh tsumiki-code stop" >&2
-  if [[ -z "${TSUMIKI_NO_BROWSER:-}" ]]; then
-    opener="$(command -v open || command -v xdg-open || true)"
-    if [[ -n "$opener" ]]; then
-      # Open the page once the server answers. Runs beside docker, which this script becomes.
-      ( for _ in $(seq 120); do
-          curl -fsS -o /dev/null "http://127.0.0.1:${CODE_PORT}/version" 2>/dev/null && { "$opener" "$url"; exit 0; }
-          sleep 0.5
-        done ) >/dev/null 2>&1 &
-    fi
+  (umask 077; printf %s "$TSUMIKI_CODE_TOKEN" > /tmp/code-token); unset TSUMIKI_CODE_TOKEN
+  exec "$ovs/bin/openvscode-server" --host 0.0.0.0 --port 3000 --connection-token-file /tmp/code-token \
+    --accept-server-license-terms --telemetry-level off \
+    --server-data-dir "$ovs" --extensions-dir "$ovs/extensions-3p" --default-folder "$folder"
+' _ "$OVS" "$open_dir")
+echo "nc_tsumiki: VS Code on $url" >&2
+echo "nc_tsumiki: model endpoint $MODEL_URL, model ${model_name:-not answering now; the workbench will use its stock names}" >&2
+[[ -n "$screen_url" ]] && echo "nc_tsumiki: app screen (KLayout, Magic, xschem) on $screen_url" >&2
+echo "nc_tsumiki: stop with Ctrl-C, or: scripts/nc_tsumiki.sh tsumiki-code stop" >&2
+if [[ -z "${TSUMIKI_NO_BROWSER:-}" ]]; then
+  opener="$(command -v open || command -v xdg-open || true)"
+  if [[ -n "$opener" ]]; then
+    # Open the page once the server answers. Runs beside docker, which this script becomes.
+    ( for _ in $(seq 120); do
+        curl -fsS -o /dev/null "http://127.0.0.1:${CODE_PORT}/version" 2>/dev/null && { "$opener" "$url"; exit 0; }
+        sleep 0.5
+      done ) >/dev/null 2>&1 &
   fi
-elif [[ -n "$script" ]]; then
-  # tsumiki-env clears the image's PYTHONPATH (it carries gdsfactory 9) and finds
-  # the SKY130 KLayout PCells. PYTHONPATH=$src then makes the chosen checkout
-  # shadow the copy installed in the venv.
-  inner=(bash -c '. '"$VENV"'/bin/tsumiki-env; export PYTHONPATH="$1"; shift; exec '"$VENV"'/bin/python3 -B "$@"'
-         _ "$src" "$src/$script" "$@")
-elif [[ "$cmd" == "tsumiki-gui" ]]; then
-  publish=(-p "127.0.0.1:${GUI_PORT}:7860")
-  inner=(bash -c '. '"$VENV"'/bin/tsumiki-env; export PYTHONPATH="$1"; shift; cd "$PYTHONPATH"; exec '"$VENV"'/bin/python3 -B -m gui.server --host 0.0.0.0 --port 7860 "$@"'
-         _ "$src" "$@")
-  echo "nc_tsumiki: GUI on http://127.0.0.1:${GUI_PORT}" >&2
-else
-  inner=("$cmd" "$@")
 fi
 
 tty=(); [[ -t 0 && -t 1 ]] && tty=(-t)

@@ -1,0 +1,105 @@
+{
+  "id": "nc0136_dynamic_current_mirror",
+  "tier": "custom",
+  "family": "nc0136_dynamic_current_mirror",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "IIN",
+    "IOUT",
+    "PH1",
+    "PH2",
+    "VSS"
+  ],
+  "devices": [
+    {
+      "name": "XCH",
+      "kind": "mim",
+      "model": "sky130_fd_pr__cap_mim_m3_1",
+      "nets": [
+        "GST",
+        "VSS"
+      ],
+      "w": 22.35,
+      "l": 22.35,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "DN",
+        "GST",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 4.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XS1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "IIN",
+        "PH1",
+        "DN",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XS2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "DN",
+        "PH1",
+        "GST",
+        "VSS"
+      ],
+      "w": 0.42,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XS3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "IOUT",
+        "PH2",
+        "DN",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP IIN IOUT PH1 PH2 VSS\nXCH GST VSS sky130_fd_pr__cap_mim_m3_1 w=22.35 l=22.35 m=1\nXM1 DN GST VSS VSS sky130_fd_pr__nfet_01v8 w=16 l=4 nf=4 m=1\nXS1 IIN PH1 DN VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\nXS2 DN PH1 GST VSS sky130_fd_pr__nfet_01v8 w=0.42 l=0.15 nf=1 m=1\nXS3 IOUT PH2 DN VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 5815.1,
+  "area_ratio_limit": 1.5,
+  "description": "Dynamic current mirror (NC0136). Imported from the CACE project nc0136_dynamic_current_mirror.yaml."
+}

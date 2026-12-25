@@ -1,0 +1,260 @@
+{
+  "id": "nc0071_switched_inductor_bank",
+  "tier": "custom",
+  "family": "nc0071_switched_inductor_bank",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "L1",
+    "L2",
+    "L3",
+    "S1",
+    "S2",
+    "S3"
+  ],
+  "devices": [
+    {
+      "name": "XB1_AP",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "B1_X",
+        "S1",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XB1_BP",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "G1",
+        "B1_X",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 4
+    },
+    {
+      "name": "XB1_AN",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "B1_X",
+        "S1",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XB1_BN",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "G1",
+        "B1_X",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 4
+    },
+    {
+      "name": "XMS1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "L1",
+        "G1",
+        "VSS",
+        "VSS"
+      ],
+      "w": 5.0,
+      "l": 0.15,
+      "nf": 40,
+      "m": 1
+    },
+    {
+      "name": "XB2_AP",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "B2_X",
+        "S2",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XB2_BP",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "G2",
+        "B2_X",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 4
+    },
+    {
+      "name": "XB2_AN",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "B2_X",
+        "S2",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XB2_BN",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "G2",
+        "B2_X",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 4
+    },
+    {
+      "name": "XMS2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "L2",
+        "G2",
+        "VSS",
+        "VSS"
+      ],
+      "w": 5.0,
+      "l": 0.15,
+      "nf": 40,
+      "m": 1
+    },
+    {
+      "name": "XB3_AP",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "B3_X",
+        "S3",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XB3_BP",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "G3",
+        "B3_X",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 4
+    },
+    {
+      "name": "XB3_AN",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "B3_X",
+        "S3",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XB3_BN",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "G3",
+        "B3_X",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 4
+    },
+    {
+      "name": "XMS3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "L3",
+        "G3",
+        "VSS",
+        "VSS"
+      ],
+      "w": 5.0,
+      "l": 0.15,
+      "nf": 40,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS L1 L2 L3 S1 S2 S3\nXB1_AP B1_X S1 VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXB1_BP G1 B1_X VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=4\nXB1_AN B1_X S1 VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\nXB1_BN G1 B1_X VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=4\nXMS1 L1 G1 VSS VSS sky130_fd_pr__nfet_01v8 w=200 l=0.15 nf=40 m=1\nXB2_AP B2_X S2 VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXB2_BP G2 B2_X VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=4\nXB2_AN B2_X S2 VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\nXB2_BN G2 B2_X VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=4\nXMS2 L2 G2 VSS VSS sky130_fd_pr__nfet_01v8 w=200 l=0.15 nf=40 m=1\nXB3_AP B3_X S3 VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXB3_BP G3 B3_X VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=4\nXB3_AN B3_X S3 VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\nXB3_BN G3 B3_X VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=4\nXMS3 L3 G3 VSS VSS sky130_fd_pr__nfet_01v8 w=200 l=0.15 nf=40 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 7984.6,
+  "area_ratio_limit": 1.5,
+  "description": "Switched inductor bank (NC0071). Imported from the CACE project nc0071_switched_inductor_bank.yaml."
+}

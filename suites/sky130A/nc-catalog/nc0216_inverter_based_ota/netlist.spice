@@ -1,0 +1,16 @@
+.subckt TOP VDD VSS INP INN OUTP OUTN VCM
+XI1P OUTN INP VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=2 nf=1 m=1
+XI2P OUTP INN VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=2 nf=1 m=1
+XI1N OUTN INP VSS VSS sky130_fd_pr__nfet_01v8_lvt w=1 l=2 nf=1 m=1
+XI2N OUTP INN VSS VSS sky130_fd_pr__nfet_01v8_lvt w=1 l=2 nf=1 m=1
+XI4P OUTN OUTN VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=2 nf=1 m=1
+XI5P OUTP OUTP VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=2 nf=1 m=1
+XI4N OUTN OUTN VSS VSS sky130_fd_pr__nfet_01v8_lvt w=1 l=2 nf=1 m=1
+XI5N OUTP OUTP VSS VSS sky130_fd_pr__nfet_01v8_lvt w=1 l=2 nf=1 m=1
+XI3P OUTN OUTP VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=2 nf=1 m=1
+XI6P OUTP OUTN VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=2 nf=1 m=1
+XI3N OUTN OUTP VSS VSS sky130_fd_pr__nfet_01v8_lvt w=1 l=2 nf=1 m=1
+XI6N OUTP OUTN VSS VSS sky130_fd_pr__nfet_01v8_lvt w=1 l=2 nf=1 m=1
+XI7P VCM VCM VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=2 nf=1 m=1
+XI7N VCM VCM VSS VSS sky130_fd_pr__nfet_01v8_lvt w=1 l=2 nf=1 m=1
+.ends TOP

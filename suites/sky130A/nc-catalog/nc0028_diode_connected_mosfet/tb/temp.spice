@@ -1,0 +1,18 @@
+* nc0028_diode_connected_mosfet : Forward voltage over temperature (10 µA)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+Ia 0 A 10u
+Vk K 0 0
+Vb B 0 0
+XDUT A K B DUT_WRAPPER
+.control
+dc temp -40 130 5
+let tcv = -1e+30
+meas dc vcold find v(A) at=-40
+meas dc vhot find v(A) at=125
+let tcv = (vhot-vcold)/165*1e3
+echo RESULT tcv = $&tcv
+.endc
+.end

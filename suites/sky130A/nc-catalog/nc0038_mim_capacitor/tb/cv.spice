@@ -1,0 +1,29 @@
+* nc0038_mim_capacitor : Capacitance versus bias (1 MHz)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+Vt TOP 0 dc 0 ac 1
+Vb BOT 0 0
+XDUT TOP BOT DUT_WRAPPER
+.control
+ac lin 1 1e6 1e6
+let c0 = -1e+30
+let c18 = -1e+30
+let dens = -1e+30
+let vcc = -1e+30
+let ca = -imag(i(Vt))/(6.283185307*1e6)
+alter Vt dc=1.8
+ac lin 1 1e6 1e6
+let cb = -imag(i(Vt))/(6.283185307*1e6)
+setplot ac1
+let c0 = ca
+let c18 = ac2.cb
+let vcc = (c18-c0)/c0/1.8*1e6
+let dens = c0/(22.35*22.35)
+echo RESULT c0 = $&c0
+echo RESULT c18 = $&c18
+echo RESULT dens = $&dens
+echo RESULT vcc = $&vcc
+.endc
+.end

@@ -1,0 +1,34 @@
+* nc0134_current_steering_mirror : Steering characteristic (differential control swept, outputs at 1.2 V)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVSS VSS 0 0
+Iin 0 IIN 1e-05
+Vo vo 0 1.2
+Vp vo OUTP 0
+Vn vo OUTN 0
+Vcm cm 0 1.2
+Vdm dm 0 dc 0 ac 1
+Einp SP cm dm 0 0.5
+Einn SN cm dm 0 -0.5
+XDUT IIN SP SN OUTP OUTN VSS DUT_WRAPPER
+.control
+dc Vdm -0.6 0.6 0.005
+let vsw = -1e+30
+let erron = -1e+30
+let ioff = -1e+30
+let ip = i(Vp)
+let ineg = i(Vn)
+let frac = ip/(ip + ineg)
+meas dc v10 when frac=0.1 rise=1
+meas dc v90 when frac=0.9 rise=1
+let vsw = v90 - v10
+meas dc ion find ip at=0.5
+meas dc ioff find ineg at=0.5
+let erron = (ion/1e-05 - 1)*100
+echo RESULT vsw = $&vsw
+echo RESULT erron = $&erron
+echo RESULT ioff = $&ioff
+.endc
+.end

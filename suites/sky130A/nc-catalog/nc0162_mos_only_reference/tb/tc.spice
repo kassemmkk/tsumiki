@@ -1,0 +1,21 @@
+* nc0162_mos_only_reference : Output voltage over temperature
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Cl VREF 0 2e-12
+XDUT VDD VSS VREF DUT_WRAPPER
+.control
+dc temp -40 125 15
+let vnom = -1e+30
+let tc = -1e+30
+meas dc vmax max v(VREF)
+meas dc vmin min v(VREF)
+meas dc vnom find v(VREF) at=25
+let tc = (vmax-vmin)/vnom/165*1e6
+echo RESULT vnom = $&vnom
+echo RESULT tc = $&tc
+.endc
+.end

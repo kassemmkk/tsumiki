@@ -1,0 +1,7 @@
+.subckt TOP IIN IO1 IO2 IO3 IO4 VSS
+XM0 IIN IIN VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=2 nf=2 m=1
+XM1 IO1 IIN VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=2 nf=2 m=1
+XM2 IO2 IIN VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=2 nf=2 m=1
+XM3 IO3 IIN VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=2 nf=2 m=1
+XM4 IO4 IIN VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=2 nf=2 m=1
+.ends TOP

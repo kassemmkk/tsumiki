@@ -1,0 +1,244 @@
+{
+  "id": "nc0216_inverter_based_ota",
+  "tier": "custom",
+  "family": "nc0216_inverter_based_ota",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "INP",
+    "INN",
+    "OUTP",
+    "OUTN",
+    "VCM"
+  ],
+  "devices": [
+    {
+      "name": "XI1P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "OUTN",
+        "INP",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI2P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "OUTP",
+        "INN",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI1N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "OUTN",
+        "INP",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI2N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "OUTP",
+        "INN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI4P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "OUTN",
+        "OUTN",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI5P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "OUTP",
+        "OUTP",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI4N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "OUTN",
+        "OUTN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI5N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "OUTP",
+        "OUTP",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI3P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "OUTN",
+        "OUTP",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI6P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "OUTP",
+        "OUTN",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI3N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "OUTN",
+        "OUTP",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI6N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "OUTP",
+        "OUTN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI7P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "VCM",
+        "VCM",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI7N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "VCM",
+        "VCM",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS INP INN OUTP OUTN VCM\nXI1P OUTN INP VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=2 nf=1 m=1\nXI2P OUTP INN VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=2 nf=1 m=1\nXI1N OUTN INP VSS VSS sky130_fd_pr__nfet_01v8_lvt w=1 l=2 nf=1 m=1\nXI2N OUTP INN VSS VSS sky130_fd_pr__nfet_01v8_lvt w=1 l=2 nf=1 m=1\nXI4P OUTN OUTN VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=2 nf=1 m=1\nXI5P OUTP OUTP VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=2 nf=1 m=1\nXI4N OUTN OUTN VSS VSS sky130_fd_pr__nfet_01v8_lvt w=1 l=2 nf=1 m=1\nXI5N OUTP OUTP VSS VSS sky130_fd_pr__nfet_01v8_lvt w=1 l=2 nf=1 m=1\nXI3P OUTN OUTP VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=2 nf=1 m=1\nXI6P OUTP OUTN VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=2 nf=1 m=1\nXI3N OUTN OUTP VSS VSS sky130_fd_pr__nfet_01v8_lvt w=1 l=2 nf=1 m=1\nXI6N OUTP OUTN VSS VSS sky130_fd_pr__nfet_01v8_lvt w=1 l=2 nf=1 m=1\nXI7P VCM VCM VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=2 nf=1 m=1\nXI7N VCM VCM VSS VSS sky130_fd_pr__nfet_01v8_lvt w=1 l=2 nf=1 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 1765.0,
+  "area_ratio_limit": 1.5,
+  "description": "Inverter-based OTA (NC0216). Imported from the CACE project nc0216_inverter_based_ota.yaml."
+}

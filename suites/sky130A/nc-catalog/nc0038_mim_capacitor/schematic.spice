@@ -1,0 +1,5 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/passive_and_tunable_elements/nc0038_mim_capacitor/xschem/nc0038_mim_capacitor.sch
+.subckt TOP TOP BOT
+*.PININFO TOP:B BOT:B
+XC1 TOP BOT sky130_fd_pr__cap_mim_m3_1 W=22.35 L=22.35 MF=1
+.ends TOP

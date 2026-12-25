@@ -1,0 +1,30 @@
+* nc0196_class_ab_bias_spreader : Quiescent current over supply (no load)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 3.3
+VVDDO VDDO VDD 0
+VVSS VSS 0 0
+Iin VDD IBIAS 1e-05
+Vin inr 0 1.65
+G1 0 GP OUT inr 1m
+G2 0 GN OUT inr 1m
+Vl OUT ol 0
+Iload ol 0 0
+XDUT VDD VSS VDDO IBIAS GP GN OUT DUT_WRAPPER
+.control
+dc VVDD 2.9 3.7 0.01
+let sens = -1e+30
+let ibias_tot = -1e+30
+let ipm = -i(VVDDO)
+meas dc i1 find ipm at=2.97
+meas dc i2 find ipm at=3.3
+meas dc i3 find ipm at=3.63
+let sens = (i3-i1)/i2/0.66*100
+meas dc idd find i(VVDD) at=3.3
+let ibias_tot = -idd - i2
+echo RESULT sens = $&sens
+echo RESULT ibias_tot = $&ibias_tot
+.endc
+.end

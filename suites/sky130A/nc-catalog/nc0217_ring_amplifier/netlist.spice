@@ -1,0 +1,14 @@
+.subckt TOP VDD VSS IN OUT RST
+XIR_P RSTB RST VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1
+XSW_P IN RSTB OUT VDD sky130_fd_pr__pfet_01v8 w=0.42 l=0.15 nf=1 m=1
+XIR_N RSTB RST VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1
+XSW_N IN RST OUT VSS sky130_fd_pr__nfet_01v8 w=0.42 l=0.15 nf=1 m=1
+XM1P V1 IN VDD VDD sky130_fd_pr__pfet_01v8_lvt w=2 l=0.5 nf=1 m=1
+XM1N V1 IN VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.5 nf=1 m=1
+XM2AP GP V1 VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=0.35 nf=1 m=1
+XM2AN GP V1 VSS VSS sky130_fd_pr__nfet_01v8 w=0.42 l=0.5 nf=1 m=1
+XM2BP GN V1 VDD VDD sky130_fd_pr__pfet_01v8_lvt w=0.42 l=0.5 nf=1 m=1
+XM2BN GN V1 VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=0.35 nf=1 m=1
+XM3P OUT GP VDD VDD sky130_fd_pr__pfet_01v8 w=0.42 l=2 nf=1 m=1
+XM3N OUT GN VSS VSS sky130_fd_pr__nfet_01v8 w=0.42 l=8 nf=1 m=1
+.ends TOP

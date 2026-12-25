@@ -1,0 +1,77 @@
+{
+  "id": "nc0083_source_follower",
+  "tier": "custom",
+  "family": "nc0083_source_follower",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "IN",
+    "OUT",
+    "IB"
+  ],
+  "devices": [
+    {
+      "name": "XM0",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "IB",
+        "IB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUT",
+        "IB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 4
+    },
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "VDD",
+        "IN",
+        "OUT",
+        "VSS"
+      ],
+      "w": 5.0,
+      "l": 0.5,
+      "nf": 4,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS IN OUT IB\nXM0 IB IB VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=2 m=1\nXM2 OUT IB VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=2 m=4\nXM1 VDD IN OUT VSS sky130_fd_pr__nfet_01v8 w=20 l=0.5 nf=4 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 1386.6,
+  "area_ratio_limit": 1.5,
+  "description": "Source follower (NC0083). Imported from the CACE project nc0083_source_follower.yaml."
+}

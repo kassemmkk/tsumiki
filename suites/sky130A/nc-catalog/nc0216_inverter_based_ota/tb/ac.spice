@@ -1,0 +1,35 @@
+* nc0216_inverter_based_ota : Differential open-loop response (inputs biased from VCM)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ecm cm 0 VCM 0 1
+Vdm dm 0 dc 0 ac 1
+Einp INP cm dm 0 0.5
+Einn INN cm dm 0 -0.5
+Clp OUTP 0 1e-12
+Cln OUTN 0 1e-12
+XDUT VDD VSS INP INN OUTP OUTN VCM DUT_WRAPPER
+.control
+ac dec 20 100 2e9
+let a0db = -1e+30
+let ugf = -1e+30
+let pm = -1e+30
+let gm_eff = -1e+30
+let vod = v(OUTP)-v(OUTN)
+let vm = abs(vod)
+let ph = 180/pi*cph(vod)
+meas ac a0 find vm at=100
+let a0db = 20*log10(a0)
+meas ac ugf when vm=1 fall=1
+meas ac phu find ph when vm=1 fall=1
+let pm = 180 + phu
+let gm_eff = 2*pi*ugf*1e-12
+echo RESULT a0db = $&a0db
+echo RESULT ugf = $&ugf
+echo RESULT pm = $&pm
+echo RESULT gm_eff = $&gm_eff
+.endc
+.end

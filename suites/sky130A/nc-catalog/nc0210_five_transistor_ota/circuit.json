@@ -1,0 +1,19 @@
+{
+  "technology": "sky130A",
+  "license": "Apache 2.0",
+  "source": {
+    "kind": "cace",
+    "project": "nc-apps/examples/analog-catalog/lib/linear_and_nonlinear_processing/ota_and_op_amp_architectures/nc0210_five_transistor_ota",
+    "yaml": "nc0210_five_transistor_ota.yaml",
+    "cace_format": 5.2,
+    "netlist": "nc-apps/examples/analog-catalog/lib/linear_and_nonlinear_processing/ota_and_op_amp_architectures/nc0210_five_transistor_ota/netlist/schematic/nc0210_five_transistor_ota.spice"
+  },
+  "benches": {
+    "ac": "imported",
+    "dc": "imported",
+    "magic_area": "not a testbench (a layout or tool check of CACE's own)",
+    "magic_drc": "not a testbench (a layout or tool check of CACE's own)",
+    "netgen_lvs": "not a testbench (a layout or tool check of CACE's own)"
+  },
+  "limits": "CACE limits hold over every corner, supply and temperature of the project; TSUMIKI scores the typical point only (tt, 27 C, typical conditions)."
+}

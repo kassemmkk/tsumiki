@@ -1,0 +1,4 @@
+.subckt TOP IREF IOUT VSS
+XM1 IREF IREF VSS VSS sky130_fd_pr__nfet_01v8 w=5 l=1 nf=2 m=1
+XM2 IOUT IREF VSS VSS sky130_fd_pr__nfet_01v8 w=5 l=1 nf=2 m=2
+.ends TOP

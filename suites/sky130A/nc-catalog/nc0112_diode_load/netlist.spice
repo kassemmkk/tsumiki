@@ -1,0 +1,4 @@
+.subckt TOP VSS OUTP OUTN
+XM3 OUTP OUTP VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=8
+XM4 OUTN OUTN VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=8
+.ends TOP

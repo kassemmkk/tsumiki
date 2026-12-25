@@ -1,0 +1,44 @@
+{
+  "id": "nc0040_mos_capacitor",
+  "tier": "custom",
+  "family": "nc0040_mos_capacitor",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "G",
+    "VSS"
+  ],
+  "devices": [
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "VSS",
+        "G",
+        "VSS",
+        "VSS"
+      ],
+      "w": 5.0,
+      "l": 5.0,
+      "nf": 4,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP G VSS\nXM1 VSS G VSS VSS sky130_fd_pr__nfet_01v8 w=20 l=5 nf=4 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 1227.6,
+  "area_ratio_limit": 1.5,
+  "description": "MOS capacitor (NC0040). Imported from the CACE project nc0040_mos_capacitor.yaml."
+}

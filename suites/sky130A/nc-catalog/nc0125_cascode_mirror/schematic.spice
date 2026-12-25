@@ -1,0 +1,8 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/current_mirrors/nc0125_cascode_mirror/xschem/nc0125_cascode_mirror.sch
+.subckt TOP IIN IOUT VSS
+*.PININFO IIN:I IOUT:O VSS:B
+XM1 a a VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=4 nf=2 ad=0.58 as=1.16 pd=4.58 ps=9.16 nrd=0.0725 nrs=0.0725 sa=0 sb=0 sd=0 mult=1
+XM2 b a VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=4 nf=2 ad=0.58 as=1.16 pd=4.58 ps=9.16 nrd=0.0725 nrs=0.0725 sa=0 sb=0 sd=0 mult=1
+XM3 IIN IIN a VSS sky130_fd_pr__nfet_01v8_lvt L=1 W=4 nf=2 ad=0.58 as=1.16 pd=4.58 ps=9.16 nrd=0.0725 nrs=0.0725 sa=0 sb=0 sd=0 mult=1
+XM4 IOUT IIN b VSS sky130_fd_pr__nfet_01v8_lvt L=1 W=4 nf=2 ad=0.58 as=1.16 pd=4.58 ps=9.16 nrd=0.0725 nrs=0.0725 sa=0 sb=0 sd=0 mult=1
+.ends TOP

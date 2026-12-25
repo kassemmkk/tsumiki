@@ -1,0 +1,25 @@
+* nc0192_cascode_bias_generator : Output resistance of the biased cascodes (outputs at 0.9 V)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Iin VDD IBIAS 1e-05
+Voutn IOUTN 0 dc 0.9 ac 1
+Voutp IOUTP 0 dc 0.9 ac 1
+XDUT VDD VSS IBIAS VCN VBP VCP IOUTN IOUTP DUT_WRAPPER
+.control
+ac dec 10 1 1e6
+let routn = -1e+30
+let routp = -1e+30
+let gn = abs(i(Voutn))
+let gp = abs(i(Voutp))
+meas ac gn10 find gn at=10
+meas ac gp10 find gp at=10
+let routn = 1/gn10
+let routp = 1/gp10
+echo RESULT routn = $&routn
+echo RESULT routp = $&routp
+.endc
+.end

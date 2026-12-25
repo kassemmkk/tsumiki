@@ -1,0 +1,8 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/current_mirrors/nc0134_current_steering_mirror/xschem/nc0134_current_steering_mirror.sch
+.subckt TOP IIN SP SN OUTP OUTN VSS
+*.PININFO IIN:I SP:I SN:I OUTP:O OUTN:O VSS:B
+XM1 IIN IIN VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=4 nf=2 ad=0.58 as=1.16 pd=4.58 ps=9.16 nrd=0.0725 nrs=0.0725 sa=0 sb=0 sd=0 mult=1
+XM2 tail IIN VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=4 nf=2 ad=0.58 as=1.16 pd=4.58 ps=9.16 nrd=0.0725 nrs=0.0725 sa=0 sb=0 sd=0 mult=1
+XM3 OUTP SP tail VSS sky130_fd_pr__nfet_01v8 L=0.5 W=4 nf=2 ad=0.58 as=1.16 pd=4.58 ps=9.16 nrd=0.0725 nrs=0.0725 sa=0 sb=0 sd=0 mult=1
+XM4 OUTN SN tail VSS sky130_fd_pr__nfet_01v8 L=0.5 W=4 nf=2 ad=0.58 as=1.16 pd=4.58 ps=9.16 nrd=0.0725 nrs=0.0725 sa=0 sb=0 sd=0 mult=1
+.ends TOP

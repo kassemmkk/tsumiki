@@ -1,0 +1,19 @@
+* nc0083_source_follower : Output resistance
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ib VDD IB 1e-05
+Vin IN 0 1.3
+Iout 0 OUT dc 0 ac 1
+XDUT VDD VSS IN OUT IB DUT_WRAPPER
+.control
+ac dec 10 1e3 1e6
+let rout = -1e+30
+let zo = abs(v(OUT))
+meas ac rout find zo at=1e4
+echo RESULT rout = $&rout
+.endc
+.end

@@ -1,0 +1,35 @@
+* nc0208_curvature_correction_cell : Correction current over temperature (ideal PTAT and CTAT inputs)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Bpt IPTAT 0 I = 9e-06*(temper + 273.15)/300.15
+Bct VDD ICTAT I = 1e-05*(1 - 0.0033*(temper - 27))
+Vout ICORR 0 0.9
+XDUT VDD VSS IPTAT ICTAT ICORR DUT_WRAPPER
+.control
+dc temp -45 130 2.5
+let icold = -1e+30
+let imid = -1e+30
+let ihot = -1e+30
+let slope = -1e+30
+let t_hot = -1e+30
+let t_cold = -1e+30
+let ic = -i(Vout)
+meas dc icold find ic at=-40
+meas dc imid find ic at=20
+meas dc ihot find ic at=125
+meas dc i85 find ic at=85
+let slope = (ihot - i85)/40
+meas dc t_hot when ic=0.5u rise=1
+meas dc t_cold when ic=0.5u fall=1
+echo RESULT icold = $&icold
+echo RESULT imid = $&imid
+echo RESULT ihot = $&ihot
+echo RESULT slope = $&slope
+echo RESULT t_hot = $&t_hot
+echo RESULT t_cold = $&t_cold
+.endc
+.end

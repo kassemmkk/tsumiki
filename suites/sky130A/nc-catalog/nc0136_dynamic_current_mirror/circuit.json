@@ -1,0 +1,18 @@
+{
+  "technology": "sky130A",
+  "license": "Apache 2.0",
+  "source": {
+    "kind": "cace",
+    "project": "nc-apps/examples/analog-catalog/lib/foundations/current_mirrors/nc0136_dynamic_current_mirror",
+    "yaml": "nc0136_dynamic_current_mirror.yaml",
+    "cace_format": 5.2,
+    "netlist": "nc-apps/examples/analog-catalog/lib/foundations/current_mirrors/nc0136_dynamic_current_mirror/netlist/schematic/nc0136_dynamic_current_mirror.spice"
+  },
+  "benches": {
+    "tran": "skipped: it reads x1.gst, a node inside the circuit; an extracted layout keeps only the port names",
+    "magic_area": "not a testbench (a layout or tool check of CACE's own)",
+    "magic_drc": "not a testbench (a layout or tool check of CACE's own)",
+    "netgen_lvs": "not a testbench (a layout or tool check of CACE's own)"
+  },
+  "limits": "CACE limits hold over every corner, supply and temperature of the project; TSUMIKI scores the typical point only (tt, 27 C, typical conditions)."
+}

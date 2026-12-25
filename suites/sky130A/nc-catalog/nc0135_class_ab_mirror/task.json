@@ -1,0 +1,228 @@
+{
+  "id": "nc0135_class_ab_mirror",
+  "tier": "custom",
+  "family": "nc0135_class_ab_mirror",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "IIN",
+    "VREF",
+    "IB",
+    "OUT"
+  ],
+  "devices": [
+    {
+      "name": "XMB3",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_g5v0d10v5",
+      "nets": [
+        "BP",
+        "BP",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 6,
+      "m": 1
+    },
+    {
+      "name": "XMB4",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_g5v0d10v5",
+      "nets": [
+        "GN",
+        "BP",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 6,
+      "m": 1
+    },
+    {
+      "name": "XMB1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "IB",
+        "IB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XMB2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "BP",
+        "IB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XMB5",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "GP",
+        "IB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XMP1",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_g5v0d10v5",
+      "nets": [
+        "GP",
+        "GP",
+        "VREF",
+        "VREF"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 6,
+      "m": 1
+    },
+    {
+      "name": "XMP2",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_g5v0d10v5",
+      "nets": [
+        "ND",
+        "GP",
+        "IIN",
+        "IIN"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 6,
+      "m": 1
+    },
+    {
+      "name": "XMN1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "GN",
+        "GN",
+        "VREF",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XMN2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "PD",
+        "GN",
+        "IIN",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XMP3",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_g5v0d10v5",
+      "nets": [
+        "PD",
+        "PD",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 2.0,
+      "nf": 12,
+      "m": 1
+    },
+    {
+      "name": "XMP4",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_g5v0d10v5",
+      "nets": [
+        "OUT",
+        "PD",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 2.0,
+      "nf": 12,
+      "m": 1
+    },
+    {
+      "name": "XMN3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "ND",
+        "ND",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 2.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XMN4",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "OUT",
+        "ND",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 2.0,
+      "nf": 4,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS IIN VREF IB OUT\nXMB3 BP BP VDD VDD sky130_fd_pr__pfet_g5v0d10v5 w=24 l=1 nf=6 m=1\nXMB4 GN BP VDD VDD sky130_fd_pr__pfet_g5v0d10v5 w=24 l=1 nf=6 m=1\nXMB1 IB IB VSS VSS sky130_fd_pr__nfet_g5v0d10v5 w=8 l=1 nf=4 m=1\nXMB2 BP IB VSS VSS sky130_fd_pr__nfet_g5v0d10v5 w=8 l=1 nf=4 m=1\nXMB5 GP IB VSS VSS sky130_fd_pr__nfet_g5v0d10v5 w=8 l=1 nf=4 m=1\nXMP1 GP GP VREF VREF sky130_fd_pr__pfet_g5v0d10v5 w=24 l=1 nf=6 m=1\nXMP2 ND GP IIN IIN sky130_fd_pr__pfet_g5v0d10v5 w=24 l=1 nf=6 m=1\nXMN1 GN GN VREF VSS sky130_fd_pr__nfet_g5v0d10v5 w=8 l=1 nf=4 m=1\nXMN2 PD GN IIN VSS sky130_fd_pr__nfet_g5v0d10v5 w=8 l=1 nf=4 m=1\nXMP3 PD PD VDD VDD sky130_fd_pr__pfet_g5v0d10v5 w=48 l=2 nf=12 m=1\nXMP4 OUT PD VDD VDD sky130_fd_pr__pfet_g5v0d10v5 w=48 l=2 nf=12 m=1\nXMN3 ND ND VSS VSS sky130_fd_pr__nfet_g5v0d10v5 w=16 l=2 nf=4 m=1\nXMN4 OUT ND VSS VSS sky130_fd_pr__nfet_g5v0d10v5 w=16 l=2 nf=4 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 7404.0,
+  "area_ratio_limit": 1.5,
+  "description": "Class AB mirror (NC0135). Imported from the CACE project nc0135_class_ab_mirror.yaml."
+}

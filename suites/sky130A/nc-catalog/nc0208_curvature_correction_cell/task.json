@@ -1,0 +1,242 @@
+{
+  "id": "nc0208_curvature_correction_cell",
+  "tier": "custom",
+  "family": "nc0208_curvature_correction_cell",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "IPTAT",
+    "ICTAT",
+    "ICORR"
+  ],
+  "devices": [
+    {
+      "name": "XMP0",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "IPTAT",
+        "IPTAT",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 3
+    },
+    {
+      "name": "XMN0",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "ICTAT",
+        "ICTAT",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMP1",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "SH",
+        "IPTAT",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 3
+    },
+    {
+      "name": "XMN1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "SH",
+        "ICTAT",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMH",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "SH",
+        "SH",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMHO",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "ICORR",
+        "SH",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMPC",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "PC",
+        "PC",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 3
+    },
+    {
+      "name": "XMPD",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "SC",
+        "PC",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 3
+    },
+    {
+      "name": "XMP2",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "NA",
+        "IPTAT",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 4
+    },
+    {
+      "name": "XMN2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "PC",
+        "ICTAT",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMNA",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "NA",
+        "NA",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMNB",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "SC",
+        "NA",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMC",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "SC",
+        "SC",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMCO",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "ICORR",
+        "SC",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS IPTAT ICTAT ICORR\nXMP0 IPTAT IPTAT VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=1 nf=1 m=3\nXMN0 ICTAT ICTAT VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2\nXMP1 SH IPTAT VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=1 nf=1 m=3\nXMN1 SH ICTAT VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2\nXMH SH SH VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2\nXMHO ICORR SH VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2\nXMPC PC PC VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=1 nf=1 m=3\nXMPD SC PC VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=1 nf=1 m=3\nXMP2 NA IPTAT VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=1 nf=1 m=4\nXMN2 PC ICTAT VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2\nXMNA NA NA VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2\nXMNB SC NA VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2\nXMC SC SC VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2\nXMCO ICORR SC VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 2845.8,
+  "area_ratio_limit": 1.5,
+  "description": "Curvature correction cell (NC0208). Imported from the CACE project nc0208_curvature_correction_cell.yaml."
+}

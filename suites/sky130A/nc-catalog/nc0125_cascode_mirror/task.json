@@ -1,0 +1,90 @@
+{
+  "id": "nc0125_cascode_mirror",
+  "tier": "custom",
+  "family": "nc0125_cascode_mirror",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "IIN",
+    "IOUT",
+    "VSS"
+  ],
+  "devices": [
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "A",
+        "A",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "B",
+        "A",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "IIN",
+        "IIN",
+        "A",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM4",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "IOUT",
+        "IIN",
+        "B",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP IIN IOUT VSS\nXM1 A A VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1\nXM2 B A VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1\nXM3 IIN IIN A VSS sky130_fd_pr__nfet_01v8_lvt w=4 l=1 nf=2 m=1\nXM4 IOUT IIN B VSS sky130_fd_pr__nfet_01v8_lvt w=4 l=1 nf=2 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 540.0,
+  "area_ratio_limit": 1.5,
+  "description": "Cascode mirror (NC0125). Imported from the CACE project nc0125_cascode_mirror.yaml."
+}

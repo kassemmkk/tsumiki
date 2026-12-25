@@ -1,0 +1,32 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "tune",
+      "tb": "tb/tune.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "cmax",
+          "unit": "F",
+          "min": 1.3863e-13,
+          "max": 1.781e-13
+        },
+        {
+          "name": "cmin",
+          "unit": "F",
+          "min": 3.8586e-14,
+          "max": 4.958e-14
+        },
+        {
+          "name": "tr",
+          "unit": "-",
+          "min": 3.2189
+        }
+      ]
+    }
+  ]
+}

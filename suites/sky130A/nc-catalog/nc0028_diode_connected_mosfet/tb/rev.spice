@@ -1,0 +1,17 @@
+* nc0028_diode_connected_mosfet : Reverse blocking (cathode above anode)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+Va A 0 0
+Vk K 0 1.8
+Vb B 0 0
+XDUT A K B DUT_WRAPPER
+.control
+dc Vk 0 1.82 0.01
+let ir18 = -1e+30
+let ir = i(Va)
+meas dc ir18 find ir at=1.8
+echo RESULT ir18 = $&ir18
+.endc
+.end

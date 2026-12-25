@@ -1,0 +1,57 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "ab",
+      "tb": "tb/ab.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "iq",
+          "unit": "A",
+          "min": 6.3018e-05,
+          "max": 0.00016431
+        },
+        {
+          "name": "ipmin",
+          "unit": "A",
+          "min": 6.562e-06
+        },
+        {
+          "name": "inmin",
+          "unit": "A",
+          "min": 1.9108e-05
+        },
+        {
+          "name": "kab",
+          "unit": "-",
+          "min": 4.3294
+        }
+      ]
+    },
+    {
+      "id": "line",
+      "tb": "tb/line.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "sens",
+          "unit": "-",
+          "min": 26.542,
+          "max": 53.117
+        },
+        {
+          "name": "ibias_tot",
+          "unit": "A",
+          "max": 5.8028e-05,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

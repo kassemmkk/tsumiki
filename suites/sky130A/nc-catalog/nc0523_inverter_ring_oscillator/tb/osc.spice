@@ -1,0 +1,22 @@
+* nc0523_inverter_ring_oscillator : Free-running oscillation
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ven EN 0 PULSE(0 1.8 1n 100p 100p 1 2)
+Cl OUT 0 2e-14
+XDUT VDD VSS EN OUT DUT_WRAPPER
+.control
+tran 20p 100n
+let freq = -1e+30
+let idd = -1e+30
+meas tran tper trig v(OUT) val=0.9 rise=5 targ v(OUT) val=0.9 rise=15
+let freq = 10/tper
+meas tran iavg avg i(VVDD) from=10n to=100n
+let idd = -iavg
+echo RESULT freq = $&freq
+echo RESULT idd = $&idd
+.endc
+.end

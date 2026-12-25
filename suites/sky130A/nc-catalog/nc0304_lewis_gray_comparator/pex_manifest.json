@@ -1,0 +1,47 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "dec",
+      "tb": "tb/dec.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "swing",
+          "unit": "-",
+          "min": 0.89955
+        },
+        {
+          "name": "td",
+          "unit": "s",
+          "max": 6.8472e-10,
+          "min": -1e+29
+        },
+        {
+          "name": "idd",
+          "unit": "A",
+          "max": 8.8725e-06,
+          "min": -1e+29
+        }
+      ]
+    },
+    {
+      "id": "thr",
+      "tb": "tb/thr.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "vthr",
+          "unit": "V",
+          "min": 0.086284,
+          "max": 0.11284
+        }
+      ]
+    }
+  ]
+}

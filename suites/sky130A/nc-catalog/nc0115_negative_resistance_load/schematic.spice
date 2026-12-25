@@ -1,0 +1,8 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/differential_inputs_and_loads/nc0115_negative_resistance_load/xschem/nc0115_negative_resistance_load.sch
+.subckt TOP VSS OUTP OUTN
+*.PININFO VSS:B OUTP:B OUTN:B
+XM3 OUTP OUTP VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=5 m=5
+XM4 OUTN OUTN VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=5 m=5
+XM5 OUTP OUTN VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=3 m=3
+XM6 OUTN OUTP VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=3 m=3
+.ends TOP

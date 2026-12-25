@@ -1,0 +1,20 @@
+{
+  "technology": "sky130A",
+  "license": "Apache 2.0",
+  "source": {
+    "kind": "cace",
+    "project": "nc-apps/examples/analog-catalog/lib/foundations/differential_inputs_and_loads/nc0113_mirror_active_load",
+    "yaml": "nc0113_mirror_active_load.yaml",
+    "cace_format": 5.2,
+    "netlist": "nc-apps/examples/analog-catalog/lib/foundations/differential_inputs_and_loads/nc0113_mirror_active_load/netlist/schematic/nc0113_mirror_active_load.spice"
+  },
+  "benches": {
+    "dc": "imported",
+    "xfer": "imported",
+    "ro": "imported",
+    "magic_area": "not a testbench (a layout or tool check of CACE's own)",
+    "magic_drc": "not a testbench (a layout or tool check of CACE's own)",
+    "netgen_lvs": "not a testbench (a layout or tool check of CACE's own)"
+  },
+  "limits": "CACE limits hold over every corner, supply and temperature of the project; TSUMIKI scores the typical point only (tt, 27 C, typical conditions)."
+}

@@ -1,0 +1,123 @@
+{
+  "id": "nc0116_differential_to_single_ended_stage",
+  "tier": "custom",
+  "family": "nc0116_differential_to_single_ended_stage",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "INP",
+    "INN",
+    "OUT",
+    "IB"
+  ],
+  "devices": [
+    {
+      "name": "XM1",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "X",
+        "INP",
+        "TAIL",
+        "TAIL"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XM2",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "OUT",
+        "INN",
+        "TAIL",
+        "TAIL"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XM3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "X",
+        "X",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 4.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XM4",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "OUT",
+        "X",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 4.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XM5",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "TAIL",
+        "IB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 5.0,
+      "l": 2.0,
+      "nf": 4,
+      "m": 2
+    },
+    {
+      "name": "XM6",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "IB",
+        "IB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 5.0,
+      "l": 2.0,
+      "nf": 4,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS INP INN OUT IB\nXM1 X INP TAIL TAIL sky130_fd_pr__pfet_01v8_lvt w=16 l=1 nf=4 m=1\nXM2 OUT INN TAIL TAIL sky130_fd_pr__pfet_01v8_lvt w=16 l=1 nf=4 m=1\nXM3 X X VSS VSS sky130_fd_pr__nfet_01v8_lvt w=16 l=4 nf=4 m=1\nXM4 OUT X VSS VSS sky130_fd_pr__nfet_01v8_lvt w=16 l=4 nf=4 m=1\nXM5 TAIL IB VDD VDD sky130_fd_pr__pfet_01v8_lvt w=20 l=2 nf=4 m=2\nXM6 IB IB VDD VDD sky130_fd_pr__pfet_01v8_lvt w=20 l=2 nf=4 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 4387.2,
+  "area_ratio_limit": 1.5,
+  "description": "Differential-to-single-ended stage (NC0116). Imported from the CACE project nc0116_differential_to_single_ended_stage.yaml."
+}

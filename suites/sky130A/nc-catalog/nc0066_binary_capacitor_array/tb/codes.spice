@@ -1,0 +1,83 @@
+* nc0066_binary_capacitor_array : Transfer characteristic over the 16 codes (after reset)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Vref VREF 0 1.8
+Vrst RST 0 PULSE(1.8 0 50n 1n 1n 1 2)
+Cl TOP 0 1e-14
+VD0 D0 0 PULSE(0 1.8 3e-07 1e-09 1e-09 1.99e-07 4e-07)
+VD1 D1 0 PULSE(0 1.8 5e-07 1e-09 1e-09 3.99e-07 8e-07)
+VD2 D2 0 PULSE(0 1.8 9e-07 1e-09 1e-09 7.99e-07 1.6e-06)
+VD3 D3 0 PULSE(0 1.8 1.7e-06 1e-09 1e-09 1.599e-06 3.2e-06)
+XDUT VDD VSS VREF D3 D2 D1 D0 TOP RST DUT_WRAPPER
+.control
+tran 1n 3.3e-06
+let gain = -1e+30
+let inl_max = -1e+30
+let dnl_max = -1e+30
+let ped = -1e+30
+meas tran s0 find v(TOP) at=2.7e-07
+meas tran s1 find v(TOP) at=4.7e-07
+meas tran s2 find v(TOP) at=6.7e-07
+meas tran s3 find v(TOP) at=8.7e-07
+meas tran s4 find v(TOP) at=1.07e-06
+meas tran s5 find v(TOP) at=1.27e-06
+meas tran s6 find v(TOP) at=1.47e-06
+meas tran s7 find v(TOP) at=1.67e-06
+meas tran s8 find v(TOP) at=1.87e-06
+meas tran s9 find v(TOP) at=2.07e-06
+meas tran s10 find v(TOP) at=2.27e-06
+meas tran s11 find v(TOP) at=2.47e-06
+meas tran s12 find v(TOP) at=2.67e-06
+meas tran s13 find v(TOP) at=2.87e-06
+meas tran s14 find v(TOP) at=3.07e-06
+meas tran s15 find v(TOP) at=3.27e-06
+let cv = vector(16)
+let cv[0] = s0
+let cv[1] = s1
+let cv[2] = s2
+let cv[3] = s3
+let cv[4] = s4
+let cv[5] = s5
+let cv[6] = s6
+let cv[7] = s7
+let cv[8] = s8
+let cv[9] = s9
+let cv[10] = s10
+let cv[11] = s11
+let cv[12] = s12
+let cv[13] = s13
+let cv[14] = s14
+let cv[15] = s15
+let lsb = (cv[15]-cv[0])/15
+let cidx = vector(16)
+let inl = (cv-cv[0])/lsb - cidx
+let inl_max = vecmax(abs(inl))
+let dnl = vector(15)
+let dnl[0] = (cv[1]-cv[0])/lsb - 1
+let dnl[1] = (cv[2]-cv[1])/lsb - 1
+let dnl[2] = (cv[3]-cv[2])/lsb - 1
+let dnl[3] = (cv[4]-cv[3])/lsb - 1
+let dnl[4] = (cv[5]-cv[4])/lsb - 1
+let dnl[5] = (cv[6]-cv[5])/lsb - 1
+let dnl[6] = (cv[7]-cv[6])/lsb - 1
+let dnl[7] = (cv[8]-cv[7])/lsb - 1
+let dnl[8] = (cv[9]-cv[8])/lsb - 1
+let dnl[9] = (cv[10]-cv[9])/lsb - 1
+let dnl[10] = (cv[11]-cv[10])/lsb - 1
+let dnl[11] = (cv[12]-cv[11])/lsb - 1
+let dnl[12] = (cv[13]-cv[12])/lsb - 1
+let dnl[13] = (cv[14]-cv[13])/lsb - 1
+let dnl[14] = (cv[15]-cv[14])/lsb - 1
+let dnl_max = vecmax(abs(dnl))
+let gain = lsb*16/1.8
+let ped = cv[0]*1e3
+echo RESULT gain = $&gain
+echo RESULT inl_max = $&inl_max
+echo RESULT dnl_max = $&dnl_max
+echo RESULT ped = $&ped
+.endc
+.end

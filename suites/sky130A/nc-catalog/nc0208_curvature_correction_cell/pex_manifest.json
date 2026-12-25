@@ -1,0 +1,96 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "tc",
+      "tb": "tb/tc.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "icold",
+          "unit": "A",
+          "min": 1.9696e-06,
+          "max": 3.2933e-06
+        },
+        {
+          "name": "imid",
+          "unit": "A",
+          "max": 5.2951e-11,
+          "min": -1e+29
+        },
+        {
+          "name": "ihot",
+          "unit": "A",
+          "min": 4.7292e-06,
+          "max": 5.9642e-06
+        },
+        {
+          "name": "slope",
+          "unit": "-",
+          "min": 5.6378e-08,
+          "max": 6.9687e-08
+        },
+        {
+          "name": "t_hot",
+          "unit": "\u00b0C",
+          "min": 41.604,
+          "max": 52.888
+        },
+        {
+          "name": "t_cold",
+          "unit": "\u00b0C",
+          "min": -13.084,
+          "max": -2.0167
+        }
+      ]
+    },
+    {
+      "id": "xfer",
+      "tb": "tb/xfer.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "xh",
+          "unit": "A",
+          "min": 3.5918e-06,
+          "max": 4.6356e-06
+        },
+        {
+          "name": "xc",
+          "unit": "A",
+          "min": 2.5804e-06,
+          "max": 4.9234e-06
+        },
+        {
+          "name": "xd",
+          "unit": "A",
+          "max": 6.7371e-09,
+          "min": -1e+29
+        },
+        {
+          "name": "eh",
+          "unit": "A",
+          "min": -8.2389e-09,
+          "max": 2.3561e-07
+        },
+        {
+          "name": "ec",
+          "unit": "A",
+          "min": -1.0692e-06,
+          "max": 5.73e-07
+        },
+        {
+          "name": "iq",
+          "unit": "A",
+          "max": 6.8591e-05,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

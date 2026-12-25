@@ -1,0 +1,10 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/differential_inputs_and_loads/nc0116_differential_to_single_ended_stage/xschem/nc0116_differential_to_single_ended_stage.sch
+.subckt TOP VDD VSS INP INN OUT IB
+*.PININFO VDD:B VSS:B INP:I INN:I OUT:O IB:I
+XM1 x INP tail tail sky130_fd_pr__pfet_01v8_lvt L=1 W=16 nf=4 ad=2.32 as=3.48 pd=17.16 ps=25.74 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=1
+XM2 OUT INN tail tail sky130_fd_pr__pfet_01v8_lvt L=1 W=16 nf=4 ad=2.32 as=3.48 pd=17.16 ps=25.74 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=1
+XM3 x x VSS VSS sky130_fd_pr__nfet_01v8_lvt L=4 W=16 nf=4 ad=2.32 as=3.48 pd=17.16 ps=25.74 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=1
+XM4 OUT x VSS VSS sky130_fd_pr__nfet_01v8_lvt L=4 W=16 nf=4 ad=2.32 as=3.48 pd=17.16 ps=25.74 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=1
+XM5 tail IB VDD VDD sky130_fd_pr__pfet_01v8_lvt L=2 W=20 nf=4 ad=2.9 as=4.35 pd=21.16 ps=31.74 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0 mult=2 m=2
+XM6 IB IB VDD VDD sky130_fd_pr__pfet_01v8_lvt L=2 W=20 nf=4 ad=2.9 as=4.35 pd=21.16 ps=31.74 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0 mult=1
+.ends TOP

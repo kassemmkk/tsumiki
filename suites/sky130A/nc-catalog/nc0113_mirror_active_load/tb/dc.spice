@@ -1,0 +1,26 @@
+* nc0113_mirror_active_load : Current transfer and output compliance
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+.nodeset v(IN)=0.7
+VVSS VSS 0 0
+I1 0 IN dc 1e-05
+Vo OUT 0 dc 0.9
+XDUT VSS IN OUT DUT_WRAPPER
+.control
+dc Vo 0 1.8 0.01
+let err = -1e+30
+let vhead = -1e+30
+let vinl = -1e+30
+let io = -i(Vo)
+meas dc io9 find io at=0.9
+let err = (io9/1e-05 - 1)*100
+let rr = io/io9
+meas dc vhead when rr=0.95 rise=1
+meas dc vinl find v(IN) at=0.9
+echo RESULT err = $&err
+echo RESULT vhead = $&vhead
+echo RESULT vinl = $&vinl
+.endc
+.end

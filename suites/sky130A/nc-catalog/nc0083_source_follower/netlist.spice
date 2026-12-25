@@ -1,0 +1,5 @@
+.subckt TOP VDD VSS IN OUT IB
+XM0 IB IB VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=2 m=1
+XM2 OUT IB VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=2 m=4
+XM1 VDD IN OUT VSS sky130_fd_pr__nfet_01v8 w=20 l=0.5 nf=4 m=1
+.ends TOP

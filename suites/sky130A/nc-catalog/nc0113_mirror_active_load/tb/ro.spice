@@ -1,0 +1,19 @@
+* nc0113_mirror_active_load : Output resistance
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+.nodeset v(IN)=0.7
+VVSS VSS 0 0
+I1 0 IN dc 1e-05
+Vo OUT 0 dc 0.9 ac 1
+XDUT VSS IN OUT DUT_WRAPPER
+.control
+ac dec 10 100 1e7
+let rout = -1e+30
+let ym = abs(i(Vo))
+meas ac y1k find ym at=1e3
+let rout = 1/y1k
+echo RESULT rout = $&rout
+.endc
+.end

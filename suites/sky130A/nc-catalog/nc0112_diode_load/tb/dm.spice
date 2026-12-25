@@ -1,0 +1,27 @@
+* nc0112_diode_load : Differential resistance and output levels (pair currents swept from balance to 95 % steering)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVSS VSS 0 0
+I1 0 OUTP dc 1e-05
+I2 0 OUTN dc 1e-05
+Idm OUTP OUTN 0
+XDUT VSS OUTP OUTN DUT_WRAPPER
+.control
+dc Idm -9.5u 9.5u 0.1u
+let rd = -1e+30
+let vsw = -1e+30
+let vlevel = -1e+30
+let vod = v(OUTP)-v(OUTN)
+let rdv = abs(deriv(vod))
+meas dc rd find rdv at=0
+let vab = abs(vod)
+meas dc vsw find vab at=9e-6
+let vlv = (v(OUTP)+v(OUTN))/2
+meas dc vlevel find vlv at=0
+echo RESULT rd = $&rd
+echo RESULT vsw = $&vsw
+echo RESULT vlevel = $&vlevel
+.endc
+.end

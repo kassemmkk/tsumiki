@@ -1,0 +1,19 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/passive_networks/nc0071_switched_inductor_bank/xschem/nc0071_switched_inductor_bank.sch
+.subckt TOP VDD VSS L1 L2 L3 S1 S2 S3
+*.PININFO VDD:B VSS:B L1:B L2:B L3:B S1:I S2:I S3:I
+XB1_AP B1_x S1 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1
+XB1_BP g1 B1_x VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=4 m=4
+XB1_AN B1_x S1 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1
+XB1_BN g1 B1_x VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=4 m=4
+XMS1 L1 g1 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=200 nf=40 ad=29 as=30.45 pd=211.6 ps=222.18 nrd=0.00145 nrs=0.00145 sa=0 sb=0 sd=0 mult=1
+XB2_AP B2_x S2 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1
+XB2_BP g2 B2_x VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=4 m=4
+XB2_AN B2_x S2 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1
+XB2_BN g2 B2_x VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=4 m=4
+XMS2 L2 g2 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=200 nf=40 ad=29 as=30.45 pd=211.6 ps=222.18 nrd=0.00145 nrs=0.00145 sa=0 sb=0 sd=0 mult=1
+XB3_AP B3_x S3 VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1
+XB3_BP g3 B3_x VDD VDD sky130_fd_pr__pfet_01v8 L=0.15 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=4 m=4
+XB3_AN B3_x S3 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1
+XB3_BN g3 B3_x VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=4 m=4
+XMS3 L3 g3 VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=200 nf=40 ad=29 as=30.45 pd=211.6 ps=222.18 nrd=0.00145 nrs=0.00145 sa=0 sb=0 sd=0 mult=1
+.ends TOP

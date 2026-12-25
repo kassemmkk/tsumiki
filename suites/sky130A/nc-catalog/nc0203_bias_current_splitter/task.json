@@ -1,0 +1,166 @@
+{
+  "id": "nc0203_bias_current_splitter",
+  "tier": "custom",
+  "family": "nc0203_bias_current_splitter",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "IIN",
+    "OUT1",
+    "OUT2",
+    "OUT3",
+    "OUT4",
+    "VSS"
+  ],
+  "devices": [
+    {
+      "name": "XRC_1",
+      "kind": "res",
+      "model": "sky130_fd_pr__res_high_po_0p35",
+      "nets": [
+        "RC_N1",
+        "IIN",
+        "VSS"
+      ],
+      "w": 0.35,
+      "l": 2.8,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XRC_2",
+      "kind": "res",
+      "model": "sky130_fd_pr__res_high_po_0p35",
+      "nets": [
+        "G1",
+        "RC_N1",
+        "VSS"
+      ],
+      "w": 0.35,
+      "l": 2.8,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM1C",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "G1",
+        "IIN",
+        "N1",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 8
+    },
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "N1",
+        "G1",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 8
+    },
+    {
+      "name": "XM2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "CS",
+        "G1",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 8
+    },
+    {
+      "name": "XMS1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUT1",
+        "IIN",
+        "CS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 4
+    },
+    {
+      "name": "XMS2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUT2",
+        "IIN",
+        "CS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMS3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUT3",
+        "IIN",
+        "CS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XMS4",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUT4",
+        "IIN",
+        "CS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP IIN OUT1 OUT2 OUT3 OUT4 VSS\nXRC_1 RC_N1 IIN VSS sky130_fd_pr__res_high_po_0p35 l=2.8\nXRC_2 G1 RC_N1 VSS sky130_fd_pr__res_high_po_0p35 l=2.8\nXM1C G1 IIN N1 VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=8\nXM1 N1 G1 VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=8\nXM2 CS G1 VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=8\nXMS1 OUT1 IIN CS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=4\nXMS2 OUT2 IIN CS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2\nXMS3 OUT3 IIN CS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=1\nXMS4 OUT4 IIN CS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 2804.4,
+  "area_ratio_limit": 1.5,
+  "description": "Bias current splitter (NC0203). Imported from the CACE project nc0203_bias_current_splitter.yaml."
+}

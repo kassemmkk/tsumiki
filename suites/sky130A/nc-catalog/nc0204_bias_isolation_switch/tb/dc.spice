@@ -1,0 +1,31 @@
+* nc0204_bias_isolation_switch : On resistance, off level and leakage (EN swept)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Vin VIN 0 0.7
+Ven EN 0 0
+Rl VOUT VDD 10Meg
+XDUT VDD VSS EN VIN VOUT DUT_WRAPPER
+.control
+dc Ven 0 2 0.01
+let ron = -1e+30
+let voff = -1e+30
+let ileak = -1e+30
+let iqoff = -1e+30
+let ir = (v(VDD) - v(VOUT))/10e6
+let rsw = (v(VOUT) - v(VIN))/ir
+meas dc ron find rsw at=1.8
+meas dc voff find v(VOUT) at=0
+meas dc iinx find i(Vin) at=0
+let ileak = -iinx
+meas dc iddx find i(VVDD) at=0
+let iqoff = -iddx - 1.8/10e6
+echo RESULT ron = $&ron
+echo RESULT voff = $&voff
+echo RESULT ileak = $&ileak
+echo RESULT iqoff = $&iqoff
+.endc
+.end

@@ -1,0 +1,25 @@
+* nc0114_cascoded_active_load : Small-signal current transfer from IN to OUT
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+.nodeset v(IN)=1.2
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ib VDD IB 1e-05
+B1 IN 0 I = 1e-05*tanh(max(v(IN),0)/0.05)
+I1 IN 0 dc 0 ac 1
+Vo OUT 0 dc 0.9
+XDUT VDD VSS IN OUT IB DUT_WRAPPER
+.control
+ac dec 20 100 1e10
+let ai = -1e+30
+let fp = -1e+30
+let am = abs(i(Vo))
+meas ac ai find am at=1e3
+let an = am/ai
+meas ac fp when an=0.7071 fall=1
+echo RESULT ai = $&ai
+echo RESULT fp = $&fp
+.endc
+.end

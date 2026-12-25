@@ -1,0 +1,23 @@
+* nc0126_wide_swing_cascode_mirror : Output impedance (VOUT = 1.2 V)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVSS VSS 0 0
+Iin 0 IIN 1e-05
+Ib 0 IB 1e-05
+Vout IOUT 0 dc 1.2 ac 1
+XDUT IIN IB IOUT VSS DUT_WRAPPER
+.control
+ac dec 10 1 1e7
+let rout = -1e+30
+let z1m = -1e+30
+let gout = abs(i(Vout))
+meas ac g10 find gout at=10
+meas ac g1m find gout at=1e6
+let rout = 1/g10
+let z1m = 1/g1m
+echo RESULT rout = $&rout
+echo RESULT z1m = $&z1m
+.endc
+.end

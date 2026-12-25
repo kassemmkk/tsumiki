@@ -1,0 +1,48 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "dm",
+      "tb": "tb/dm.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "rd",
+          "unit": "\u03a9",
+          "min": 31946.0,
+          "max": 56278.0
+        },
+        {
+          "name": "vsw",
+          "unit": "V",
+          "min": 0.55705,
+          "max": 0.82278
+        },
+        {
+          "name": "vlevel",
+          "unit": "V",
+          "min": 0.4898,
+          "max": 0.76299
+        }
+      ]
+    },
+    {
+      "id": "cm",
+      "tb": "tb/cm.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "rcm",
+          "unit": "\u03a9",
+          "min": 2036.5,
+          "max": 3600.0
+        }
+      ]
+    }
+  ]
+}

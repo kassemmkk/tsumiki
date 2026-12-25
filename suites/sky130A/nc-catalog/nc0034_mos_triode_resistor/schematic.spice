@@ -1,0 +1,5 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/passive_and_tunable_elements/nc0034_mos_triode_resistor/xschem/nc0034_mos_triode_resistor.sch
+.subckt TOP A B VC VSS
+*.PININFO A:B B:B VC:I VSS:B
+XM1 A VC B VSS sky130_fd_pr__nfet_01v8 L=4 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1
+.ends TOP

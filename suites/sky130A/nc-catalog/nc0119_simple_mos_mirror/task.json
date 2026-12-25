@@ -1,0 +1,60 @@
+{
+  "id": "nc0119_simple_mos_mirror",
+  "tier": "custom",
+  "family": "nc0119_simple_mos_mirror",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "IIN",
+    "IOUT",
+    "VSS"
+  ],
+  "devices": [
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "IIN",
+        "IIN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "IOUT",
+        "IIN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP IIN IOUT VSS\nXM1 IIN IIN VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1\nXM2 IOUT IIN VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 270.0,
+  "area_ratio_limit": 1.5,
+  "description": "Simple MOS mirror (NC0119). Imported from the CACE project nc0119_simple_mos_mirror.yaml."
+}

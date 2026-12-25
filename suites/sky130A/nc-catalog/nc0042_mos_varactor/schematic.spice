@@ -1,0 +1,5 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/passive_and_tunable_elements/nc0042_mos_varactor/xschem/nc0042_mos_varactor.sch
+.subckt TOP G VT VSS
+*.PININFO G:B VT:I VSS:B
+XM1 VT G VT VSS sky130_fd_pr__nfet_01v8 L=0.5 W=40 nf=8 ad=5.8 as=7.25 pd=42.32 ps=52.9 nrd=0.00725 nrs=0.00725 sa=0 sb=0 sd=0 mult=1
+.ends TOP

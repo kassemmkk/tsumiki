@@ -1,0 +1,26 @@
+* nc0083_source_follower : DC transfer
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ib VDD IB 1e-05
+Vin IN 0 1.3
+XDUT VDD VSS IN OUT IB DUT_WRAPPER
+.control
+dc Vin 0.4 1.85 0.01
+let av = -1e+30
+let vshift = -1e+30
+let iq = -1e+30
+let gain = deriv(v(OUT))
+let idd = -i(VVDD)
+meas dc av find gain at=1.3
+meas dc vo find v(OUT) at=1.3
+let vshift = 1.3 - vo
+meas dc iq find idd at=1.3
+echo RESULT av = $&av
+echo RESULT vshift = $&vshift
+echo RESULT iq = $&iq
+.endc
+.end

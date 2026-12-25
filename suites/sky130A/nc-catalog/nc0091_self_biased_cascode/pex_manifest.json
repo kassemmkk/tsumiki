@@ -1,0 +1,44 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "ac",
+      "tb": "tb/ac.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "a0db",
+          "unit": "-",
+          "min": 47.296
+        },
+        {
+          "name": "f3",
+          "unit": "Hz",
+          "min": 52183.0
+        },
+        {
+          "name": "ugf",
+          "unit": "Hz",
+          "min": 55144000.0
+        }
+      ]
+    },
+    {
+      "id": "rout",
+      "tb": "tb/rout.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "rout",
+          "unit": "\u03a9",
+          "min": 892470.0
+        }
+      ]
+    }
+  ]
+}

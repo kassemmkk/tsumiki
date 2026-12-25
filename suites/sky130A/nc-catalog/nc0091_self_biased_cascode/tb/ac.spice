@@ -1,0 +1,29 @@
+* nc0091_self_biased_cascode : Small-signal response (DC feedback from OUT to IN through the test inductor)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ib IB 0 1e-05
+Lfb OUT IN 1e9
+Vin src 0 dc 0 ac 1
+Cblk src IN 1
+Cl OUT 0 1e-12
+XDUT VDD VSS IN OUT IB DUT_WRAPPER
+.control
+ac dec 20 1 1e9
+let a0db = -1e+30
+let f3 = -1e+30
+let ugf = -1e+30
+let vm = abs(v(OUT))
+meas ac a0 find vm at=10
+let a0db = 20*log10(a0)
+let g = vdb(OUT) - a0db
+meas ac f3 when g=-3.0103 fall=1
+meas ac ugf when vm=1 fall=1
+echo RESULT a0db = $&a0db
+echo RESULT f3 = $&f3
+echo RESULT ugf = $&ugf
+.endc
+.end

@@ -1,0 +1,58 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "dc",
+      "tb": "tb/dc.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "err",
+          "unit": "-",
+          "min": 0.0597,
+          "max": 0.1309
+        },
+        {
+          "name": "vcomp",
+          "unit": "V",
+          "max": 0.41021,
+          "min": -1e+29
+        },
+        {
+          "name": "vfine",
+          "unit": "V",
+          "max": 0.60508,
+          "min": -1e+29
+        },
+        {
+          "name": "vin_dc",
+          "unit": "V",
+          "min": 0.59251,
+          "max": 0.85339
+        }
+      ]
+    },
+    {
+      "id": "ac",
+      "tb": "tb/ac.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "rout",
+          "unit": "\u03a9",
+          "min": 53867000.0
+        },
+        {
+          "name": "z1m",
+          "unit": "\u03a9",
+          "min": 43426000.0
+        }
+      ]
+    }
+  ]
+}

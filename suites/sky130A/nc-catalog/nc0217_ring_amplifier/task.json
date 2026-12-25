@@ -1,0 +1,212 @@
+{
+  "id": "nc0217_ring_amplifier",
+  "tier": "custom",
+  "family": "nc0217_ring_amplifier",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "IN",
+    "OUT",
+    "RST"
+  ],
+  "devices": [
+    {
+      "name": "XIR_P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "RSTB",
+        "RST",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XSW_P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "IN",
+        "RSTB",
+        "OUT",
+        "VDD"
+      ],
+      "w": 0.42,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XIR_N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "RSTB",
+        "RST",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XSW_N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "IN",
+        "RST",
+        "OUT",
+        "VSS"
+      ],
+      "w": 0.42,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM1P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "V1",
+        "IN",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM1N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "V1",
+        "IN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM2AP",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "GP",
+        "V1",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 0.35,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM2AN",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "GP",
+        "V1",
+        "VSS",
+        "VSS"
+      ],
+      "w": 0.42,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM2BP",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "GN",
+        "V1",
+        "VDD",
+        "VDD"
+      ],
+      "w": 0.42,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM2BN",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "GN",
+        "V1",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.35,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM3P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "OUT",
+        "GP",
+        "VDD",
+        "VDD"
+      ],
+      "w": 0.42,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM3N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUT",
+        "GN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 0.42,
+      "l": 8.0,
+      "nf": 1,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS IN OUT RST\nXIR_P RSTB RST VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXSW_P IN RSTB OUT VDD sky130_fd_pr__pfet_01v8 w=0.42 l=0.15 nf=1 m=1\nXIR_N RSTB RST VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\nXSW_N IN RST OUT VSS sky130_fd_pr__nfet_01v8 w=0.42 l=0.15 nf=1 m=1\nXM1P V1 IN VDD VDD sky130_fd_pr__pfet_01v8_lvt w=2 l=0.5 nf=1 m=1\nXM1N V1 IN VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.5 nf=1 m=1\nXM2AP GP V1 VDD VDD sky130_fd_pr__pfet_01v8_lvt w=4 l=0.35 nf=1 m=1\nXM2AN GP V1 VSS VSS sky130_fd_pr__nfet_01v8 w=0.42 l=0.5 nf=1 m=1\nXM2BP GN V1 VDD VDD sky130_fd_pr__pfet_01v8_lvt w=0.42 l=0.5 nf=1 m=1\nXM2BN GN V1 VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=0.35 nf=1 m=1\nXM3P OUT GP VDD VDD sky130_fd_pr__pfet_01v8 w=0.42 l=2 nf=1 m=1\nXM3N OUT GN VSS VSS sky130_fd_pr__nfet_01v8 w=0.42 l=8 nf=1 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 756.7,
+  "area_ratio_limit": 1.5,
+  "description": "Ring amplifier (NC0217). Imported from the CACE project nc0217_ring_amplifier.yaml."
+}

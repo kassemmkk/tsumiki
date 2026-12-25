@@ -1,0 +1,21 @@
+* nc0210_five_transistor_ota : Supply current and systematic offset
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ib VDD IB 1e-05
+Vcm INP 0 0.9
+Vfb INN OUT 0
+XDUT VDD VSS INP INN OUT IB DUT_WRAPPER
+.control
+op
+let iq = -1e+30
+let vos = -1e+30
+let iq = -i(VVDD)
+let vos = v(OUT) - v(INP)
+echo RESULT iq = $&iq
+echo RESULT vos = $&vos
+.endc
+.end

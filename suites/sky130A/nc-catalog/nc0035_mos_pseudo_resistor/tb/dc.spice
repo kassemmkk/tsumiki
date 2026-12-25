@@ -1,0 +1,32 @@
+* nc0035_mos_pseudo_resistor : Small-signal resistance at zero bias and large-signal conduction
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+Va A 0 dc 0.3 ac 1
+Vb B 0 0.3
+Vr RST 0 0
+Vs VSS 0 0
+XDUT A B RST VSS DUT_WRAPPER
+.control
+option gmin=1e-17 abstol=1e-18
+dc Va 0.3 1.85 0.01
+let r0 = -1e+30
+let r15 = -1e+30
+let clamp = -1e+30
+let ib = i(Vb)
+meas dc i15 find ib at=1.8
+meas dc i0 find ib at=0.3
+alter Va dc=0.9
+alter Vb dc=0.9
+ac lin 1 1e-6 1e-6
+let g0 = real(i(Vb))
+setplot dc1
+let r0 = 1/ac1.g0
+let r15 = 1.5/(i15-i0)
+let clamp = log10(r0/r15)
+echo RESULT r0 = $&r0
+echo RESULT r15 = $&r15
+echo RESULT clamp = $&clamp
+.endc
+.end

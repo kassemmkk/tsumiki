@@ -1,0 +1,20 @@
+* nc0040_mos_capacitor : Charge stored from 0 to 1.8 V (10 nA ramp)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+I1 0 G PULSE(0 10n 10u 1u 1u 1 2)
+Vs VSS 0 0
+XDUT G VSS DUT_WRAPPER
+.control
+tran 0.5u 400u
+let qtot = -1e+30
+let ceff = -1e+30
+meas tran t18 when v(G)=1.8 rise=1
+meas tran t09 when v(G)=0.9 rise=1
+let qtot = 10e-9*(t18-10.5e-6)
+let ceff = qtot/1.8
+echo RESULT qtot = $&qtot
+echo RESULT ceff = $&ceff
+.endc
+.end

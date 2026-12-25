@@ -1,0 +1,25 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "ac",
+      "tb": "tb/ac.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "routn",
+          "unit": "\u03a9",
+          "min": 36591000.0
+        },
+        {
+          "name": "routp",
+          "unit": "\u03a9",
+          "min": 4805700.0
+        }
+      ]
+    }
+  ]
+}

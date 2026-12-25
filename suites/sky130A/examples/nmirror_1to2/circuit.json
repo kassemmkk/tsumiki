@@ -1,0 +1,8 @@
+{
+  "technology": "sky130A",
+  "license": "Apache-2.0",
+  "source": {
+    "kind": "netlist",
+    "file": "nmirror_1to2/nmirror_1to2.spice"
+  }
+}

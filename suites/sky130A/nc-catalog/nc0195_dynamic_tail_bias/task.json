@@ -1,0 +1,193 @@
+{
+  "id": "nc0195_dynamic_tail_bias",
+  "tier": "custom",
+  "family": "nc0195_dynamic_tail_bias",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "CLK",
+    "INP",
+    "INN",
+    "OUTP",
+    "OUTN"
+  ],
+  "devices": [
+    {
+      "name": "XIC_P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "CLKB",
+        "CLK",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XIC_N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "CLKB",
+        "CLK",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XMP1",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "OUTN",
+        "CLK",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XMP2",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "OUTP",
+        "CLK",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XCL1",
+      "kind": "mim",
+      "model": "sky130_fd_pr__cap_mim_m3_1",
+      "nets": [
+        "OUTN",
+        "VSS"
+      ],
+      "w": 10.0,
+      "l": 10.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XCL2",
+      "kind": "mim",
+      "model": "sky130_fd_pr__cap_mim_m3_1",
+      "nets": [
+        "OUTP",
+        "VSS"
+      ],
+      "w": 10.0,
+      "l": 10.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUTN",
+        "INP",
+        "TAIL",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XM2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUTP",
+        "INN",
+        "TAIL",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XCT",
+      "kind": "mim",
+      "model": "sky130_fd_pr__cap_mim_m3_1",
+      "nets": [
+        "CT",
+        "VSS"
+      ],
+      "w": 14.15,
+      "l": 14.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XMS",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "TAIL",
+        "CLK",
+        "CT",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XMR",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "CT",
+        "CLKB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS CLK INP INN OUTP OUTN\nXIC_P CLKB CLK VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXIC_N CLKB CLK VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\nXMP1 OUTN CLK VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXMP2 OUTP CLK VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXCL1 OUTN VSS sky130_fd_pr__cap_mim_m3_1 w=10 l=10 m=1\nXCL2 OUTP VSS sky130_fd_pr__cap_mim_m3_1 w=10 l=10 m=1\nXM1 OUTN INP TAIL VSS sky130_fd_pr__nfet_01v8 w=2 l=0.5 nf=1 m=2\nXM2 OUTP INN TAIL VSS sky130_fd_pr__nfet_01v8 w=2 l=0.5 nf=1 m=2\nXCT CT VSS sky130_fd_pr__cap_mim_m3_1 w=14.15 l=14.15 m=1\nXMS TAIL CLK CT VSS sky130_fd_pr__nfet_01v8 w=2 l=0.15 nf=1 m=1\nXMR CT CLKB VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 5352.5,
+  "area_ratio_limit": 1.5,
+  "description": "Dynamic tail bias (NC0195). Imported from the CACE project nc0195_dynamic_tail_bias.yaml."
+}

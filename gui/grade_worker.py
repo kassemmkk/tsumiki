@@ -198,6 +198,118 @@ def extract_pex_electrical(grade_obj: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+def _imported_grade(gds: Path, task: dict[str, Any], out_dir: Path, t0: float) -> dict[str, Any]:
+    """Check a layout that was opened from a file, not compiled by TSUMIKI.
+
+    Magic DRC, Netgen LVS against the netlist given with the file (if any), and the KLayout
+    DRC cross-check. The benchmark's own gates are left out: they require TSUMIKI's pin
+    labels, layer set, finger grouping, guard rings and area bound, which say nothing about
+    a layout drawn elsewhere.
+    """
+    from verifier.klayout_crosscheck import check as klayout_check
+    from verifier.verify import verify
+    try:
+        from verifier import lvs_feedback as LVS_FB
+    except Exception:
+        LVS_FB = None
+
+    has_netlist = not task.get("no_netlist")
+    vtask = dict(task)
+    vtask.pop("area_bound_um2", None)
+    vtask["constraints"] = {}
+    if not has_netlist:
+        vtask.update({"ports": [], "devices": [], "subckt": "TOP", "netlist": ".subckt TOP\n.ends TOP\n"})
+
+    verify_dir = out_dir / "physical"
+    p = verify(gds, vtask, verify_dir, strict=False, early_exit=False, extract_parasitics=has_netlist)
+    if p.get("drc_count") is None:
+        return {"ok": False, "error": p.get("error") or "Magic did not report a DRC count"}
+
+    unit_um = _detect_magic_unit_um(verify_dir)
+    drc_items = parse_drc_report(verify_dir / "drc.rpt", unit_um=unit_um)
+    drc_ok = p["drc_count"] == 0
+
+    # The KLayout deck is run on a cell named TOP.
+    kl: dict[str, Any] = {"pass": None, "not_run": "magic_drc_failed"}
+    if drc_ok:
+        try:
+            ly = k.Layout()
+            ly.read(str(gds))
+            top = ly.top_cells()[0]
+            if top.name != "TOP":
+                ly.rename_cell(top.cell_index(), "TOP")
+            kl_dir = out_dir / "independent_KLayout"
+            kl_dir.mkdir(parents=True, exist_ok=True)
+            ly.write(str(kl_dir / "top.gds"))
+            kl = klayout_check(kl_dir / "top.gds", kl_dir)
+        except Exception as exc:
+            kl = {"pass": False, "error": f"{type(exc).__name__}: {exc}"}
+
+    extracted = ""
+    if (verify_dir / "extracted.spice").is_file():
+        extracted = (verify_dir / "extracted.spice").read_text(encoding="utf-8", errors="replace")[:60000]
+
+    lvs_match: bool | None = None
+    lvs_summary = "No netlist was given with this layout, so LVS was not run."
+    lvs_detail = None
+    if has_netlist:
+        lvs_match = bool(p.get("lvs_match"))
+        lvs_summary = p.get("lvs_summary") or ("LVS did not complete: " + p["error"] if p.get("error") else "Netgen produced no report")
+        if not lvs_match and LVS_FB is not None and extracted:
+            fb = {"round_result": {"exec": True, "DRC_count": p.get("drc_count"), "LVS_match": False,
+                                   "LVS_summary": p.get("lvs_summary"), "structure": p.get("structure")}}
+            try:
+                fb2 = LVS_FB.augment_feedback(fb, verify_dir, task=vtask, max_chars=2400, even_if_drc_fail=True)
+                lvs_detail = fb2.get("round_result", {}).get("LVS_detail")
+            except Exception:
+                lvs_detail = None
+
+    bb = p.get("final_bbox_um") or [0, 0, 0, 0]
+    w = max(1e-6, bb[2] - bb[0])
+    h = max(1e-6, bb[3] - bb[1])
+    stages = {
+        "DRC": drc_ok,
+        "LVS": lvs_match,
+        "structure": None,
+        "constraints": None,
+        "area": None,
+        "ALW_eligibility": None,
+        "KLayout": kl.get("pass") if kl.get("pass") is None else bool(kl.get("pass")),
+        "PEX": None,
+        "power_wide_ok": None,
+        "strict_pass": None,
+        "full_pass": None,
+    }
+    notes = [e for e in (p.get("geometry_errors") or []) if e != "unsafe_cell_name"]
+    return {
+        "ok": True,
+        "imported": True,
+        "stages": stages,
+        "drc_count": p.get("drc_count"),
+        "drc_items": drc_items,
+        "drc_errors_raw": p.get("drc_errors"),
+        "lvs_match": lvs_match,
+        "lvs_summary": lvs_summary,
+        "lvs_detail": lvs_detail,
+        "structure": None,
+        "constraints": None,
+        "area_um2": p.get("area_um2"),
+        "area_bound_um2": None,
+        "area_ratio": None,
+        "rho": None,
+        "aspect_ratio": round(max(w / h, h / w), 3),
+        "alw_score": None,
+        "power_wide_ok": None,
+        "via_counts": count_vias(gds),
+        "klayout": kl,
+        "pex": p.get("pex") if has_netlist and lvs_match else None,
+        "pex_electrical": None,
+        "extracted_spice": extracted,
+        "import_notes": notes,
+        "elapsed_seconds": round(time.monotonic() - t0, 3),
+    }
+
+
 def main() -> None:
     req = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     gds = Path(req["gds_path"])
@@ -215,6 +327,12 @@ def main() -> None:
         res = _lightweight_gds_grade(gds, task, t0)
         (out_dir / "GRADE_GUI.json").write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
         print(json.dumps({"ok": True, "out": str(out_dir / "GRADE_GUI.json"), "mode": "lightweight"}))
+        return
+
+    if task.get("imported"):
+        res = _imported_grade(gds, task, out_dir, t0)
+        (out_dir / "GRADE_GUI.json").write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(json.dumps({"ok": res.get("ok", False), "out": str(out_dir / "GRADE_GUI.json"), "mode": "imported"}))
         return
 
     from verifier.klayout_crosscheck import check as klayout_check

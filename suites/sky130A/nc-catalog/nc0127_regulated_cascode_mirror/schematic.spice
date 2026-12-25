@@ -1,0 +1,14 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/current_mirrors/nc0127_regulated_cascode_mirror/xschem/nc0127_regulated_cascode_mirror.sch
+.subckt TOP VDD VSS IIN IOUT
+*.PININFO VDD:B VSS:B IIN:I IOUT:O
+XM1 s3 IIN VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=4 nf=2 ad=0.58 as=1.16 pd=4.58 ps=9.16 nrd=0.0725 nrs=0.0725 sa=0 sb=0 sd=0 mult=1
+XM2 s4 IIN VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=4 nf=2 ad=0.58 as=1.16 pd=4.58 ps=9.16 nrd=0.0725 nrs=0.0725 sa=0 sb=0 sd=0 mult=1
+XM4 IOUT ga s4 VSS sky130_fd_pr__nfet_01v8_lvt L=0.5 W=16 nf=8 ad=2.32 as=2.9 pd=18.32 ps=22.9 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=1
+XM5 ga s4 VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=32 nf=8 ad=4.64 as=5.8 pd=34.32 ps=42.9 nrd=0.0090625 nrs=0.0090625 sa=0 sb=0 sd=0 mult=1
+XM3 IIN gb s3 VSS sky130_fd_pr__nfet_01v8_lvt L=0.5 W=16 nf=8 ad=2.32 as=2.9 pd=18.32 ps=22.9 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=1
+XM9 gb s3 VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=32 nf=8 ad=4.64 as=5.8 pd=34.32 ps=42.9 nrd=0.0090625 nrs=0.0090625 sa=0 sb=0 sd=0 mult=1
+XM7 pb pb VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=8 nf=4 ad=1.16 as=1.74 pd=9.16 ps=13.74 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XM8 ga pb VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=8 nf=4 ad=1.16 as=1.74 pd=9.16 ps=13.74 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XM10 gb pb VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=8 nf=4 ad=1.16 as=1.74 pd=9.16 ps=13.74 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XM6 pb IIN VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1
+.ends TOP

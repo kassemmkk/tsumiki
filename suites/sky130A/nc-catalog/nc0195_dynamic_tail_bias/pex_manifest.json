@@ -1,0 +1,27 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "idle",
+      "tb": "tb/idle.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "ilow",
+          "unit": "A",
+          "max": 6.7665e-10,
+          "min": -1e+29
+        },
+        {
+          "name": "ihigh",
+          "unit": "A",
+          "max": 4.121e-07,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "id": "nc0028_diode_connected_mosfet",
+  "tier": "custom",
+  "family": "nc0028_diode_connected_mosfet",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "A",
+    "K",
+    "B"
+  ],
+  "devices": [
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "A",
+        "A",
+        "K",
+        "B"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP A K B\nXM1 A A K B sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 135.0,
+  "area_ratio_limit": 1.5,
+  "description": "Diode-connected MOSFET (NC0028). Imported from the CACE project nc0028_diode_connected_mosfet.yaml."
+}

@@ -1,0 +1,21 @@
+* nc0135_class_ab_mirror : Output impedance (IIN = 0, output at 2.5 V)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 5
+VVSS VSS 0 0
+Vref VREF 0 2
+Ib VDD IB 1e-05
+Iin 0 IIN 0
+Vout OUT 0 dc 2.5 ac 1
+XDUT VDD VSS IIN VREF IB OUT DUT_WRAPPER
+.control
+ac dec 10 1 1e5
+let rout = -1e+30
+let gout = abs(i(Vout))
+meas ac g10 find gout at=10
+let rout = 1/g10
+echo RESULT rout = $&rout
+.endc
+.end

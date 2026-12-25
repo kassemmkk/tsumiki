@@ -1,0 +1,6 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/current_mirrors/nc0119_simple_mos_mirror/xschem/nc0119_simple_mos_mirror.sch
+.subckt TOP IIN IOUT VSS
+*.PININFO IIN:I IOUT:O VSS:B
+XM1 IIN IIN VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=4 nf=2 ad=0.58 as=1.16 pd=4.58 ps=9.16 nrd=0.0725 nrs=0.0725 sa=0 sb=0 sd=0 mult=1
+XM2 IOUT IIN VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=4 nf=2 ad=0.58 as=1.16 pd=4.58 ps=9.16 nrd=0.0725 nrs=0.0725 sa=0 sb=0 sd=0 mult=1
+.ends TOP

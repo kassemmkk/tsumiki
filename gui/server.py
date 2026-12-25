@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import concurrent.futures
 import hashlib
 import json
@@ -34,7 +35,8 @@ from gui.code_editor import (  # noqa: E402
     transform_placed_item,
 )
 from gui.grader_bridge import run_grade  # noqa: E402
-from gui.layout_bridge import gds_to_viewer_json, run_layout_sandboxed  # noqa: E402
+from gui.layout_bridge import LAYER_DEFS, gds_to_viewer_json, run_layout_sandboxed  # noqa: E402
+from gui.layout_import import LayoutImportError, import_layout, layout_format  # noqa: E402
 from gui.llm_engine import (  # noqa: E402
     BASE_SEEDS,
     DEFAULT_HF_27B_ADAPTER,
@@ -78,6 +80,124 @@ def _session_dir(task_id: str) -> Path:
     d = WORK_ROOT / safe_id
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+MAX_UPLOAD_BYTES = 96 * 1024 * 1024
+
+
+def _import_roots() -> list[Path]:
+    """Folders a layout may be opened from by path. Uploads are not limited by this."""
+    if os.environ.get("SPACE_ID"):
+        return []
+    roots = [REPO_ROOT, Path.cwd()]
+    roots += [Path(p) for p in os.environ.get("TSUMIKI_GUI_IMPORT_ROOTS", "").split(os.pathsep) if p]
+    return list(dict.fromkeys(r.resolve() for r in roots))
+
+
+def _pick_subckt(spice: str, prefer: list[str]) -> str:
+    """The one .subckt block to compare against: named like the layout's top cell, else the last."""
+    blocks: list[tuple[str, list[str]]] = []
+    cur: list[str] | None = None
+    for line in spice.splitlines():
+        head = line.strip().split()
+        if head and head[0].lower() == ".subckt" and len(head) > 1:
+            cur = [line]
+            blocks.append((head[1], cur))
+        elif cur is not None:
+            cur.append(line)
+            if head and head[0].lower() == ".ends":
+                cur = None
+    if len(blocks) <= 1:
+        return spice
+    want = {p.lower() for p in prefer if p}
+    for name, lines in blocks:
+        if name.lower() in want:
+            return "\n".join(lines) + "\n"
+    return "\n".join(blocks[-1][1]) + "\n"
+
+
+def open_layout(body: dict[str, Any]) -> dict[str, Any]:
+    """Open a .mag / .gds / .oas given as uploaded files or as a path, as a session of its own."""
+    uploads = body.get("files") or []
+    path_txt = (body.get("path") or "").strip()
+    if not uploads and not path_txt:
+        raise LayoutImportError("Choose a layout file, or give its path")
+
+    first_name = Path(uploads[0].get("name") or "layout").name if uploads else Path(path_txt).name
+    layout_format(first_name)
+    stem = first_name.split(".")[0] or "layout"
+    task_id = "".join(c if c.isalnum() or c in "_-" else "_" for c in (body.get("task_id") or f"open_{stem}"))[:48]
+
+    with _session_lock(task_id):
+        sdir = _session_dir(task_id)
+        if uploads:
+            updir = sdir / "upload"
+            shutil.rmtree(updir, ignore_errors=True)
+            updir.mkdir(parents=True)
+            sources: list[Path] = []
+            total = 0
+            for item in uploads:
+                name = Path(str(item.get("name") or "")).name
+                if not name or name in (".", "..") or "\x00" in name:
+                    raise LayoutImportError("A file has no usable name")
+                data = base64.b64decode(item.get("data_b64") or "")
+                total += len(data)
+                if total > MAX_UPLOAD_BYTES:
+                    raise LayoutImportError("The files are larger than 96 MB together; open the layout by path instead")
+                (updir / name).write_bytes(data)
+                sources.append(updir / name)
+        else:
+            roots = _import_roots()
+            if not roots:
+                raise LayoutImportError("Opening by path is turned off on this server; upload the file instead")
+            src = Path(path_txt).expanduser()
+            src = (src if src.is_absolute() else Path.cwd() / src).resolve()
+            if not any(src.is_relative_to(r) for r in roots):
+                raise LayoutImportError(
+                    f"{src} is outside the folders this server opens layouts from ({', '.join(map(str, roots))}). "
+                    "Upload the file instead, or add its folder to TSUMIKI_GUI_IMPORT_ROOTS."
+                )
+            if not src.is_file():
+                raise LayoutImportError(f"No file at {src}")
+            sources = [src]
+
+        imported_gds = sdir / "imported.gds"
+        info = import_layout(sources, imported_gds, top=(body.get("top") or "").strip() or None)
+        shutil.copyfile(imported_gds, sdir / "output.gds")
+        (sdir / "layout_meta.json").unlink(missing_ok=True)
+        viewer = gds_to_viewer_json(imported_gds)
+
+    drawn = {tuple(d["ld"]) for d in LAYER_DEFS}
+    notes = list(info.get("notes") or [])
+    if not any(l["rects"] or l["polys"] for l in viewer["layers"]):
+        notes.append("None of the layers in this file are SKY130 drawing layers, so nothing is drawn.")
+    info["layers_not_drawn"] = len([ld for ld in info.pop("layers", []) if tuple(ld) not in drawn])
+
+    spice = (body.get("spice") or "").strip()
+    task: dict[str, Any] | None = None
+    if spice:
+        try:
+            task = parse_spice_to_task(_pick_subckt(spice, [info["top"], info["top_original"]]), task_id=task_id)
+        except Exception as exc:
+            notes.append(f"The netlist could not be used ({exc}), so this layout is open for viewing and DRC only.")
+    if task is None:
+        task = {
+            "id": task_id, "subckt": info["top"], "ports": [], "devices": [], "netlist": "",
+            "constraints": {}, "api_level": "L1-typed", "no_netlist": True,
+        }
+        schem = {
+            "task_id": task_id, "subckt": info["top"], "curated": False, "width": 640, "height": 360,
+            "top_rail_y": 40, "bot_rail_y": 320, "ports": [], "devices": [], "nets": [], "constraints": {},
+        }
+    else:
+        task["constraints"]["guard_rings"] = False
+        schem = build_schematic_graph(task)
+    task.update({
+        "id": task_id, "tier": "opened", "family": "opened", "has_pex": False,
+        "label_en": info["source"], "label_ja": info["source"],
+    })
+    info["notes"] = notes
+    return {"ok": True, "task": task, "schematic": schem, "viewer": viewer, "imported": info}
 
 
 class TsumikiHandler(BaseHTTPRequestHandler):
@@ -218,6 +338,13 @@ class TsumikiHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": True, "task": task, "schematic": schem})
                 return
 
+            if path == "/api/open_layout":
+                try:
+                    self._send_json(open_layout(body))
+                except LayoutImportError as exc:
+                    self._send_json({"ok": False, "error": str(exc)})
+                return
+
             if path == "/api/run":
                 task = body["task"]
                 code = body["code"]
@@ -237,6 +364,11 @@ class TsumikiHandler(BaseHTTPRequestHandler):
                 tid = task.get("id", "session")
                 exec_res = None
                 viewer = None
+                # A layout opened from a file has no build(c): its GDS is checked as it is.
+                opened = bool(body.get("imported"))
+                task = {**task, "imported": opened}
+                if opened:
+                    code = None
                 with _session_lock(tid):
                     sdir = _session_dir(tid)
                     if code is not None:
@@ -245,9 +377,9 @@ class TsumikiHandler(BaseHTTPRequestHandler):
                             self._send_json({"ok": False, "error": exec_res.get("error") or "Execution failed", "execution": exec_res})
                             return
                         viewer = gds_to_viewer_json(exec_res["gds_path"])
-                    gds_path = sdir / "output.gds"
+                    gds_path = sdir / ("imported.gds" if opened else "output.gds")
                     if not gds_path.is_file():
-                        self._send_json({"ok": False, "error": "No output.gds to verify. Run layout first."})
+                        self._send_json({"ok": False, "error": "The opened layout is gone; open the file again." if opened else "No output.gds to verify. Run layout first."})
                         return
                     gds_hash = hashlib.sha256(gds_path.read_bytes()).hexdigest()[:12]
                     grade_dir = sdir / f"grade_{gds_hash}"

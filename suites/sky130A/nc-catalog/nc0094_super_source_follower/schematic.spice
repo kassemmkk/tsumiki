@@ -1,0 +1,12 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/gain_stages/nc0094_super_source_follower/xschem/nc0094_super_source_follower.sch
+.subckt TOP VDD VSS IN OUT IB
+*.PININFO VDD:B VSS:B IN:I OUT:O IB:I
+XMP0 pb pb VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=16 nf=4 ad=2.32 as=3.48 pd=17.16 ps=25.74 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=1
+XM0 IB IB VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XM4 pb IB VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XMPS OUT pb VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=16 nf=4 ad=2.32 as=3.48 pd=17.16 ps=25.74 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=4 m=4
+XM3 x IB VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=2 m=2
+XM1 x IN OUT OUT sky130_fd_pr__pfet_01v8_lvt L=2 W=64 nf=8 ad=9.28 as=11.6 pd=66.32 ps=82.9 nrd=0.00453125 nrs=0.00453125 sa=0 sb=0 sd=0 mult=1
+XCX x VSS sky130_fd_pr__cap_mim_m3_1 W=22.35 L=22.35 MF=4 m=4
+XM2 OUT x VSS VSS sky130_fd_pr__nfet_01v8_lvt L=0.5 W=32 nf=8 ad=4.64 as=5.8 pd=34.32 ps=42.9 nrd=0.0090625 nrs=0.0090625 sa=0 sb=0 sd=0 mult=1
+.ends TOP

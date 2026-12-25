@@ -1,0 +1,5 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/passive_and_tunable_elements/nc0040_mos_capacitor/xschem/nc0040_mos_capacitor.sch
+.subckt TOP G VSS
+*.PININFO G:B VSS:B
+XM1 VSS G VSS VSS sky130_fd_pr__nfet_01v8 L=5 W=20 nf=4 ad=2.9 as=4.35 pd=21.16 ps=31.74 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0 mult=1
+.ends TOP

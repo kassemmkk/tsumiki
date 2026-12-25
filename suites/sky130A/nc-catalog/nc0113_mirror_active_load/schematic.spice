@@ -1,0 +1,6 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/differential_inputs_and_loads/nc0113_mirror_active_load/xschem/nc0113_mirror_active_load.sch
+.subckt TOP VSS IN OUT
+*.PININFO VSS:B IN:I OUT:O
+XM3 IN IN VSS VSS sky130_fd_pr__nfet_01v8 L=4 W=16 nf=4 ad=2.32 as=3.48 pd=17.16 ps=25.74 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=1
+XM4 OUT IN VSS VSS sky130_fd_pr__nfet_01v8 L=4 W=16 nf=4 ad=2.32 as=3.48 pd=17.16 ps=25.74 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=1
+.ends TOP

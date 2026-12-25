@@ -1,0 +1,33 @@
+* nc0116_differential_to_single_ended_stage : Output current into a fixed voltage (output held at 0.6 V)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ib IB 0 1e-05
+Vo OUT 0 0.6
+Vcm cm 0 0.6
+Vdm dm 0 dc 0 ac 1
+Einp INP cm dm 0 0.5
+Einn INN cm dm 0 -0.5
+XDUT VDD VSS INP INN OUT IB DUT_WRAPPER
+.control
+dc Vdm -0.6 0.6 0.005
+let gm0 = -1e+30
+let ipos = -1e+30
+let ineg = -1e+30
+let iq = -1e+30
+let io = i(Vo)
+let gmv = deriv(io)
+meas dc gm0 find gmv at=0
+meas dc ipos find io at=0.55
+meas dc ineg find io at=-0.55
+let isup = -i(VVDD)
+meas dc iq find isup at=0
+echo RESULT gm0 = $&gm0
+echo RESULT ipos = $&ipos
+echo RESULT ineg = $&ineg
+echo RESULT iq = $&iq
+.endc
+.end

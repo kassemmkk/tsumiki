@@ -1,0 +1,22 @@
+* nc0162_mos_only_reference : Start-up from a 10 µs supply ramp
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 PWL(0 0 10u 1.8)
+VVSS VSS 0 0
+Cl VREF 0 2e-12
+XDUT VDD VSS VREF DUT_WRAPPER
+.control
+tran 1u 2000u
+let vend = -1e+30
+let tst = -1e+30
+let vrip = -1e+30
+meas tran vend find v(VREF) at=1900u
+meas tran tst when v(VREF)=0.6 rise=1
+meas tran vrip pp v(VREF) from=1600u to=1900u
+echo RESULT vend = $&vend
+echo RESULT tst = $&tst
+echo RESULT vrip = $&vrip
+.endc
+.end

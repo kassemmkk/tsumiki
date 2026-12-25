@@ -1,0 +1,9 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/current_mirrors/nc0136_dynamic_current_mirror/xschem/nc0136_dynamic_current_mirror.sch
+.subckt TOP IIN IOUT PH1 PH2 VSS
+*.PININFO IIN:I IOUT:O PH1:I PH2:I VSS:B
+XCH gst VSS sky130_fd_pr__cap_mim_m3_1 W=22.35 L=22.35 MF=1
+XM1 dn gst VSS VSS sky130_fd_pr__nfet_01v8 L=4 W=16 nf=4 ad=2.32 as=3.48 pd=17.16 ps=25.74 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=1
+XS1 IIN PH1 dn VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1
+XS2 dn PH1 gst VSS sky130_fd_pr__nfet_01v8 L=0.15 W=0.42 nf=1 ad=0.1218 as=0.1218 pd=1.42 ps=1.42 nrd=0.69047619047619 nrs=0.69047619047619 sa=0 sb=0 sd=0 mult=1
+XS3 IOUT PH2 dn VSS sky130_fd_pr__nfet_01v8 L=0.15 W=1 nf=1 ad=0.29 as=0.29 pd=2.58 ps=2.58 nrd=0.29 nrs=0.29 sa=0 sb=0 sd=0 mult=1
+.ends TOP

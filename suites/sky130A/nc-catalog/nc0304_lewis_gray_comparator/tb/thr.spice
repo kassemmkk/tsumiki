@@ -1,0 +1,24 @@
+* nc0304_lewis_gray_comparator : Decision threshold for REFP - REFN = 100 mV (slow ramp, 50 MHz clock)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Vrp REFP cm 0.05
+Vrn REFN cm -0.05
+Vcm cm 0 1.2
+Vd d 0 PWL(0 0.05 1u 0.15)
+Ep INP cm d 0 0.5
+En INN cm d 0 -0.5
+Vck CLK 0 PULSE(0 1.8 5e-09 5e-11 5e-11 9.95e-09 2e-08)
+Cq Q 0 10f
+Cqb QB 0 10f
+XDUT VDD VSS INP INN CLK Q QB REFP REFN DUT_WRAPPER
+.control
+tran 0.2n 1u
+let vthr = -1e+30
+meas tran vthr find v(d) when v(Q)=0.9 rise=1 td=30n
+echo RESULT vthr = $&vthr
+.endc
+.end

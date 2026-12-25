@@ -1,0 +1,68 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "dc",
+      "tb": "tb/dc.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "av",
+          "unit": "-",
+          "min": 0.75561,
+          "max": 0.92866
+        },
+        {
+          "name": "vshift",
+          "unit": "V",
+          "min": 0.6417,
+          "max": 0.91316
+        },
+        {
+          "name": "iq",
+          "unit": "A",
+          "max": 5.4856e-05,
+          "min": -1e+29
+        }
+      ]
+    },
+    {
+      "id": "ac",
+      "tb": "tb/ac.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "a0",
+          "unit": "-",
+          "min": -1.6654,
+          "max": -1.3194
+        },
+        {
+          "name": "f3",
+          "unit": "Hz",
+          "min": 83087000.0
+        }
+      ]
+    },
+    {
+      "id": "rout",
+      "tb": "tb/rout.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "rout",
+          "unit": "\u03a9",
+          "max": 1661.8,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "id": "nc0127_regulated_cascode_mirror",
+  "tier": "custom",
+  "family": "nc0127_regulated_cascode_mirror",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "IIN",
+    "IOUT"
+  ],
+  "devices": [
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "S3",
+        "IIN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "S4",
+        "IIN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM4",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "IOUT",
+        "GA",
+        "S4",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 8,
+      "m": 1
+    },
+    {
+      "name": "XM5",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "GA",
+        "S4",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 8,
+      "m": 1
+    },
+    {
+      "name": "XM3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "IIN",
+        "GB",
+        "S3",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 8,
+      "m": 1
+    },
+    {
+      "name": "XM9",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "GB",
+        "S3",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 8,
+      "m": 1
+    },
+    {
+      "name": "XM7",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "PB",
+        "PB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XM8",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "GA",
+        "PB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XM10",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "GB",
+        "PB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XM6",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "PB",
+        "IIN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS IIN IOUT\nXM1 S3 IIN VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1\nXM2 S4 IIN VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1\nXM4 IOUT GA S4 VSS sky130_fd_pr__nfet_01v8_lvt w=16 l=0.5 nf=8 m=1\nXM5 GA S4 VSS VSS sky130_fd_pr__nfet_01v8 w=32 l=1 nf=8 m=1\nXM3 IIN GB S3 VSS sky130_fd_pr__nfet_01v8_lvt w=16 l=0.5 nf=8 m=1\nXM9 GB S3 VSS VSS sky130_fd_pr__nfet_01v8 w=32 l=1 nf=8 m=1\nXM7 PB PB VDD VDD sky130_fd_pr__pfet_01v8 w=8 l=1 nf=4 m=1\nXM8 GA PB VDD VDD sky130_fd_pr__pfet_01v8 w=8 l=1 nf=4 m=1\nXM10 GB PB VDD VDD sky130_fd_pr__pfet_01v8 w=8 l=1 nf=4 m=1\nXM6 PB IIN VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 3113.7,
+  "area_ratio_limit": 1.5,
+  "description": "Regulated cascode mirror (NC0127). Imported from the CACE project nc0127_regulated_cascode_mirror.yaml."
+}

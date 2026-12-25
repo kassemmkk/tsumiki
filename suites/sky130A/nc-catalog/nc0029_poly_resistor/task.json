@@ -1,0 +1,58 @@
+{
+  "id": "nc0029_poly_resistor",
+  "tier": "custom",
+  "family": "nc0029_poly_resistor",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "A",
+    "B",
+    "VSS"
+  ],
+  "devices": [
+    {
+      "name": "XR1_1",
+      "kind": "res",
+      "model": "sky130_fd_pr__res_high_po_0p35",
+      "nets": [
+        "R1_N1",
+        "A",
+        "VSS"
+      ],
+      "w": 0.35,
+      "l": 4.12,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XR1_2",
+      "kind": "res",
+      "model": "sky130_fd_pr__res_high_po_0p35",
+      "nets": [
+        "B",
+        "R1_N1",
+        "VSS"
+      ],
+      "w": 0.35,
+      "l": 4.12,
+      "nf": 1,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP A B VSS\nXR1_1 R1_N1 A VSS sky130_fd_pr__res_high_po_0p35 l=4.12\nXR1_2 B R1_N1 VSS sky130_fd_pr__res_high_po_0p35 l=4.12\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 160.7,
+  "area_ratio_limit": 1.5,
+  "description": "Poly resistor (NC0029). Imported from the CACE project nc0029_poly_resistor.yaml."
+}

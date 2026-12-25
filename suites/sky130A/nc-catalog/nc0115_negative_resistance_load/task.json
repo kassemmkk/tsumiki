@@ -1,0 +1,90 @@
+{
+  "id": "nc0115_negative_resistance_load",
+  "tier": "custom",
+  "family": "nc0115_negative_resistance_load",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VSS",
+    "OUTP",
+    "OUTN"
+  ],
+  "devices": [
+    {
+      "name": "XM3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUTP",
+        "OUTP",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 5
+    },
+    {
+      "name": "XM4",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUTN",
+        "OUTN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 5
+    },
+    {
+      "name": "XM5",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUTP",
+        "OUTN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 3
+    },
+    {
+      "name": "XM6",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUTN",
+        "OUTP",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 3
+    }
+  ],
+  "netlist": ".subckt TOP VSS OUTP OUTN\nXM3 OUTP OUTP VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=5\nXM4 OUTN OUTN VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=5\nXM5 OUTP OUTN VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=3\nXM6 OUTN OUTP VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=3\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 1339.2,
+  "area_ratio_limit": 1.5,
+  "description": "Negative resistance load (NC0115). Imported from the CACE project nc0115_negative_resistance_load.yaml."
+}

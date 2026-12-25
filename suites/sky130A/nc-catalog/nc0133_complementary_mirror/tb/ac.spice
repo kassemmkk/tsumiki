@@ -1,0 +1,26 @@
+* nc0133_complementary_mirror : Output impedance (VOUT = VDD/2)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Iin VDD IIN 1e-05
+Vn sw ISNK 0
+Vp ISRC sw 0
+Vsw sw 0 dc 0.9 ac 1
+XDUT VDD VSS IIN ISNK ISRC DUT_WRAPPER
+.control
+ac dec 10 1 1e5
+let routn = -1e+30
+let routp = -1e+30
+let gn = abs(i(Vn))
+let gp = abs(i(Vp))
+meas ac gn10 find gn at=10
+meas ac gp10 find gp at=10
+let routn = 1/gn10
+let routp = 1/gp10
+echo RESULT routn = $&routn
+echo RESULT routp = $&routp
+.endc
+.end

@@ -1,0 +1,59 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "tune",
+      "tb": "tb/tune.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "r18",
+          "unit": "\u03a9",
+          "min": 8564.9,
+          "max": 27360.0
+        },
+        {
+          "name": "r12",
+          "unit": "\u03a9",
+          "min": 16292.0,
+          "max": 46360.0
+        },
+        {
+          "name": "r09",
+          "unit": "\u03a9",
+          "min": 34957.0,
+          "max": 80941.0
+        },
+        {
+          "name": "ratio",
+          "unit": "-",
+          "min": 2.3241
+        }
+      ]
+    },
+    {
+      "id": "lin",
+      "tb": "tb/lin.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "rs",
+          "unit": "\u03a9",
+          "min": 8431.5,
+          "max": 26965.0
+        },
+        {
+          "name": "nonlin",
+          "unit": "-",
+          "max": 19.011,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

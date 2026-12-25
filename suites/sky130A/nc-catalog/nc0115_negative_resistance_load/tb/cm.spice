@@ -1,0 +1,17 @@
+* nc0115_negative_resistance_load : Common-mode resistance (both nodes driven together)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVSS VSS 0 0
+I1 0 OUTP dc 1e-05 ac 0.5
+I2 0 OUTN dc 1e-05 ac 0.5
+XDUT VSS OUTP OUTN DUT_WRAPPER
+.control
+ac dec 10 100 1e7
+let rcm = -1e+30
+let vc = abs(v(OUTP)+v(OUTN))/2
+meas ac rcm find vc at=1e3
+echo RESULT rcm = $&rcm
+.endc
+.end

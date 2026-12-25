@@ -1,0 +1,182 @@
+{
+  "id": "nc0204_bias_isolation_switch",
+  "tier": "custom",
+  "family": "nc0204_bias_isolation_switch",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "EN",
+    "VIN",
+    "VOUT"
+  ],
+  "devices": [
+    {
+      "name": "XI1_P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "ENB",
+        "EN",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI2_P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "ENI",
+        "ENB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI1_N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "ENB",
+        "EN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI2_N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "ENI",
+        "ENB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XT1_P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "VIN",
+        "ENB",
+        "MID",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XT2_P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "MID",
+        "ENB",
+        "VOUT",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XT1_N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "VIN",
+        "ENI",
+        "MID",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XT2_N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "MID",
+        "ENI",
+        "VOUT",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XMSH",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "MID",
+        "ENB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XMPD",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "VOUT",
+        "ENB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS EN VIN VOUT\nXI1_P ENB EN VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXI2_P ENI ENB VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXI1_N ENB EN VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\nXI2_N ENI ENB VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\nXT1_P VIN ENB MID VDD sky130_fd_pr__pfet_01v8 w=4 l=0.5 nf=1 m=1\nXT2_P MID ENB VOUT VDD sky130_fd_pr__pfet_01v8 w=4 l=0.5 nf=1 m=1\nXT1_N VIN ENI MID VSS sky130_fd_pr__nfet_01v8 w=4 l=0.5 nf=1 m=1\nXT2_N MID ENI VOUT VSS sky130_fd_pr__nfet_01v8 w=4 l=0.5 nf=1 m=1\nXMSH MID ENB VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.5 nf=1 m=1\nXMPD VOUT ENB VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.5 nf=1 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 747.4,
+  "area_ratio_limit": 1.5,
+  "description": "Bias isolation switch (NC0204). Imported from the CACE project nc0204_bias_isolation_switch.yaml."
+}

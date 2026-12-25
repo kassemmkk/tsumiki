@@ -1,0 +1,9 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/gain_stages/nc0095_flipped_voltage_follower/xschem/nc0095_flipped_voltage_follower.sch
+.subckt TOP VDD VSS IN OUT IB
+*.PININFO VDD:B VSS:B IN:I OUT:O IB:I
+XMP0 IB IB VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=16 nf=4 ad=2.32 as=3.48 pd=17.16 ps=25.74 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=1
+XMPS x IB VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=16 nf=4 ad=2.32 as=3.48 pd=17.16 ps=25.74 nrd=0.018125 nrs=0.018125 sa=0 sb=0 sd=0 mult=2 m=2
+XCX x VSS sky130_fd_pr__cap_mim_m3_1 W=22.35 L=22.35 MF=1
+XM1 x IN OUT VSS sky130_fd_pr__nfet_01v8 L=0.5 W=20 nf=4 ad=2.9 as=4.35 pd=21.16 ps=31.74 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0 mult=1
+XM2 OUT x VSS VSS sky130_fd_pr__nfet_01v8 L=2 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1
+.ends TOP

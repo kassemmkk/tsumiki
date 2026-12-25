@@ -1,0 +1,167 @@
+{
+  "id": "nc0089_folded_cascode_stage",
+  "tier": "custom",
+  "family": "nc0089_folded_cascode_stage",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "IN",
+    "OUT",
+    "IB"
+  ],
+  "devices": [
+    {
+      "name": "XMP0",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "PB",
+        "PB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XMPCB",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "VCP",
+        "VCP",
+        "VDD",
+        "VDD"
+      ],
+      "w": 1.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XM0",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "IB",
+        "IB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM4",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "PB",
+        "IB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM5",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "VCP",
+        "IB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XMP1",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "FOLD",
+        "PB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 6
+    },
+    {
+      "name": "XMP2",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "OUT",
+        "VCP",
+        "FOLD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 0.5,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XMN3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUT",
+        "IB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 2
+    },
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "FOLD",
+        "IN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 5.0,
+      "l": 0.5,
+      "nf": 4,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS IN OUT IB\nXMP0 PB PB VDD VDD sky130_fd_pr__pfet_01v8 w=16 l=1 nf=4 m=1\nXMPCB VCP VCP VDD VDD sky130_fd_pr__pfet_01v8_lvt w=1 l=1 nf=1 m=1\nXM0 IB IB VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=2 m=1\nXM4 PB IB VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=2 m=1\nXM5 VCP IB VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=2 m=1\nXMP1 FOLD PB VDD VDD sky130_fd_pr__pfet_01v8 w=16 l=1 nf=4 m=6\nXMP2 OUT VCP FOLD VDD sky130_fd_pr__pfet_01v8_lvt w=16 l=0.5 nf=4 m=1\nXMN3 OUT IB VSS VSS sky130_fd_pr__nfet_01v8 w=8 l=1 nf=2 m=2\nXM1 FOLD IN VSS VSS sky130_fd_pr__nfet_01v8 w=20 l=0.5 nf=4 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 4319.8,
+  "area_ratio_limit": 1.5,
+  "description": "Folded cascode stage (NC0089). Imported from the CACE project nc0089_folded_cascode_stage.yaml."
+}

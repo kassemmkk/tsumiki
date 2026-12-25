@@ -1,0 +1,17 @@
+* nc0035_mos_pseudo_resistor : Reset switch on-resistance (RST = 1.8 V, terminals at 0.9 V)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+Va A 0 0.95
+Vb B 0 0.9
+Vr RST 0 1.8
+Vs VSS 0 0
+XDUT A B RST VSS DUT_WRAPPER
+.control
+op
+let ron = -1e+30
+let ron = 0.05/i(Vb)
+echo RESULT ron = $&ron
+.endc
+.end

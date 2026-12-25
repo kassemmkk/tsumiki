@@ -1,0 +1,19 @@
+{
+  "technology": "sky130A",
+  "license": "Apache 2.0",
+  "source": {
+    "kind": "cace",
+    "project": "nc-apps/examples/analog-catalog/lib/references_and_bias/bias_generation_and_startup/nc0194_adaptive_bias",
+    "yaml": "nc0194_adaptive_bias.yaml",
+    "cace_format": 5.2,
+    "netlist": "nc-apps/examples/analog-catalog/lib/references_and_bias/bias_generation_and_startup/nc0194_adaptive_bias/netlist/schematic/nc0194_adaptive_bias.spice"
+  },
+  "benches": {
+    "dc": "imported (no limit, not scored: ipk)",
+    "slew": "imported",
+    "magic_area": "not a testbench (a layout or tool check of CACE's own)",
+    "magic_drc": "not a testbench (a layout or tool check of CACE's own)",
+    "netgen_lvs": "not a testbench (a layout or tool check of CACE's own)"
+  },
+  "limits": "CACE limits hold over every corner, supply and temperature of the project; TSUMIKI scores the typical point only (tt, 27 C, typical conditions)."
+}

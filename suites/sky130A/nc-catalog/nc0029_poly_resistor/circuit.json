@@ -1,0 +1,27 @@
+{
+  "technology": "sky130A",
+  "license": "Apache 2.0",
+  "source": {
+    "kind": "cace",
+    "project": "nc-apps/examples/analog-catalog/lib/foundations/passive_and_tunable_elements/nc0029_poly_resistor",
+    "yaml": "nc0029_poly_resistor.yaml",
+    "cace_format": 5.2,
+    "netlist": "nc-apps/examples/analog-catalog/lib/foundations/passive_and_tunable_elements/nc0029_poly_resistor/netlist/schematic/nc0029_poly_resistor.spice"
+  },
+  "benches": {
+    "tc": "imported",
+    "ac": "imported",
+    "magic_area": "not a testbench (a layout or tool check of CACE's own)",
+    "magic_drc": "not a testbench (a layout or tool check of CACE's own)",
+    "netgen_lvs": "not a testbench (a layout or tool check of CACE's own)"
+  },
+  "limits": "CACE limits hold over every corner, supply and temperature of the project; TSUMIKI scores the typical point only (tt, 27 C, typical conditions).",
+  "pruned": {
+    "limits": [
+      "ac (whole bench)",
+      "tc.drift",
+      "tc.tcr"
+    ],
+    "why": "the schematic netlist misses these limits in TSUMIKI's simulation, so no layout could pass them"
+  }
+}

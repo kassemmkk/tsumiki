@@ -1,0 +1,22 @@
+* nc0034_mos_triode_resistor : Linearity versus voltage across the channel (VC = 1.8 V)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+Va A 0 0.05
+Vb B 0 0
+Vc VC 0 1.8
+Vs VSS 0 0
+XDUT A B VC VSS DUT_WRAPPER
+.control
+dc Va 0.01 0.52 0.01
+let rs = -1e+30
+let nonlin = -1e+30
+let r = v(A)/(-i(Va))
+meas dc rs find r at=0.02
+meas dc rl find r at=0.3
+let nonlin = (rl-rs)/rs*100
+echo RESULT rs = $&rs
+echo RESULT nonlin = $&nonlin
+.endc
+.end

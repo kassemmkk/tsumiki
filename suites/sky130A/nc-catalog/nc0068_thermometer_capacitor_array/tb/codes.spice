@@ -1,0 +1,65 @@
+* nc0068_thermometer_capacitor_array : Transfer characteristic, inputs raised one after the other (after reset)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Vref VREF 0 1.8
+Vrst RST 0 PULSE(1.8 0 50n 1n 1n 1 2)
+Cl TOP 0 1e-14
+VT1 T1 0 PULSE(0 1.8 3e-07 1n 1n 1 2)
+VT2 T2 0 PULSE(0 1.8 5e-07 1n 1n 1 2)
+VT3 T3 0 PULSE(0 1.8 7e-07 1n 1n 1 2)
+VT4 T4 0 PULSE(0 1.8 9e-07 1n 1n 1 2)
+VT5 T5 0 PULSE(0 1.8 1.1e-06 1n 1n 1 2)
+VT6 T6 0 PULSE(0 1.8 1.3e-06 1n 1n 1 2)
+VT7 T7 0 PULSE(0 1.8 1.5e-06 1n 1n 1 2)
+XDUT VDD VSS VREF T7 T6 T5 T4 T3 T2 T1 TOP RST DUT_WRAPPER
+.control
+tran 1n 1.7e-06
+let gain = -1e+30
+let inl_max = -1e+30
+let dnl_max = -1e+30
+let stmin = -1e+30
+let ped = -1e+30
+meas tran s0 find v(TOP) at=2.7e-07
+meas tran s1 find v(TOP) at=4.7e-07
+meas tran s2 find v(TOP) at=6.7e-07
+meas tran s3 find v(TOP) at=8.7e-07
+meas tran s4 find v(TOP) at=1.07e-06
+meas tran s5 find v(TOP) at=1.27e-06
+meas tran s6 find v(TOP) at=1.47e-06
+meas tran s7 find v(TOP) at=1.67e-06
+let cv = vector(8)
+let cv[0] = s0
+let cv[1] = s1
+let cv[2] = s2
+let cv[3] = s3
+let cv[4] = s4
+let cv[5] = s5
+let cv[6] = s6
+let cv[7] = s7
+let lsb = (cv[7]-cv[0])/7
+let cidx = vector(8)
+let inl = (cv-cv[0])/lsb - cidx
+let inl_max = vecmax(abs(inl))
+let dnl = vector(7)
+let dnl[0] = (cv[1]-cv[0])/lsb - 1
+let dnl[1] = (cv[2]-cv[1])/lsb - 1
+let dnl[2] = (cv[3]-cv[2])/lsb - 1
+let dnl[3] = (cv[4]-cv[3])/lsb - 1
+let dnl[4] = (cv[5]-cv[4])/lsb - 1
+let dnl[5] = (cv[6]-cv[5])/lsb - 1
+let dnl[6] = (cv[7]-cv[6])/lsb - 1
+let dnl_max = vecmax(abs(dnl))
+let gain = lsb*8/1.8
+let ped = cv[0]*1e3
+let stmin = (1 + vecmin(dnl))*lsb*1e3
+echo RESULT gain = $&gain
+echo RESULT inl_max = $&inl_max
+echo RESULT dnl_max = $&dnl_max
+echo RESULT stmin = $&stmin
+echo RESULT ped = $&ped
+.endc
+.end

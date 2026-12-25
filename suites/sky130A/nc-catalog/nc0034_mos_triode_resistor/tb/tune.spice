@@ -1,0 +1,27 @@
+* nc0034_mos_triode_resistor : Resistance versus control voltage (50 mV across)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+Va A 0 0.05
+Vb B 0 0
+Vc VC 0 1.8
+Vs VSS 0 0
+XDUT A B VC VSS DUT_WRAPPER
+.control
+dc Vc 0.7 1.85 0.01
+let r18 = -1e+30
+let r12 = -1e+30
+let r09 = -1e+30
+let ratio = -1e+30
+let r = 0.05/(-i(Va))
+meas dc r09 find r at=0.9
+meas dc r12 find r at=1.2
+meas dc r18 find r at=1.8
+let ratio = r09/r18
+echo RESULT r18 = $&r18
+echo RESULT r12 = $&r12
+echo RESULT r09 = $&r09
+echo RESULT ratio = $&ratio
+.endc
+.end

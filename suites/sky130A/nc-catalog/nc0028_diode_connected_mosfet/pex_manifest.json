@@ -1,0 +1,69 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "iv",
+      "tb": "tb/iv.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "v10",
+          "unit": "V",
+          "min": 0.58884,
+          "max": 0.84775
+        },
+        {
+          "name": "r10",
+          "unit": "\u03a9",
+          "min": 5745.5,
+          "max": 10509.0
+        },
+        {
+          "name": "dv4x",
+          "unit": "-",
+          "min": 106.08,
+          "max": 203.29
+        },
+        {
+          "name": "gmid",
+          "unit": "-",
+          "min": 8.9747,
+          "max": 16.416
+        }
+      ]
+    },
+    {
+      "id": "temp",
+      "tb": "tb/temp.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "tcv",
+          "unit": "-",
+          "min": -0.45278,
+          "max": -0.36596
+        }
+      ]
+    },
+    {
+      "id": "rev",
+      "tb": "tb/rev.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "ir18",
+          "unit": "A",
+          "max": 4.976e-11,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

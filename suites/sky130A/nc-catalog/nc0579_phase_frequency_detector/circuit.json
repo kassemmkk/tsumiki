@@ -1,0 +1,18 @@
+{
+  "technology": "sky130A",
+  "license": "Apache 2.0",
+  "source": {
+    "kind": "cace",
+    "project": "nc-apps/examples/analog-catalog/lib/timing_and_frequency/phase_and_delay_circuitry/nc0579_phase_frequency_detector",
+    "yaml": "nc0579_phase_frequency_detector.yaml",
+    "cace_format": 5.2,
+    "netlist": "nc-apps/examples/analog-catalog/lib/timing_and_frequency/phase_and_delay_circuitry/nc0579_phase_frequency_detector/netlist/schematic/nc0579_phase_frequency_detector.spice"
+  },
+  "benches": {
+    "phase": "skipped: External command forbidden: cd",
+    "magic_area": "not a testbench (a layout or tool check of CACE's own)",
+    "magic_drc": "not a testbench (a layout or tool check of CACE's own)",
+    "netgen_lvs": "not a testbench (a layout or tool check of CACE's own)"
+  },
+  "limits": "CACE limits hold over every corner, supply and temperature of the project; TSUMIKI scores the typical point only (tt, 27 C, typical conditions)."
+}

@@ -1,0 +1,75 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "codes",
+      "tb": "tb/codes.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "l_1",
+          "unit": "H",
+          "min": 9.0768e-07,
+          "max": 1.1143e-06
+        },
+        {
+          "name": "l_2",
+          "unit": "H",
+          "min": 2.0175e-06,
+          "max": 2.4903e-06
+        },
+        {
+          "name": "l_4",
+          "unit": "H",
+          "min": 4.4038e-06,
+          "max": 5.4993e-06
+        },
+        {
+          "name": "l_7",
+          "unit": "H",
+          "min": 5.398e-07,
+          "max": 6.5982e-07
+        },
+        {
+          "name": "q_1",
+          "unit": "-",
+          "min": 15.408
+        },
+        {
+          "name": "q_7",
+          "unit": "-",
+          "min": 18.736
+        },
+        {
+          "name": "zoff",
+          "unit": "\u03a9",
+          "min": 8374.1
+        }
+      ]
+    },
+    {
+      "id": "ron",
+      "tb": "tb/ron.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "r_on",
+          "unit": "\u03a9",
+          "max": 7.2942,
+          "min": -1e+29
+        },
+        {
+          "name": "ioff",
+          "unit": "A",
+          "max": 9.2632e-09,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

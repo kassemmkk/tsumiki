@@ -1,0 +1,110 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "dc",
+      "tb": "tb/dc.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "f1",
+          "unit": "-",
+          "min": 0.45,
+          "max": 0.55
+        },
+        {
+          "name": "f2",
+          "unit": "-",
+          "min": 0.225,
+          "max": 0.275
+        },
+        {
+          "name": "f3",
+          "unit": "-",
+          "min": 0.1125,
+          "max": 0.1375
+        },
+        {
+          "name": "f4",
+          "unit": "-",
+          "min": 0.1125,
+          "max": 0.1375
+        },
+        {
+          "name": "esum",
+          "unit": "-",
+          "min": 0.019518,
+          "max": 0.10073
+        },
+        {
+          "name": "vcomp",
+          "unit": "V",
+          "max": 0.57794,
+          "min": -1e+29
+        },
+        {
+          "name": "xt",
+          "unit": "-",
+          "min": 1.6798,
+          "max": 2.4919
+        },
+        {
+          "name": "vin_dc",
+          "unit": "V",
+          "min": 0.87904,
+          "max": 1.1742
+        }
+      ]
+    },
+    {
+      "id": "lin",
+      "tb": "tb/lin.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "r1lo",
+          "unit": "-",
+          "min": 0.45,
+          "max": 0.55
+        },
+        {
+          "name": "r1hi",
+          "unit": "-",
+          "min": 0.45,
+          "max": 0.55
+        },
+        {
+          "name": "d1",
+          "unit": "-",
+          "min": -1e-31,
+          "max": 1e-31
+        },
+        {
+          "name": "d3",
+          "unit": "-",
+          "min": -1e-31,
+          "max": 1e-31
+        }
+      ]
+    },
+    {
+      "id": "ac",
+      "tb": "tb/ac.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "rout",
+          "unit": "\u03a9",
+          "min": 1725400.0
+        }
+      ]
+    }
+  ]
+}

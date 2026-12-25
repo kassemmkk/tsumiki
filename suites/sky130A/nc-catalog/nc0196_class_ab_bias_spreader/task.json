@@ -1,0 +1,259 @@
+{
+  "id": "nc0196_class_ab_bias_spreader",
+  "tier": "custom",
+  "family": "nc0196_class_ab_bias_spreader",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "VDDO",
+    "IBIAS",
+    "GP",
+    "GN",
+    "OUT"
+  ],
+  "devices": [
+    {
+      "name": "XMB3",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_g5v0d10v5",
+      "nets": [
+        "PB",
+        "PB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 4
+    },
+    {
+      "name": "XMB4",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_g5v0d10v5",
+      "nets": [
+        "GP",
+        "PB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 4
+    },
+    {
+      "name": "XMB1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "IBIAS",
+        "IBIAS",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMB2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "PB",
+        "IBIAS",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMB5",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "GN",
+        "IBIAS",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMB6",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_g5v0d10v5",
+      "nets": [
+        "VABN",
+        "PB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 4
+    },
+    {
+      "name": "XMD1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "VABN",
+        "VABN",
+        "VX",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMD2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "VX",
+        "VX",
+        "VSS",
+        "VSS"
+      ],
+      "w": 5.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XMD3",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_g5v0d10v5",
+      "nets": [
+        "VABP",
+        "VABP",
+        "VY",
+        "VY"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 4
+    },
+    {
+      "name": "XMD4",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_g5v0d10v5",
+      "nets": [
+        "VY",
+        "VY",
+        "VDD",
+        "VDD"
+      ],
+      "w": 5.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 3
+    },
+    {
+      "name": "XMB7",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "VABP",
+        "IBIAS",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMAP",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_g5v0d10v5",
+      "nets": [
+        "GN",
+        "VABP",
+        "GP",
+        "GP"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XMAN",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "GP",
+        "VABN",
+        "GN",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 1.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XMP",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_g5v0d10v5",
+      "nets": [
+        "OUT",
+        "GP",
+        "VDDO",
+        "VDDO"
+      ],
+      "w": 5.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 24
+    },
+    {
+      "name": "XMN",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_g5v0d10v5",
+      "nets": [
+        "OUT",
+        "GN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 5.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 8
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS VDDO IBIAS GP GN OUT\nXMB3 PB PB VDD VDD sky130_fd_pr__pfet_g5v0d10v5 w=2 l=1 nf=1 m=4\nXMB4 GP PB VDD VDD sky130_fd_pr__pfet_g5v0d10v5 w=2 l=1 nf=1 m=4\nXMB1 IBIAS IBIAS VSS VSS sky130_fd_pr__nfet_g5v0d10v5 w=2 l=1 nf=1 m=2\nXMB2 PB IBIAS VSS VSS sky130_fd_pr__nfet_g5v0d10v5 w=2 l=1 nf=1 m=2\nXMB5 GN IBIAS VSS VSS sky130_fd_pr__nfet_g5v0d10v5 w=2 l=1 nf=1 m=2\nXMB6 VABN PB VDD VDD sky130_fd_pr__pfet_g5v0d10v5 w=2 l=1 nf=1 m=4\nXMD1 VABN VABN VX VSS sky130_fd_pr__nfet_g5v0d10v5 w=2 l=1 nf=1 m=2\nXMD2 VX VX VSS VSS sky130_fd_pr__nfet_g5v0d10v5 w=5 l=0.5 nf=1 m=1\nXMD3 VABP VABP VY VY sky130_fd_pr__pfet_g5v0d10v5 w=2 l=1 nf=1 m=4\nXMD4 VY VY VDD VDD sky130_fd_pr__pfet_g5v0d10v5 w=5 l=0.5 nf=1 m=3\nXMB7 VABP IBIAS VSS VSS sky130_fd_pr__nfet_g5v0d10v5 w=2 l=1 nf=1 m=2\nXMAP GN VABP GP GP sky130_fd_pr__pfet_g5v0d10v5 w=2 l=1 nf=1 m=2\nXMAN GP VABN GN VSS sky130_fd_pr__nfet_g5v0d10v5 w=2 l=1 nf=1 m=1\nXMP OUT GP VDDO VDDO sky130_fd_pr__pfet_g5v0d10v5 w=5 l=0.5 nf=1 m=24\nXMN OUT GN VSS VSS sky130_fd_pr__nfet_g5v0d10v5 w=5 l=0.5 nf=1 m=8\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 7060.5,
+  "area_ratio_limit": 1.5,
+  "description": "Class AB bias spreader (NC0196). Imported from the CACE project nc0196_class_ab_bias_spreader.yaml."
+}

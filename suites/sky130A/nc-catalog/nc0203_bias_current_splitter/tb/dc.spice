@@ -1,0 +1,56 @@
+* nc0203_bias_current_splitter : Split ratios and compliance (OUT1 swept 0 to 1.8 V, others at 0.9 V)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVSS VSS 0 0
+Iin 0 IIN 4e-05
+V1 OUT1 0 0.9
+V2 OUT2 0 0.9
+V3 OUT3 0 0.9
+V4 OUT4 0 0.9
+XDUT IIN OUT1 OUT2 OUT3 OUT4 VSS DUT_WRAPPER
+.control
+option reltol=1e-4
+dc V1 0 1.8 0.01
+let f1 = -1e+30
+let f2 = -1e+30
+let f3 = -1e+30
+let f4 = -1e+30
+let esum = -1e+30
+let vcomp = -1e+30
+let xt = -1e+30
+let vin_dc = -1e+30
+let i1 = -i(V1)
+let i2 = -i(V2)
+let i3 = -i(V3)
+let i4 = -i(V4)
+let isum = i1 + i2 + i3 + i4
+meas dc a1 find i1 at=0.9
+meas dc a2 find i2 at=0.9
+meas dc a3 find i3 at=0.9
+meas dc a4 find i4 at=0.9
+meas dc asum find isum at=0.9
+let f1 = a1/asum
+let f2 = a2/asum
+let f3 = a3/asum
+let f4 = a4/asum
+let esum = (asum/4e-05 - 1)*100
+meas dc ka find i1 at=0.8
+meas dc kb find i1 at=1.4
+let gk = (kb - ka)/(1.4 - 0.8)
+let rel = i1/(a1 + gk*(v(OUT1) - 0.9))
+meas dc vcomp when rel=0.98 rise=1
+meas dc b2 find i2 at=0.6
+let xt = (b2/a2 - 1)*100
+meas dc vin_dc find v(IIN) at=0.9
+echo RESULT f1 = $&f1
+echo RESULT f2 = $&f2
+echo RESULT f3 = $&f3
+echo RESULT f4 = $&f4
+echo RESULT esum = $&esum
+echo RESULT vcomp = $&vcomp
+echo RESULT xt = $&xt
+echo RESULT vin_dc = $&vin_dc
+.endc
+.end

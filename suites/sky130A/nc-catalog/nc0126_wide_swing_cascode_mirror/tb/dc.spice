@@ -1,0 +1,32 @@
+* nc0126_wide_swing_cascode_mirror : Output characteristic (VOUT swept 0 to 1.8 V)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVSS VSS 0 0
+Iin 0 IIN 1e-05
+Ib 0 IB 1e-05
+Vout IOUT 0 1.2
+XDUT IIN IB IOUT VSS DUT_WRAPPER
+.control
+option reltol=1e-6
+dc Vout 0 1.8 0.01
+let err = -1e+30
+let vcomp = -1e+30
+let vfine = -1e+30
+let vin_dc = -1e+30
+let io = -i(Vout)
+meas dc inom find io at=1.2
+let err = (inom/(1e-05*1.0) - 1)*100
+let gd = deriv(io)
+meas dc gnom find gd at=1.2
+let rel = io/(inom + gnom*(v(IOUT) - 1.2))
+meas dc vcomp when rel=0.98 rise=1
+meas dc vin_dc find v(IIN) at=1.2
+meas dc vfine when rel=0.998 rise=1
+echo RESULT err = $&err
+echo RESULT vcomp = $&vcomp
+echo RESULT vfine = $&vfine
+echo RESULT vin_dc = $&vin_dc
+.endc
+.end

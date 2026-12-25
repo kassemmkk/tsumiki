@@ -1,0 +1,22 @@
+* nc0216_inverter_based_ota : Common-mode response (AC on both inputs)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Vca ca 0 dc 0 ac 1
+Ecm cm ca VCM 0 1
+Einp INP cm 0 0 1
+Einn INN cm 0 0 1
+Clp OUTP 0 1e-12
+Cln OUTN 0 1e-12
+XDUT VDD VSS INP INN OUTP OUTN VCM DUT_WRAPPER
+.control
+ac dec 10 100 1e8
+let acm = -1e+30
+let cmdb = db((v(OUTP)+v(OUTN))/2)
+meas ac acm find cmdb at=1e3
+echo RESULT acm = $&acm
+.endc
+.end

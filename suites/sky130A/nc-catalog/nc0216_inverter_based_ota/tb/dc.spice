@@ -1,0 +1,24 @@
+* nc0216_inverter_based_ota : Operating point
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ecm cm 0 VCM 0 1
+Einp INP cm 0 0 1
+Einn INN cm 0 0 1
+XDUT VDD VSS INP INN OUTP OUTN VCM DUT_WRAPPER
+.control
+op
+let iq = -1e+30
+let vcm_lvl = -1e+30
+let ocm_err = -1e+30
+let iq = -i(VVDD)
+let vcm_lvl = v(VCM)
+let ocm_err = (v(OUTP)+v(OUTN))/2 - v(VCM)
+echo RESULT iq = $&iq
+echo RESULT vcm_lvl = $&vcm_lvl
+echo RESULT ocm_err = $&ocm_err
+.endc
+.end

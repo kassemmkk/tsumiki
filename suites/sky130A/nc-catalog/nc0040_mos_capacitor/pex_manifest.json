@@ -1,0 +1,66 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "cv",
+      "tb": "tb/cv.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "c18",
+          "unit": "F",
+          "min": 7.0582e-13,
+          "max": 8.7496e-13
+        },
+        {
+          "name": "c09",
+          "unit": "F",
+          "min": 6.6253e-13,
+          "max": 8.3734e-13
+        },
+        {
+          "name": "cdep",
+          "unit": "F",
+          "min": 1.9702e-13,
+          "max": 2.9233e-13
+        },
+        {
+          "name": "dens",
+          "unit": "-",
+          "min": 7.0582e-15,
+          "max": 8.7496e-15
+        },
+        {
+          "name": "flat",
+          "unit": "-",
+          "max": 6.543,
+          "min": -1e+29
+        }
+      ]
+    },
+    {
+      "id": "chg",
+      "tb": "tb/chg.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "qtot",
+          "unit": "-",
+          "min": 9.8895e-13,
+          "max": 1.3008e-12
+        },
+        {
+          "name": "ceff",
+          "unit": "F",
+          "min": 5.4942e-13,
+          "max": 7.2264e-13
+        }
+      ]
+    }
+  ]
+}

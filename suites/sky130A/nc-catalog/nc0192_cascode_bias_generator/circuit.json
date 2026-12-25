@@ -1,0 +1,20 @@
+{
+  "technology": "sky130A",
+  "license": "Apache 2.0",
+  "source": {
+    "kind": "cace",
+    "project": "nc-apps/examples/analog-catalog/lib/references_and_bias/bias_generation_and_startup/nc0192_cascode_bias_generator",
+    "yaml": "nc0192_cascode_bias_generator.yaml",
+    "cace_format": 5.2,
+    "netlist": "nc-apps/examples/analog-catalog/lib/references_and_bias/bias_generation_and_startup/nc0192_cascode_bias_generator/netlist/schematic/nc0192_cascode_bias_generator.spice"
+  },
+  "benches": {
+    "dcn": "skipped: it reads x1.n5, a node inside the circuit; an extracted layout keeps only the port names",
+    "dcp": "skipped: it reads x1.p5, a node inside the circuit; an extracted layout keeps only the port names",
+    "ac": "imported",
+    "magic_area": "not a testbench (a layout or tool check of CACE's own)",
+    "magic_drc": "not a testbench (a layout or tool check of CACE's own)",
+    "netgen_lvs": "not a testbench (a layout or tool check of CACE's own)"
+  },
+  "limits": "CACE limits hold over every corner, supply and temperature of the project; TSUMIKI scores the typical point only (tt, 27 C, typical conditions)."
+}

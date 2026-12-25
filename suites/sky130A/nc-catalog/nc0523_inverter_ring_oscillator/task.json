@@ -1,0 +1,271 @@
+{
+  "id": "nc0523_inverter_ring_oscillator",
+  "tier": "custom",
+  "family": "nc0523_inverter_ring_oscillator",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "EN",
+    "OUT"
+  ],
+  "devices": [
+    {
+      "name": "XG1_PA",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "N1",
+        "EN",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XG1_PB",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "N1",
+        "N5",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI1_P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "N2",
+        "N1",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI2_P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "N3",
+        "N2",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI3_P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "N4",
+        "N3",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI4_P",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "N5",
+        "N4",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XG1_NA",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "N1",
+        "EN",
+        "G1_N",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XG1_NB",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "G1_N",
+        "N5",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI1_N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "N2",
+        "N1",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI2_N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "N3",
+        "N2",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI3_N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "N4",
+        "N3",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XI4_N",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "N5",
+        "N4",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.5,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XBO_AP",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "BO_X",
+        "N5",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XBO_BP",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "OUT",
+        "BO_X",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 2
+    },
+    {
+      "name": "XBO_AN",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "BO_X",
+        "N5",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XBO_BN",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUT",
+        "BO_X",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 2
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS EN OUT\nXG1_PA N1 EN VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.5 nf=1 m=1\nXG1_PB N1 N5 VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.5 nf=1 m=1\nXI1_P N2 N1 VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.5 nf=1 m=1\nXI2_P N3 N2 VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.5 nf=1 m=1\nXI3_P N4 N3 VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.5 nf=1 m=1\nXI4_P N5 N4 VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.5 nf=1 m=1\nXG1_NA N1 EN G1_N VSS sky130_fd_pr__nfet_01v8 w=2 l=0.5 nf=1 m=1\nXG1_NB G1_N N5 VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=0.5 nf=1 m=1\nXI1_N N2 N1 VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.5 nf=1 m=1\nXI2_N N3 N2 VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.5 nf=1 m=1\nXI3_N N4 N3 VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.5 nf=1 m=1\nXI4_N N5 N4 VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.5 nf=1 m=1\nXBO_AP BO_X N5 VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXBO_BP OUT BO_X VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=2\nXBO_AN BO_X N5 VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\nXBO_BN OUT BO_X VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=2\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 1078.3,
+  "area_ratio_limit": 1.5,
+  "description": "Inverter ring oscillator (NC0523). Imported from the CACE project nc0523_inverter_ring_oscillator.yaml."
+}

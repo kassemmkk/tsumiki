@@ -1,0 +1,16 @@
+* nc0523_inverter_ring_oscillator : Disabled supply current
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ven EN 0 0
+XDUT VDD VSS EN OUT DUT_WRAPPER
+.control
+op
+let ioff = -1e+30
+let ioff = -i(VVDD)
+echo RESULT ioff = $&ioff
+.endc
+.end

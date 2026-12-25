@@ -1,0 +1,3 @@
+.subckt TOP A K B
+XM1 A A K B sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1
+.ends TOP

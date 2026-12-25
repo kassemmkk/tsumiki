@@ -1,0 +1,79 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "dc",
+      "tb": "tb/dc.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "err",
+          "unit": "-",
+          "min": 2.5338,
+          "max": 4.2505
+        },
+        {
+          "name": "vcomp",
+          "unit": "V",
+          "max": 0.30615,
+          "min": -1e+29
+        },
+        {
+          "name": "vin_dc",
+          "unit": "V",
+          "min": 0.5614,
+          "max": 0.81916
+        }
+      ]
+    },
+    {
+      "id": "ac",
+      "tb": "tb/ac.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "rout",
+          "unit": "\u03a9",
+          "min": 1114200.0
+        },
+        {
+          "name": "z1m",
+          "unit": "\u03a9",
+          "min": 1113000.0
+        }
+      ]
+    },
+    {
+      "id": "stag",
+      "tb": "tb/stag.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "itot",
+          "unit": "A",
+          "min": 3.6571e-05,
+          "max": 4.4947e-05
+        },
+        {
+          "name": "errtot",
+          "unit": "-",
+          "min": 1.4266,
+          "max": 2.3668
+        },
+        {
+          "name": "spread",
+          "unit": "-",
+          "max": 10.708,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

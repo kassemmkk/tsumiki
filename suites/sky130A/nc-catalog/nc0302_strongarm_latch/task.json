@@ -1,0 +1,379 @@
+{
+  "id": "nc0302_strongarm_latch",
+  "tier": "custom",
+  "family": "nc0302_strongarm_latch",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "INP",
+    "INN",
+    "CLK",
+    "Q",
+    "QB"
+  ],
+  "devices": [
+    {
+      "name": "XU_SM5",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "U_ON",
+        "U_OP",
+        "VDD",
+        "VDD"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XU_SM6",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "U_OP",
+        "U_ON",
+        "VDD",
+        "VDD"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XU_SS1",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "U_ON",
+        "CLK",
+        "VDD",
+        "VDD"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_SS2",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "U_OP",
+        "CLK",
+        "VDD",
+        "VDD"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_SS3",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "U_SDN",
+        "CLK",
+        "VDD",
+        "VDD"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_SS4",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "U_SDP",
+        "CLK",
+        "VDD",
+        "VDD"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_BNP",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "U_SET",
+        "U_ON",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_BPP",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "U_RST",
+        "U_OP",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_LG1PA",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "U_LG1N",
+        "U_RST",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_LG1PB",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "Q",
+        "QB",
+        "U_LG1N",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_LG2PA",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "U_LG2N",
+        "U_SET",
+        "VDD",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_LG2PB",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "QB",
+        "Q",
+        "U_LG2N",
+        "VDD"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_SMT",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "U_ST",
+        "CLK",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XU_SM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "U_SDN",
+        "INP",
+        "U_ST",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XU_SM2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "U_SDP",
+        "INN",
+        "U_ST",
+        "VSS"
+      ],
+      "w": 2.0,
+      "l": 0.15,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XU_SM3",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "U_ON",
+        "U_OP",
+        "U_SDN",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XU_SM4",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "U_OP",
+        "U_ON",
+        "U_SDP",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XU_BNN",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "U_SET",
+        "U_ON",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_BPN",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "U_RST",
+        "U_OP",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_LG1NA",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "Q",
+        "U_RST",
+        "VSS",
+        "VSS"
+      ],
+      "w": 0.5,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_LG1NB",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "Q",
+        "QB",
+        "VSS",
+        "VSS"
+      ],
+      "w": 0.5,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_LG2NA",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "QB",
+        "U_SET",
+        "VSS",
+        "VSS"
+      ],
+      "w": 0.5,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XU_LG2NB",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "QB",
+        "Q",
+        "VSS",
+        "VSS"
+      ],
+      "w": 0.5,
+      "l": 0.15,
+      "nf": 1,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS INP INN CLK Q QB\nXU_SM5 U_ON U_OP VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=2 m=1\nXU_SM6 U_OP U_ON VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=2 m=1\nXU_SS1 U_ON CLK VDD VDD sky130_fd_pr__pfet_01v8 w=1 l=0.15 nf=1 m=1\nXU_SS2 U_OP CLK VDD VDD sky130_fd_pr__pfet_01v8 w=1 l=0.15 nf=1 m=1\nXU_SS3 U_SDN CLK VDD VDD sky130_fd_pr__pfet_01v8 w=1 l=0.15 nf=1 m=1\nXU_SS4 U_SDP CLK VDD VDD sky130_fd_pr__pfet_01v8 w=1 l=0.15 nf=1 m=1\nXU_BNP U_SET U_ON VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXU_BPP U_RST U_OP VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXU_LG1PA U_LG1N U_RST VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXU_LG1PB Q QB U_LG1N VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXU_LG2PA U_LG2N U_SET VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXU_LG2PB QB Q U_LG2N VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=1 m=1\nXU_SMT U_ST CLK VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=0.15 nf=2 m=1\nXU_SM1 U_SDN INP U_ST VSS sky130_fd_pr__nfet_01v8 w=4 l=0.15 nf=2 m=1\nXU_SM2 U_SDP INN U_ST VSS sky130_fd_pr__nfet_01v8 w=4 l=0.15 nf=2 m=1\nXU_SM3 U_ON U_OP U_SDN VSS sky130_fd_pr__nfet_01v8 w=2 l=0.15 nf=2 m=1\nXU_SM4 U_OP U_ON U_SDP VSS sky130_fd_pr__nfet_01v8 w=2 l=0.15 nf=2 m=1\nXU_BNN U_SET U_ON VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\nXU_BPN U_RST U_OP VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1\nXU_LG1NA Q U_RST VSS VSS sky130_fd_pr__nfet_01v8 w=0.5 l=0.15 nf=1 m=1\nXU_LG1NB Q QB VSS VSS sky130_fd_pr__nfet_01v8 w=0.5 l=0.15 nf=1 m=1\nXU_LG2NA QB U_SET VSS VSS sky130_fd_pr__nfet_01v8 w=0.5 l=0.15 nf=1 m=1\nXU_LG2NB QB Q VSS VSS sky130_fd_pr__nfet_01v8 w=0.5 l=0.15 nf=1 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 1294.2,
+  "area_ratio_limit": 1.5,
+  "description": "StrongARM latch (NC0302). Imported from the CACE project nc0302_strongarm_latch.yaml."
+}

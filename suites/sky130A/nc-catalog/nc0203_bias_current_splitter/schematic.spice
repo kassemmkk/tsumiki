@@ -1,0 +1,13 @@
+** sch_path: /work/examples/analog-catalog/lib/references_and_bias/bias_generation_and_startup/nc0203_bias_current_splitter/xschem/nc0203_bias_current_splitter.sch
+.subckt TOP IIN OUT1 OUT2 OUT3 OUT4 VSS
+*.PININFO IIN:I OUT1:O OUT2:O OUT3:O OUT4:O VSS:B
+XRC_1 RC_n1 IIN VSS sky130_fd_pr__res_high_po_0p35 L=2.8 mult=1
+XRC_2 g1 RC_n1 VSS sky130_fd_pr__res_high_po_0p35 L=2.8 mult=1
+XM1C g1 IIN n1 VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=8 m=8
+XM1 n1 g1 VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=8 m=8
+XM2 cs g1 VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=8 m=8
+XMS1 OUT1 IIN cs VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=4 m=4
+XMS2 OUT2 IIN cs VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=2 m=2
+XMS3 OUT3 IIN cs VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1
+XMS4 OUT4 IIN cs VSS sky130_fd_pr__nfet_01v8 L=1 W=2 nf=1 ad=0.58 as=0.58 pd=4.58 ps=4.58 nrd=0.145 nrs=0.145 sa=0 sb=0 sd=0 mult=1
+.ends TOP

@@ -1,0 +1,45 @@
+{
+  "id": "nc0042_mos_varactor",
+  "tier": "custom",
+  "family": "nc0042_mos_varactor",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "G",
+    "VT",
+    "VSS"
+  ],
+  "devices": [
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "VT",
+        "G",
+        "VT",
+        "VSS"
+      ],
+      "w": 5.0,
+      "l": 0.5,
+      "nf": 8,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP G VT VSS\nXM1 VT G VT VSS sky130_fd_pr__nfet_01v8 w=40 l=0.5 nf=8 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 613.8,
+  "area_ratio_limit": 1.5,
+  "description": "MOS varactor (NC0042). Imported from the CACE project nc0042_mos_varactor.yaml."
+}

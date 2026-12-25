@@ -1,0 +1,7 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/gain_stages/nc0083_source_follower/xschem/nc0083_source_follower.sch
+.subckt TOP VDD VSS IN OUT IB
+*.PININFO VDD:B VSS:B IN:I OUT:O IB:I
+XM0 IB IB VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XM2 OUT IB VSS VSS sky130_fd_pr__nfet_01v8 L=1 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=4 m=4
+XM1 VDD IN OUT VSS sky130_fd_pr__nfet_01v8 L=0.5 W=20 nf=4 ad=2.9 as=4.35 pd=21.16 ps=31.74 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0 mult=1
+.ends TOP

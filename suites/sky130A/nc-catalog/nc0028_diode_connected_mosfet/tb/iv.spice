@@ -1,0 +1,27 @@
+* nc0028_diode_connected_mosfet : Forward characteristic
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+Ia 0 A 10u
+Vk K 0 0
+Vb B 0 0
+XDUT A K B DUT_WRAPPER
+.control
+dc Ia 1u 101u 1u
+let v10 = -1e+30
+let r10 = -1e+30
+let dv4x = -1e+30
+let gmid = -1e+30
+let rd = deriv(v(A))
+meas dc v10 find v(A) at=10u
+meas dc v40 find v(A) at=40u
+meas dc r10 find rd at=10u
+let dv4x = (v40-v10)*1e3
+let gmid = 1/(r10*10e-6)
+echo RESULT v10 = $&v10
+echo RESULT r10 = $&r10
+echo RESULT dv4x = $&dv4x
+echo RESULT gmid = $&gmid
+.endc
+.end

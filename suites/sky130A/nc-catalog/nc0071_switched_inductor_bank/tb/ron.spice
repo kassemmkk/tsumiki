@@ -1,0 +1,24 @@
+* nc0071_switched_inductor_bank : Switch on-resistance and off leakage
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+I1 0 L1 dc 5m
+VS1 S1 0 1.8
+V2 L2 0 0.3
+VS2 S2 0 0
+V3 L3 0 0
+VS3 S3 0 0
+XDUT VDD VSS L1 L2 L3 S1 S2 S3 DUT_WRAPPER
+.control
+op
+let r_on = -1e+30
+let ioff = -1e+30
+let r_on = v(L1)/5e-3
+let ioff = i(V2)*-1
+echo RESULT r_on = $&r_on
+echo RESULT ioff = $&ioff
+.endc
+.end

@@ -1,0 +1,60 @@
+{
+  "id": "nmirror_1to2",
+  "tier": "custom",
+  "family": "nmirror_1to2",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "IREF",
+    "IOUT",
+    "VSS"
+  ],
+  "devices": [
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "IREF",
+        "IREF",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.5,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XM2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "IOUT",
+        "IREF",
+        "VSS",
+        "VSS"
+      ],
+      "w": 2.5,
+      "l": 1.0,
+      "nf": 2,
+      "m": 2
+    }
+  ],
+  "netlist": ".subckt TOP IREF IOUT VSS\nXM1 IREF IREF VSS VSS sky130_fd_pr__nfet_01v8 w=5 l=1 nf=2 m=1\nXM2 IOUT IREF VSS VSS sky130_fd_pr__nfet_01v8 w=5 l=1 nf=2 m=2\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 461.2,
+  "area_ratio_limit": 1.5,
+  "description": "NMOS 1:2 current mirror: a diode-connected reference and two output copies."
+}

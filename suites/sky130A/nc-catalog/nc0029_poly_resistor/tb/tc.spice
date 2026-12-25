@@ -1,0 +1,25 @@
+* nc0029_poly_resistor : Resistance over temperature (1 V across)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+Va A 0 1
+Vb B 0 0
+Vs VSS 0 0
+XDUT A B VSS DUT_WRAPPER
+.control
+dc temp -45 130 5
+let r25 = -1e+30
+let tcr = -1e+30
+let drift = -1e+30
+let r = 1/(-i(Va))
+meas dc r25 find r at=25
+meas dc rcold find r at=-40
+meas dc rhot find r at=125
+let tcr = (rhot-rcold)/r25/165*1e6
+let drift = (rhot-rcold)/r25*100
+echo RESULT r25 = $&r25
+echo RESULT tcr = $&tcr
+echo RESULT drift = $&drift
+.endc
+.end

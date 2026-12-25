@@ -1,0 +1,42 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "osc",
+      "tb": "tb/osc.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "freq",
+          "unit": "Hz",
+          "min": 272750000.0,
+          "max": 773040000.0
+        },
+        {
+          "name": "idd",
+          "unit": "A",
+          "max": 0.00017652,
+          "min": -1e+29
+        }
+      ]
+    },
+    {
+      "id": "off",
+      "tb": "tb/off.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "ioff",
+          "unit": "A",
+          "max": 4.1245e-07,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

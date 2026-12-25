@@ -1,0 +1,29 @@
+* nc0094_super_source_follower : DC transfer
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ib VDD IB 1e-05
+Vin IN 0 0.55
+XDUT VDD VSS IN OUT IB DUT_WRAPPER
+.control
+dc Vin 0 1.0 0.01
+let av = -1e+30
+let avmin = -1e+30
+let vshift = -1e+30
+let iq = -1e+30
+let gain = deriv(v(OUT))
+let idd = -i(VVDD)
+meas dc av find gain at=0.55
+meas dc avmin min gain from=0.45 to=0.65
+meas dc vo find v(OUT) at=0.55
+let vshift = vo - 0.55
+meas dc iq find idd at=0.55
+echo RESULT av = $&av
+echo RESULT avmin = $&avmin
+echo RESULT vshift = $&vshift
+echo RESULT iq = $&iq
+.endc
+.end

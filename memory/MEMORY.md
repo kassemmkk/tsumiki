@@ -1,0 +1,7 @@
+- [Mac + MLX only, no GPU](mac-mlx-inference-only.md) — run TSUMIKI on the Mac with mlx_lm.server; never suggest vLLM/CUDA
+- [Extension source and nc-apps repo locations](tsumiki-vscode-extension-and-nc-apps-locations.md) — ~/Downloads/tsumiki-vscode and /Users/mox/platform/apps/nc-apps
+- [ncc desktop over VNC in the editor](nc-desktop-vnc-in-the-editor.md) — launcher is `ncc` (was `nc`); `ncc desktop vnc` + Remote VNC extension; use existing modes before building
+- [SpiceSchem is the schematic and simulation tool](spiceschem-is-the-schematic-and-simulation-tool.md) — "sim skim" = SpiceSchem; features go there (source ~/Downloads/work/spiceschem); PDK via ncc image only when asked, never copied
+- [SimKit lives in nc-apps](simkit-lives-in-nc-apps.md) — SimKit, its example and the shipped vsix files are in the nc-apps repo; SpiceSchem has a PDK-container mode
+- [No TSUMIKI Workbench extension](no-tsumiki-workbench-extension.md) — user said stop using it; build separate extensions (SpiceSchem, KLayout, Magic)
+- [KLayout and Magic viewer extensions](nc-layout-klayout-and-magic-viewers.md) — source in ~/Downloads/work/nc-layout; real KLayout rendering in the image, technology list, viewers only so far

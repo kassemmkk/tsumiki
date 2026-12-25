@@ -1,0 +1,7 @@
+.subckt TOP IIN IOUT PH1 PH2 VSS
+XCH GST VSS sky130_fd_pr__cap_mim_m3_1 w=22.35 l=22.35 m=1
+XM1 DN GST VSS VSS sky130_fd_pr__nfet_01v8 w=16 l=4 nf=4 m=1
+XS1 IIN PH1 DN VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1
+XS2 DN PH1 GST VSS sky130_fd_pr__nfet_01v8 w=0.42 l=0.15 nf=1 m=1
+XS3 IOUT PH2 DN VSS sky130_fd_pr__nfet_01v8 w=1 l=0.15 nf=1 m=1
+.ends TOP

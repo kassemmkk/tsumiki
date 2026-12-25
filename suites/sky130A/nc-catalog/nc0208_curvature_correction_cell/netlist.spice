@@ -1,0 +1,16 @@
+.subckt TOP VDD VSS IPTAT ICTAT ICORR
+XMP0 IPTAT IPTAT VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=1 nf=1 m=3
+XMN0 ICTAT ICTAT VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2
+XMP1 SH IPTAT VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=1 nf=1 m=3
+XMN1 SH ICTAT VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2
+XMH SH SH VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2
+XMHO ICORR SH VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2
+XMPC PC PC VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=1 nf=1 m=3
+XMPD SC PC VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=1 nf=1 m=3
+XMP2 NA IPTAT VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=1 nf=1 m=4
+XMN2 PC ICTAT VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2
+XMNA NA NA VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2
+XMNB SC NA VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2
+XMC SC SC VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2
+XMCO ICORR SC VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2
+.ends TOP

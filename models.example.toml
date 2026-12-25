@@ -1,12 +1,14 @@
-# TSUMIKI model endpoints. Copy to models.toml (git-ignored) and edit:
+# TSUMIKI model endpoints. Copy to models.toml in the folder you run from, and edit.
+# In the nc-apps image this file is /nc/apps/tsumiki/src/models.example.toml:
 #
-#   cp models.example.toml models.toml
+#   ncc -i cp /nc/apps/tsumiki/src/models.example.toml models.toml
 #
-# Each [models.NAME] table is one model. Use NAME with the eval scripts:
+# Each [models.NAME] table is one model. Use NAME with the eval commands (B is the
+# benchmarks folder: benchmarks/ in a checkout, /nc/apps/tsumiki/src/benchmarks in the image):
 #
-#   scripts/nc_tsumiki.sh tsumiki-eval --model tsumiki-9b --tasks-json benchmarks/easy_108.json --out-dir runs/e
-#   scripts/nc_tsumiki.sh tsumiki-compare --models tsumiki-9b,claude --tasks-json benchmarks/easy_108.json --out-dir runs/cmp
-#   scripts/nc_tsumiki.sh tsumiki-models --ping       # check every entry answers
+#   ncc -i tsumiki-eval --model tsumiki-9b --tasks-json B/easy_108.json --out-dir runs/e
+#   ncc -i tsumiki-compare --models tsumiki-9b,claude --tasks-json B/easy_108.json --out-dir runs/cmp
+#   ncc -i tsumiki-models --ping       # check every entry answers
 #
 # Fields
 #   api          "openai" (any OpenAI-compatible /v1/chat/completions: mlx_lm.server,
@@ -17,8 +19,8 @@
 #   model        the model id sent in each request. For mlx_lm.server: the model's
 #                full directory path (or "default_model" for the one it started with).
 #   api_key      the key itself, or
-#   api_key_env  the name of an environment variable holding it. nc_tsumiki.sh passes
-#                every *_API_KEY variable into the container.
+#   api_key_env  the name of an environment variable holding it. ncc passes every
+#                *_API_KEY variable into the container.
 #   local        true for a local Qwen-based TSUMIKI server: sends Qwen's sampling
 #                settings (top_k, seed, chat_template_kwargs) and allows
 #                --thinking-mode. Hosted models get none of these.
@@ -28,7 +30,7 @@
 #   concurrency  parallel requests for this model (default: the eval's own default).
 #   timeout      seconds per request (default 540).
 
-# ---- Local MLX models (scripts/serve_tsumiki_mlx.sh, one server serves them all) ----
+# ---- Local MLX models (`tsumiki-model serve`, one server serves them all) ----
 # mlx_lm.server answers seeded requests one at a time: keep concurrency at 1-2 and the
 # timeout long, or queued requests time out (a thinking repair round is minutes long).
 
@@ -69,11 +71,18 @@ timeout = 1800
 # Claude through the Anthropic API, or a gateway that speaks it: change base_url to
 # the gateway's address. If the gateway wants "Authorization: Bearer ..." rather than
 # x-api-key, set headers = { Authorization = "Bearer YOUR_KEY" } and leave api_key out.
+# The two extra lines are needed for the current Claude models, which answer 400 to
+# temperature and top_p and always reason before they answer: the reasoning counts
+# against max_tokens, so the eval's 4096 (and the ping's 16) would cut the answer off.
+# Reasoning depth is a request field too: add  output_config = { effort = "high" }
+# to params to set it (claude-opus-5-5 defaults to "medium").
 [models.claude]
 api = "anthropic"
 base_url = "https://api.anthropic.com"
 model = "claude-opus-5-5"
 api_key_env = "ANTHROPIC_API_KEY"
+drop = ["temperature", "top_p"]
+params = { max_tokens = 16000 }
 concurrency = 8
 
 # Claude (or any model) through an OpenAI-compatible gateway.
@@ -82,7 +91,8 @@ api = "openai"
 base_url = "https://YOUR-GATEWAY.example.com/v1"
 model = "claude-sonnet-5-5"
 api_key = "PUT-KEY-HERE"
-drop = ["top_p"]
+drop = ["temperature", "top_p"]
+params = { max_tokens = 16000 }
 concurrency = 8
 
 # OpenAI. Reasoning models there want max_completion_tokens instead of max_tokens and

@@ -1,0 +1,5 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/active_devices/nc0002_pmos/xschem/nc0002_pmos.sch
+.subckt TOP D G S B SUB
+*.PININFO D:B G:I S:B B:B SUB:B
+XM1 D G S B sky130_fd_pr__pfet_01v8 L=0.5 W=10 nf=2 ad=1.45 as=2.9 pd=10.58 ps=21.16 nrd=0.029 nrs=0.029 sa=0 sb=0 sd=0 mult=1
+.ends TOP

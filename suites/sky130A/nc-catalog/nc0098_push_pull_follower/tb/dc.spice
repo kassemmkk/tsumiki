@@ -1,0 +1,26 @@
+* nc0098_push_pull_follower : DC transfer, no load
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 5
+VVSS VSS 0 0
+Ib VDD IB 1e-05
+Vin IN 0 2.2
+XDUT VDD VSS IN OUT IB DUT_WRAPPER
+.control
+dc Vin 1.4 3.2 0.01
+let av = -1e+30
+let vos = -1e+30
+let iq = -1e+30
+let gain = deriv(v(OUT))
+let idd = -i(VVDD)
+meas dc av find gain at=2.2
+meas dc vo find v(OUT) at=2.2
+let vos = vo - 2.2
+meas dc iq find idd at=2.2
+echo RESULT av = $&av
+echo RESULT vos = $&vos
+echo RESULT iq = $&iq
+.endc
+.end

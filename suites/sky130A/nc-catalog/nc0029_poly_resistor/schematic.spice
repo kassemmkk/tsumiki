@@ -1,0 +1,6 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/passive_and_tunable_elements/nc0029_poly_resistor/xschem/nc0029_poly_resistor.sch
+.subckt TOP A B VSS
+*.PININFO A:B B:B VSS:B
+XR1_1 R1_n1 A VSS sky130_fd_pr__res_high_po_0p35 L=4.12 mult=1
+XR1_2 B R1_n1 VSS sky130_fd_pr__res_high_po_0p35 L=4.12 mult=1
+.ends TOP

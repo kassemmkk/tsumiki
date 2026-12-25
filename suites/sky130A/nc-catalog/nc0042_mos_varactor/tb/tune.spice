@@ -1,0 +1,44 @@
+* nc0042_mos_varactor : Gate capacitance versus tuning voltage (gate at 0.9 V, 1 MHz)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+Vg G 0 dc 0.9 ac 1
+Vt VT 0 dc 0
+Vs VSS 0 0
+XDUT G VT VSS DUT_WRAPPER
+.control
+ac lin 1 1e6 1e6
+let cmax = -1e+30
+let cmin = -1e+30
+let tr = -1e+30
+let kv = -1e+30
+let x_c = -imag(i(Vg))/(6.283185307*1e6)
+alter Vt dc=0.2
+ac lin 1 1e6 1e6
+let x_c = -imag(i(Vg))/(6.283185307*1e6)
+alter Vt dc=0.4
+ac lin 1 1e6 1e6
+let x_c = -imag(i(Vg))/(6.283185307*1e6)
+alter Vt dc=0.6
+ac lin 1 1e6 1e6
+let x_c = -imag(i(Vg))/(6.283185307*1e6)
+alter Vt dc=1.8
+ac lin 1 1e6 1e6
+let x_c = -imag(i(Vg))/(6.283185307*1e6)
+setplot ac1
+let c0 = x_c
+let c1 = ac2.x_c
+let c2 = ac3.x_c
+let c3 = ac4.x_c
+let c4 = ac5.x_c
+let cmax = c0
+let cmin = c4
+let tr = cmax/cmin
+let kv = (c1-c3)/0.4
+echo RESULT cmax = $&cmax
+echo RESULT cmin = $&cmin
+echo RESULT tr = $&tr
+echo RESULT kv = $&kv
+.endc
+.end

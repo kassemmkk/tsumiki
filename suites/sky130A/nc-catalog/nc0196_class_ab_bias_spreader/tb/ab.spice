@@ -1,0 +1,41 @@
+* nc0196_class_ab_bias_spreader : Output transistor currents against load current (loop closed by an ideal transconductor)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 3.3
+VVDDO VDDO VDD 0
+VVSS VSS 0 0
+Iin VDD IBIAS 1e-05
+Vin inr 0 1.65
+G1 0 GP OUT inr 1m
+G2 0 GN OUT inr 1m
+Vl OUT ol 0
+Iload ol 0 0
+XDUT VDD VSS VDDO IBIAS GP GN OUT DUT_WRAPPER
+.control
+dc Iload -1m 1m 10u
+let iq = -1e+30
+let ipmin = -1e+30
+let inmin = -1e+30
+let ipmax = -1e+30
+let vspread = -1e+30
+let kab = -1e+30
+let ipm = -i(VVDDO)
+let inm = ipm - i(Vl)
+meas dc iq find ipm at=0
+meas dc ipmin find ipm at=-0.8m
+meas dc inmin find inm at=0.8m
+meas dc ipmax find ipm at=0.8m
+meas dc vgp0 find v(GP) at=0
+meas dc vgn0 find v(GN) at=0
+let vspread = vgp0 - vgn0
+let kab = 0.8e-3/iq
+echo RESULT iq = $&iq
+echo RESULT ipmin = $&ipmin
+echo RESULT inmin = $&inmin
+echo RESULT ipmax = $&ipmax
+echo RESULT vspread = $&vspread
+echo RESULT kab = $&kab
+.endc
+.end

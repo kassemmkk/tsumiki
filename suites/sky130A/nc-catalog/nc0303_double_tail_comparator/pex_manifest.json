@@ -1,0 +1,32 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "dec",
+      "tb": "tb/dec.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "swing",
+          "unit": "-",
+          "min": -1.1
+        },
+        {
+          "name": "td",
+          "unit": "s",
+          "max": 2.3761e-08,
+          "min": -1e+29
+        },
+        {
+          "name": "idd",
+          "unit": "A",
+          "max": 1.0877e-05,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

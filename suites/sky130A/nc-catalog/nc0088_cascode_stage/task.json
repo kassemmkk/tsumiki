@@ -1,0 +1,122 @@
+{
+  "id": "nc0088_cascode_stage",
+  "tier": "custom",
+  "family": "nc0088_cascode_stage",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "IN",
+    "OUT",
+    "IB"
+  ],
+  "devices": [
+    {
+      "name": "XMP0",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "IB",
+        "IB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XMPC",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "VC",
+        "IB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XMC",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "VC",
+        "VC",
+        "VSS",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 2.0,
+      "nf": 1,
+      "m": 1
+    },
+    {
+      "name": "XMPL",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "OUT",
+        "IB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 4
+    },
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "N1",
+        "IN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 5.0,
+      "l": 0.5,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XM2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "OUT",
+        "VC",
+        "N1",
+        "VSS"
+      ],
+      "w": 5.0,
+      "l": 0.5,
+      "nf": 4,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS IN OUT IB\nXMP0 IB IB VDD VDD sky130_fd_pr__pfet_01v8 w=16 l=1 nf=4 m=1\nXMPC VC IB VDD VDD sky130_fd_pr__pfet_01v8 w=16 l=1 nf=4 m=1\nXMC VC VC VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=2 nf=1 m=1\nXMPL OUT IB VDD VDD sky130_fd_pr__pfet_01v8 w=16 l=1 nf=4 m=4\nXM1 N1 IN VSS VSS sky130_fd_pr__nfet_01v8 w=20 l=0.5 nf=4 m=1\nXM2 OUT VC N1 VSS sky130_fd_pr__nfet_01v8 w=20 l=0.5 nf=4 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 2970.7,
+  "area_ratio_limit": 1.5,
+  "description": "Cascode stage (NC0088). Imported from the CACE project nc0088_cascode_stage.yaml."
+}

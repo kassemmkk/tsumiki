@@ -1,0 +1,25 @@
+* nc0005_thick_oxide_mosfet : Transfer characteristic (VDS = 5 V)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+Vd D 0 5
+Vg G 0 2.5
+Vs S 0 0
+Vb B 0 0
+XDUT D G S B DUT_WRAPPER
+.control
+dc Vg 0 5.05 0.01
+let idsat = -1e+30
+let gm25 = -1e+30
+let ioff = -1e+30
+let id = -i(Vd)
+let gm = deriv(id)
+meas dc idsat find id at=5
+meas dc gm25 find gm at=2.5
+meas dc ioff find id at=0
+echo RESULT idsat = $&idsat
+echo RESULT gm25 = $&gm25
+echo RESULT ioff = $&ioff
+.endc
+.end

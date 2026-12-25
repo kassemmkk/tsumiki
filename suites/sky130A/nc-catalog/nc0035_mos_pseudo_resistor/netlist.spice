@@ -1,0 +1,5 @@
+.subckt TOP A B RST VSS
+XM1 MID MID A A sky130_fd_pr__pfet_01v8 w=1 l=2 nf=1 m=1
+XM2 MID MID B B sky130_fd_pr__pfet_01v8 w=1 l=2 nf=1 m=1
+XM3 A RST B VSS sky130_fd_pr__nfet_01v8 w=1 l=0.5 nf=1 m=1
+.ends TOP

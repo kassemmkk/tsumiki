@@ -1,0 +1,46 @@
+{
+  "id": "nc0034_mos_triode_resistor",
+  "tier": "custom",
+  "family": "nc0034_mos_triode_resistor",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "A",
+    "B",
+    "VC",
+    "VSS"
+  ],
+  "devices": [
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "A",
+        "VC",
+        "B",
+        "VSS"
+      ],
+      "w": 1.0,
+      "l": 4.0,
+      "nf": 1,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP A B VC VSS\nXM1 A VC B VSS sky130_fd_pr__nfet_01v8 w=1 l=4 nf=1 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 119.0,
+  "area_ratio_limit": 1.5,
+  "description": "MOS triode resistor (NC0034). Imported from the CACE project nc0034_mos_triode_resistor.yaml."
+}

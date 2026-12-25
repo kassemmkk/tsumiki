@@ -1,0 +1,87 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "dc",
+      "tb": "tb/dc.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "ron",
+          "unit": "\u03a9",
+          "max": 8991.2,
+          "min": -1e+29
+        },
+        {
+          "name": "voff",
+          "unit": "V",
+          "max": 0.00071754,
+          "min": -1e+29
+        },
+        {
+          "name": "ileak",
+          "unit": "A",
+          "max": 9.4288e-11,
+          "min": -1e+29
+        },
+        {
+          "name": "iqoff",
+          "unit": "A",
+          "max": 4.1208e-07,
+          "min": -1e+29
+        }
+      ]
+    },
+    {
+      "id": "tran",
+      "tb": "tb/tran.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "ton",
+          "unit": "s",
+          "max": 2.4957e-08,
+          "min": -1e+29
+        },
+        {
+          "name": "toff",
+          "unit": "s",
+          "max": 2.5119e-08,
+          "min": -1e+29
+        },
+        {
+          "name": "verr",
+          "unit": "V",
+          "min": -4.4e-07,
+          "max": 2.4e-07
+        }
+      ]
+    },
+    {
+      "id": "iso",
+      "tb": "tb/iso.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "iso1m",
+          "unit": "-",
+          "max": -165.22,
+          "min": -1e+29
+        },
+        {
+          "name": "iso100m",
+          "unit": "-",
+          "max": -106.84,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

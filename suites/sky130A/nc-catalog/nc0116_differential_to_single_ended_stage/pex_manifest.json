@@ -1,0 +1,63 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "ac",
+      "tb": "tb/ac.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "adm",
+          "unit": "-",
+          "min": 25.591
+        },
+        {
+          "name": "ugf",
+          "unit": "Hz",
+          "min": 11292000.0
+        },
+        {
+          "name": "cmrr",
+          "unit": "-",
+          "min": 55.778
+        }
+      ]
+    },
+    {
+      "id": "gm",
+      "tb": "tb/gm.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "gm0",
+          "unit": "-",
+          "min": 7.5978e-05,
+          "max": 0.00013213
+        },
+        {
+          "name": "ipos",
+          "unit": "A",
+          "min": 1.7343e-05,
+          "max": 2.2889e-05
+        },
+        {
+          "name": "ineg",
+          "unit": "A",
+          "min": -2.2914e-05,
+          "max": -1.7242e-05
+        },
+        {
+          "name": "iq",
+          "unit": "A",
+          "max": 3.3819e-05,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

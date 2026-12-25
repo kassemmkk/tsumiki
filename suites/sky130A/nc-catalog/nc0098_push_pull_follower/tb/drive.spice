@@ -1,0 +1,29 @@
+* nc0098_push_pull_follower : Large-signal transfer into 1 kΩ returned to the input rest level
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 5
+VVSS VSS 0 0
+Ib VDD IB 1e-05
+Vin IN 0 2.2
+Vm mid 0 2.2
+Rl OUT mid 1k
+XDUT VDD VSS IN OUT IB DUT_WRAPPER
+.control
+dc Vin 1.4 3.2 0.01
+let vpp = -1e+30
+let ipk = -1e+30
+let iq0 = -1e+30
+meas dc vhi find v(OUT) at=2.5
+meas dc vlo find v(OUT) at=1.9
+let vpp = vhi - vlo
+let ipk = vpp/2/1000
+let idd = -i(VVDD)
+meas dc itot find idd at=2.2
+let iq0 = itot - 4*1e-05
+echo RESULT vpp = $&vpp
+echo RESULT ipk = $&ipk
+echo RESULT iq0 = $&iq0
+.endc
+.end

@@ -1,0 +1,24 @@
+* nc0002_pmos : Output characteristic (VSG = 1.4 V)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+Vs S 0 1.8
+Vbs B S 0
+Vsg S G 1.4
+Vsd S D 0.9
+Vsub SUB 0 0
+XDUT D G S B SUB DUT_WRAPPER
+.control
+dc Vsd 0 1.8 0.01
+let id09 = -1e+30
+let ro = -1e+30
+let id = -i(Vsd)
+let gds = deriv(id)
+meas dc id09 find id at=0.9
+meas dc gd09 find gds at=0.9
+let ro = 1/gd09/1e3
+echo RESULT id09 = $&id09
+echo RESULT ro = $&ro
+.endc
+.end

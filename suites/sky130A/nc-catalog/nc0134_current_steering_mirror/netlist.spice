@@ -1,0 +1,6 @@
+.subckt TOP IIN SP SN OUTP OUTN VSS
+XM1 IIN IIN VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1
+XM2 TAIL IIN VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1
+XM3 OUTP SP TAIL VSS sky130_fd_pr__nfet_01v8 w=4 l=0.5 nf=2 m=1
+XM4 OUTN SN TAIL VSS sky130_fd_pr__nfet_01v8 w=4 l=0.5 nf=2 m=1
+.ends TOP

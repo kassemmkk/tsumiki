@@ -1,0 +1,39 @@
+* nc0217_ring_amplifier : Switched-capacitor gain stage, C1 = C2 = 1 pF (reset, then a -0.3 V input step)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Vrst RST 0 PULSE(1.8 0 300n 1n 1n 1 2)
+Vin src 0 PULSE(0.7 0.4 500n 1n 1n 1 2)
+C1 src IN 1p
+C2 IN OUT 1p
+Cl OUT 0 2e-12
+XDUT VDD VSS IN OUT RST DUT_WRAPPER
+.control
+tran 0.5n 2u
+let gerr = -1e+30
+let sum_err = -1e+30
+let tslew = -1e+30
+let rip = -1e+30
+let irest = -1e+30
+meas tran o0 find v(OUT) at=480n
+meas tran i0 find v(IN) at=480n
+meas tran o1 find v(OUT) at=1.95u
+meas tran i1 find v(IN) at=1.95u
+let gerr = ((o1-o0)/0.3 - 1)*100
+let sum_err = i1 - i0
+let d = v(OUT) - o0
+meas tran t90 when d=0.27 rise=1
+let tslew = t90 - 500n
+meas tran rip pp v(OUT) from=1.6u to=1.95u
+meas tran iavg avg i(VVDD) from=1.6u to=1.95u
+let irest = -iavg
+echo RESULT gerr = $&gerr
+echo RESULT sum_err = $&sum_err
+echo RESULT tslew = $&tslew
+echo RESULT rip = $&rip
+echo RESULT irest = $&irest
+.endc
+.end

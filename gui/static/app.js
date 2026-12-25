@@ -7,6 +7,14 @@ const I18N = {
     selectTaskTitle: "Select RC-PEX benchmark circuit",
     customSpice: "Custom SPICE",
     customSpiceTitle: "Paste any SKY130 SPICE .subckt netlist",
+    openLayout: "Open Layout",
+    openLayoutTitle: "Open a Magic .mag, GDS or OASIS layout to view it and run DRC / LVS",
+    layoutModalTitle: "Open a Layout (.mag, .gds, .oas)",
+    layoutFileLbl: "Layout file. For a Magic cell, select its .mag and the .mag files of the cells it uses.",
+    layoutPathLbl: "Or its path inside the TSUMIKI folder (Magic finds the used cells next to it)",
+    layoutTopLbl: "Top cell (only if the file has several)",
+    layoutSpiceLbl: "Netlist for LVS (optional). Without it: view, DRC and the extracted netlist.",
+    openLayoutBtn: "Open",
     bestOfK: "⚡ Best-of-K",
     bestOfKTitle: "Generate K candidates in parallel via TSUMIKI (Pass@K), auto-select best & compare",
     autoLayout: "✨ 1-Shot",
@@ -102,6 +110,14 @@ const I18N = {
     selectTaskTitle: "RC-PEX ベンチマーク回路を選択",
     customSpice: "SPICE入力",
     customSpiceTitle: "任意のSKY130 SPICE .subcktを貼り付け",
+    openLayout: "レイアウトを開く",
+    openLayoutTitle: "Magic .mag / GDS / OASIS レイアウトを開いて表示し、DRC / LVS を実行",
+    layoutModalTitle: "レイアウトを開く (.mag, .gds, .oas)",
+    layoutFileLbl: "レイアウトファイル。Magic セルの場合は、その .mag と使用セルの .mag を選択してください。",
+    layoutPathLbl: "または TSUMIKI フォルダ内のパス（使用セルは同じフォルダから読み込みます）",
+    layoutTopLbl: "トップセル（複数ある場合のみ）",
+    layoutSpiceLbl: "LVS 用ネットリスト（任意）。なしの場合は表示・DRC・抽出ネットリストのみ。",
+    openLayoutBtn: "開く",
     bestOfK: "⚡ 並列Best-of-K",
     bestOfKTitle: "TSUMIKIでK候補を並列生成→自動採点し最良候補を選択＆比較切替",
     autoLayout: "✨ 1発生成",
@@ -247,6 +263,8 @@ const state = {
   stopLoopRequested: false,
   viewer: null,
   meta: null,
+  imported: null, // set while the layout on screen was opened from a file, not compiled from build(c)
+  opened: {}, // task id -> the /api/open_layout answer, so an opened layout can be picked again
   prevMeta: null,
   prevViewer: null,
   grade: null,
@@ -602,7 +620,7 @@ function updateStagePills() {
     } else if (g && g.lightweight_mode) {
       vBtn.textContent = `${baseLbl} ${g.structure?.pass ? "✓" : "!"}`;
     } else if (g) {
-      vBtn.textContent = `${baseLbl} ${g.drc_count === 0 && g.lvs_match ? "✓" : "!"}`;
+      vBtn.textContent = `${baseLbl} ${g.drc_count === 0 && (g.imported ? g.lvs_match !== false : g.lvs_match) ? "✓" : "!"}`;
     } else {
       vBtn.textContent = baseLbl;
     }
@@ -661,7 +679,7 @@ function renderTaskSelectOptions() {
     const opt = document.createElement("option");
     opt.value = t.id;
     const lbl = state.lang === "en" ? (t.label_en || t.id) : (t.label_ja || t.id);
-    opt.textContent = `${lbl} (${t.device_count}d)`;
+    opt.textContent = t.opened ? `📂 ${lbl}` : `${lbl} (${t.device_count}d)`;
     sel.appendChild(opt);
   }
   if (cur && state.tasks.some((t) => t.id === cur)) sel.value = cur;
@@ -669,6 +687,7 @@ function renderTaskSelectOptions() {
 
 async function autoLoadShowcaseLayout() {
   if (!state.task) return;
+  const forTask = state.task;
   try {
     startActivity(
       "SKY130 Showcase Compile",
@@ -686,6 +705,8 @@ async function autoLoadShowcaseLayout() {
       auto_run: true,
       level: "L1",
     });
+    // Another circuit or an opened layout may be on screen by now; this answer is not for it.
+    if (state.task !== forTask) return;
     if (data && data.ok && data.code) {
       setCode(data.code, true);
       state.cam.initialized = false;
@@ -753,6 +774,9 @@ function applyLoadedTask(task, schematic) {
   state.schematic = schematic;
   state.viewer = null;
   state.meta = null;
+  state.imported = null;
+  state.prevMeta = null;
+  state.prevViewer = null;
   state.grade = null;
   state.execError = null;
   state.selectedItem = null;
@@ -1793,6 +1817,7 @@ function applyExecutionResult(res, viewer) {
     if (state.meta) state.prevMeta = state.meta;
     if (state.viewer) state.prevViewer = state.viewer;
     state.execError = null;
+    state.imported = null;
     state.viewer = viewer;
     state.meta = res.meta || null;
     $("execLog").textContent = (res.stdout || "(no stdout)") + `\n[compiled ok in ${res.seconds}s]`;
@@ -1821,9 +1846,98 @@ function applyExecutionResult(res, viewer) {
   updateStagePills();
 }
 
+// =====================================================================
+// LAYOUTS OPENED FROM A FILE (.mag / .gds / .oas)
+// =====================================================================
+// The model writes and edits build(c) programs. An opened layout has none, so the model can
+// only start over from the netlist, and not at all when no netlist came with the file.
+function blockedForOpenedLayout(mode) {
+  if (state.task && state.task.no_netlist) {
+    setStatus("This layout was opened without a netlist: view and DRC only. Open it again with a netlist to have TSUMIKI lay out the same circuit.", true);
+    return true;
+  }
+  if (state.imported && mode !== "generate") {
+    setStatus("The model edits build(c) programs, and an opened layout has none. ✨ 1-Shot lays out the same netlist with TSUMIKI instead.", true);
+    return true;
+  }
+  return false;
+}
+
+async function fileToBase64(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+function applyOpenedLayout(data) {
+  const info = data.imported;
+  applyLoadedTask(data.task, data.schematic);
+  state.opened[data.task.id] = data;
+  if (!state.tasks.some((t) => t.id === data.task.id)) {
+    state.tasks.push({ id: data.task.id, label_en: info.source, label_ja: info.source, device_count: data.task.devices.length, opened: true });
+  }
+  renderTaskSelectOptions();
+  $("taskSelect").value = data.task.id;
+
+  state.imported = info;
+  state.viewer = data.viewer;
+  state.chatMessages = [];
+  $("chatHistory").innerHTML = "";
+  const bb = info.bbox_um;
+  const size = `${(bb[2] - bb[0]).toFixed(2)} × ${(bb[3] - bb[1]).toFixed(2)} µm`;
+  const lines = [
+    `Opened ${info.source} (${info.format === "mag" ? "Magic, written to GDS" : info.format === "oas" ? "OASIS, written to GDS" : "GDS"}): cell ${info.top}, ${info.cells} cell(s), ${size}.`,
+    data.task.no_netlist
+      ? "No netlist: ✓ Verify runs DRC and shows the netlist Magic extracts."
+      : `Netlist ${data.task.subckt}: ${data.task.devices.length} devices, ${data.task.ports.length} ports. ✓ Verify runs DRC and LVS against it.`,
+    "⬇ GDS downloads this layout as GDS.",
+  ];
+  if (info.layers_not_drawn) lines.push(`${info.layers_not_drawn} layer(s) of the file are not drawn here (implants and markers); they are still checked.`);
+  for (const n of info.notes || []) lines.push(`Note: ${n}`);
+  appendChat("assistant", lines.join("\n"));
+  $("execLog").textContent = lines.join("\n");
+  renderLsw();
+  state.cam.initialized = true;
+  fitLayoutView();
+  updateStagePills();
+  setStatus(`Opened ${info.source} (${size})`);
+}
+
+async function openLayoutFromModal() {
+  const msg = $("layoutOpenMsg");
+  const files = Array.from($("layoutFiles").files || []);
+  const path = $("layoutPath").value.trim();
+  if (!files.length && !path) { msg.textContent = "Choose a layout file, or give its path."; return; }
+  msg.textContent = "Opening...";
+  $("btnDoOpenLayout").disabled = true;
+  try {
+    const body = { spice: $("layoutSpiceText").value, top: $("layoutTop").value.trim() };
+    if (files.length) {
+      body.files = [];
+      for (const f of files) body.files.push({ name: f.name, data_b64: await fileToBase64(f) });
+    } else {
+      body.path = path;
+    }
+    const data = await apiJson("/api/open_layout", "POST", body);
+    if (!data.ok) { msg.textContent = data.error || "Could not open the layout."; return; }
+    msg.textContent = "";
+    $("layoutModal").classList.add("hidden");
+    applyOpenedLayout(data);
+    if ($("chkAutoGrade").checked) await runGradeCurrent();
+  } catch (err) {
+    msg.textContent = String(err);
+  } finally {
+    $("btnDoOpenLayout").disabled = false;
+  }
+}
+
 async function runCurrentLayout(autoFit = false) {
   if (!state.task) return;
   const code = $("codeEditor").value;
+  if (state.imported && !code.trim()) {
+    return setStatus("This layout was opened from a file, so there is no build(c) to run. ✓ Verify checks it as it is.", true);
+  }
   setCode(code, true);
   setStatus(state.lang === "en" ? "Compiling build(c) to SKY130 GDS..." : "SKY130 GDSをコンパイル中...");
   startActivity("SKY130 Compilation", "Generating PCells & routing GDS inside isolated sandbox...", 3, 25);
@@ -1846,7 +1960,8 @@ async function runGradeCurrent(nested = false) {
   const runPex = $("chkRunPex").checked;
   const nDevs = (state.task.devices || []).length;
   const eta = state.magicAvailable ? Math.max(4, Math.round(4 + nDevs * 0.3 + (runPex && state.task.has_pex ? 8 : 0))) : 2;
-  setStatus(state.magicAvailable ? `Verifying DRC + LVS + KLayout${runPex ? " + RC-PEX" : ""}...` : "Running GDS geometry & pin check...");
+  const opened = Boolean(state.imported);
+  setStatus(state.magicAvailable ? `Verifying DRC + LVS + KLayout${runPex && !opened ? " + RC-PEX" : ""}...` : "Running GDS geometry & pin check...");
   if (!nested) {
     startActivity(
       state.magicAvailable ? "Physical & Electrical Verification" : "GDS Geometry Verification",
@@ -1859,7 +1974,7 @@ async function runGradeCurrent(nested = false) {
   }
   $("btnRunGrade").disabled = true;
   try {
-    const data = await apiJson("/api/grade", "POST", { task: state.task, code, level: "L1", run_pex: runPex });
+    const data = await apiJson("/api/grade", "POST", { task: state.task, code: opened ? null : code, imported: opened, level: "L1", run_pex: runPex });
     if (data.execution) applyExecutionResult(data.execution, data.viewer);
     if (!data.ok) {
       setStatus(data.error || "Verification failed", true);
@@ -1880,9 +1995,10 @@ async function runGradeCurrent(nested = false) {
       );
     } else {
       const pexTxt = g.stages.PEX === null || g.stages.PEX === undefined ? "" : `, RC-PEX: ${g.stages.PEX ? "PASS" : "FAIL"}`;
+      const lvsTxt = g.lvs_match === null || g.lvs_match === undefined ? "not run (no netlist)" : g.lvs_match ? "MATCH" : "MISMATCH";
       setStatus(
-        `Verified (${g.elapsed_seconds}s) — DRC: ${g.drc_count}, LVS: ${g.lvs_match ? "MATCH" : "MISMATCH"}${pexTxt}`,
-        !(g.drc_count === 0 && g.lvs_match && g.stages.PEX !== false)
+        `Verified (${g.elapsed_seconds}s) — DRC: ${g.drc_count}, LVS: ${lvsTxt}${pexTxt}`,
+        !(g.drc_count === 0 && g.lvs_match !== false && g.stages.PEX !== false)
       );
     }
     return g;
@@ -1967,7 +2083,8 @@ function renderVerifySummary() {
   const pex = g.pex_electrical;
   const pexChecked = Boolean($("chkRunPex") && $("chkRunPex").checked);
   const drcValHtml = isLight ? `<div class="val muted">N/A</div>` : `<div class="val ${drcOk ? "ok" : "bad"}">${escapeHtml(g.drc_count)}</div>`;
-  const lvsValHtml = isLight ? `<div class="val muted">N/A</div>` : `<div class="val ${lvsOk ? "ok" : "bad"}">${lvsOk ? "MATCH" : "MISMATCH"}</div>`;
+  const lvsNotRun = g.lvs_match === null || g.lvs_match === undefined;
+  const lvsValHtml = isLight || lvsNotRun ? `<div class="val muted">N/A</div>` : `<div class="val ${lvsOk ? "ok" : "bad"}">${lvsOk ? "MATCH" : "MISMATCH"}</div>`;
 
   let html = `
     <div class="verify-grid">
@@ -1977,6 +2094,17 @@ function renderVerifySummary() {
       <div class="metric-card"><div class="lbl">Aspect / Rho / PwrW</div><div class="val">${g.aspect_ratio != null ? Number(g.aspect_ratio).toFixed(2) : "-"} / ${g.rho != null ? Number(g.rho).toFixed(2) : "-"} / ${g.power_wide_ok ? "OK" : "-"}</div></div>
     </div>
   `;
+
+  if (g.imported) {
+    const kl = g.klayout || {};
+    const klTxt = kl.pass === true ? "clean" : kl.pass === false ? `${kl.count != null ? kl.count + " violation(s)" : "failed"}${kl.error ? " — " + kl.error : ""}` : "not run (Magic DRC must be clean first)";
+    const lines = [
+      `Opened layout: checked as drawn, with Magic DRC, ${lvsNotRun ? "no LVS (no netlist given)" : "Netgen LVS against the netlist you gave"} and the KLayout DRC deck (${klTxt}).`,
+      "Not checked: TSUMIKI's benchmark gates (pin labels, guard rings, area bound) and RC-PEX electrical tests, which need a testbench.",
+      ...(g.import_notes || []).map((n) => `Note: ${n}`),
+    ];
+    html += `<p class="muted" style="margin:8px 0;padding:8px;border:1px solid #263142;border-radius:6px;background:rgba(15,23,42,0.55)">${lines.map(escapeHtml).join("<br>")}</p>`;
+  }
 
   if (isLight && g.note) {
     html += `<p class="muted" style="margin:8px 0;padding:8px;border:1px solid #263142;border-radius:6px;background:rgba(15,23,42,0.55)">${escapeHtml(g.note)}</p>`;
@@ -2012,6 +2140,8 @@ function renderVerifySummary() {
     } else if (pex.error) {
       html += `<pre class="lvs-box">${escapeHtml(pex.error)}</pre>`;
     }
+  } else if (g.imported) {
+    // said above
   } else if (!isLight && state.task && state.task.has_pex && !pexChecked) {
     html += `<p class="muted" id="pexSectionHead" style="margin:8px 0">${state.lang === "en" ? "RC-PEX skipped (RC-PEX checkbox is OFF in topbar)." : "RC-PEX はスキップされました（上部の RC-PEX チェックが OFF です）。"}</p>`;
   } else if (!isLight && state.task && !state.task.has_pex) {
@@ -2055,6 +2185,10 @@ function renderVerifySummary() {
     html += `<h4 style="margin:10px 0 5px">LVS Detail</h4><pre class="lvs-box">${escapeHtml(JSON.stringify(g.lvs_detail, null, 2))}</pre>`;
   } else if (g.lvs_summary && !isLight) {
     html += `<h4 style="margin:10px 0 5px">Netgen LVS Summary</h4><pre class="lvs-box">${escapeHtml(g.lvs_summary)}</pre>`;
+  }
+
+  if (g.imported && g.extracted_spice) {
+    html += `<details style="margin:10px 0"><summary style="cursor:pointer;font-weight:600">Netlist Magic extracted from this layout</summary><pre class="lvs-box">${escapeHtml(g.extracted_spice)}</pre></details>`;
   }
 
   if (g.structure && !g.structure.pass) {
@@ -2171,6 +2305,7 @@ function setBusy(busy, showStop = false) {
 
 async function runBestOf4() {
   if (!state.task) return;
+  if (blockedForOpenedLayout("generate")) return;
   const k = Math.max(1, Math.min(8, parseInt($("bestKSelect").value || "4", 10)));
   const runPex = $("chkRunPex").checked;
   const nDevs = (state.task.devices || []).length;
@@ -2278,6 +2413,7 @@ async function runBestOf4() {
 
 async function callLlm(mode, feedbackText = "") {
   if (!state.task) return;
+  if (blockedForOpenedLayout(mode)) return;
   if ((mode === "feedback" || mode === "ask") && !feedbackText.trim()) return;
   const histSnapshot = state.chatMessages.slice(-8);
   if (mode === "generate") appendChat("user", state.lang === "en" ? "Generate 1-shot layout from schematic." : "スケマから1発レイアウト生成します。");
@@ -2423,6 +2559,7 @@ async function callLlm(mode, feedbackText = "") {
 
 async function runAutoRepairLoop() {
   if (!state.task) return;
+  if (blockedForOpenedLayout("generate")) return;
   const maxRounds = Math.max(1, Math.min(8, parseInt(($("maxRoundsSelect") && $("maxRoundsSelect").value) || "5", 10)));
   const nDevs = (state.task.devices || []).length;
   const runPex = $("chkRunPex").checked && Boolean(state.task.has_pex);
@@ -2540,6 +2677,7 @@ function wireEvents() {
   };
 
   $("taskSelect").onchange = async (e) => {
+    if (state.opened[e.target.value]) return applyOpenedLayout(state.opened[e.target.value]);
     await loadTask(e.target.value);
     if (!(state.hfGpu && state.hfGpu.available) && state.llmCfg.provider === "hf_local") {
       await autoLoadShowcaseLayout();
@@ -2670,6 +2808,12 @@ function wireEvents() {
     b.onclick = () => $(b.dataset.close).classList.add("hidden");
   });
   $("btnCustomSpice").onclick = () => $("spiceModal").classList.remove("hidden");
+  $("btnOpenLayout").onclick = () => { $("layoutOpenMsg").textContent = ""; $("layoutModal").classList.remove("hidden"); };
+  $("btnDoOpenLayout").onclick = () => openLayoutFromModal();
+  $("layoutSpiceFile").onchange = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) $("layoutSpiceText").value = await f.text();
+  };
   $("btnParseSpice").onclick = async () => {
     const spice = $("customSpiceText").value;
     const task_id = $("customTaskId").value || "custom_circuit";

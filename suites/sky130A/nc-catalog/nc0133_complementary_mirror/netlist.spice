@@ -1,0 +1,7 @@
+.subckt TOP VDD VSS IIN ISNK ISRC
+XM1 IIN IIN VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1
+XM2 PB IIN VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1
+XM5 ISNK IIN VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1
+XM3 PB PB VDD VDD sky130_fd_pr__pfet_01v8 w=8 l=1 nf=4 m=1
+XM4 ISRC PB VDD VDD sky130_fd_pr__pfet_01v8 w=8 l=1 nf=4 m=1
+.ends TOP

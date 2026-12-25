@@ -1,0 +1,19 @@
+{
+  "technology": "sky130A",
+  "license": "Apache 2.0",
+  "source": {
+    "kind": "cace",
+    "project": "nc-apps/examples/analog-catalog/lib/foundations/passive_and_tunable_elements/nc0034_mos_triode_resistor",
+    "yaml": "nc0034_mos_triode_resistor.yaml",
+    "cace_format": 5.2,
+    "netlist": "nc-apps/examples/analog-catalog/lib/foundations/passive_and_tunable_elements/nc0034_mos_triode_resistor/netlist/schematic/nc0034_mos_triode_resistor.spice"
+  },
+  "benches": {
+    "tune": "imported",
+    "lin": "imported",
+    "magic_area": "not a testbench (a layout or tool check of CACE's own)",
+    "magic_drc": "not a testbench (a layout or tool check of CACE's own)",
+    "netgen_lvs": "not a testbench (a layout or tool check of CACE's own)"
+  },
+  "limits": "CACE limits hold over every corner, supply and temperature of the project; TSUMIKI scores the typical point only (tt, 27 C, typical conditions)."
+}

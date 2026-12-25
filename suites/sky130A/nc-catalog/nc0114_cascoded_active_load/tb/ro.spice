@@ -1,0 +1,22 @@
+* nc0114_cascoded_active_load : Output resistance
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+.nodeset v(IN)=1.2
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ib VDD IB 1e-05
+B1 IN 0 I = 1e-05*tanh(max(v(IN),0)/0.05)
+I1 IN 0 dc 0
+Vo OUT 0 dc 0.9 ac 1
+XDUT VDD VSS IN OUT IB DUT_WRAPPER
+.control
+ac dec 10 100 1e7
+let rout = -1e+30
+let ym = abs(i(Vo))
+meas ac y1k find ym at=1e3
+let rout = 1/y1k
+echo RESULT rout = $&rout
+.endc
+.end

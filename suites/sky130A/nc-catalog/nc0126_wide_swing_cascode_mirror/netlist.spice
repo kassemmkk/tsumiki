@@ -1,0 +1,7 @@
+.subckt TOP IIN IB IOUT VSS
+XM1 A IIN VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1
+XM2 B IIN VSS VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1
+XM3 IIN IB A VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1
+XM4 IOUT IB B VSS sky130_fd_pr__nfet_01v8 w=4 l=1 nf=2 m=1
+XM5 IB IB VSS VSS sky130_fd_pr__nfet_01v8 w=1 l=3 nf=1 m=1
+.ends TOP

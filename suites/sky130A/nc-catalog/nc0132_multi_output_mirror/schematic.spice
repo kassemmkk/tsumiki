@@ -1,0 +1,9 @@
+** sch_path: /work/examples/analog-catalog/lib/foundations/current_mirrors/nc0132_multi_output_mirror/xschem/nc0132_multi_output_mirror.sch
+.subckt TOP IIN IO1 IO2 IO3 IO4 VSS
+*.PININFO IIN:I IO1:O IO2:O IO3:O IO4:O VSS:B
+XM0 IIN IIN VSS VSS sky130_fd_pr__nfet_01v8 L=2 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XM1 IO1 IIN VSS VSS sky130_fd_pr__nfet_01v8 L=2 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XM2 IO2 IIN VSS VSS sky130_fd_pr__nfet_01v8 L=2 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XM3 IO3 IIN VSS VSS sky130_fd_pr__nfet_01v8 L=2 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XM4 IO4 IIN VSS VSS sky130_fd_pr__nfet_01v8 L=2 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+.ends TOP

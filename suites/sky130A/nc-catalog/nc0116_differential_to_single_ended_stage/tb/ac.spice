@@ -1,0 +1,35 @@
+* nc0116_differential_to_single_ended_stage : Differential gain and common-mode rejection (open loop)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Ib IB 0 1e-05
+Cl OUT 0 1e-12
+Vcm cm 0 0.6
+Vdm dm 0 dc 0 ac 1
+Einp INP cm dm 0 0.5
+Einn INN cm dm 0 -0.5
+XDUT VDD VSS INP INN OUT IB DUT_WRAPPER
+.control
+ac dec 20 100 1e9
+let ad = abs(v(OUT))
+alter Vdm ac = 0
+alter Vcm ac = 1
+ac dec 20 100 1e9
+let adm = -1e+30
+let ugf = -1e+30
+let cmrr = -1e+30
+let adv = ac1.ad
+meas ac a0 find adv at=1e3
+let adm = 20*log10(a0)
+meas ac ugf when adv=1 fall=1
+let rej = adv/abs(v(OUT))
+meas ac rej1k find rej at=1e3
+let cmrr = 20*log10(rej1k)
+echo RESULT adm = $&adm
+echo RESULT ugf = $&ugf
+echo RESULT cmrr = $&cmrr
+.endc
+.end

@@ -1,0 +1,10 @@
+** sch_path: /work/examples/analog-catalog/lib/linear_and_nonlinear_processing/ota_and_op_amp_architectures/nc0210_five_transistor_ota/xschem/nc0210_five_transistor_ota.sch
+.subckt TOP VDD VSS INP INN OUT IB
+*.PININFO VDD:B VSS:B INP:I INN:I OUT:O IB:I
+XM1 x INP tail VSS sky130_fd_pr__nfet_01v8 L=1 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XM2 OUT INN tail VSS sky130_fd_pr__nfet_01v8 L=1 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XM3 x x VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XM4 OUT x VDD VDD sky130_fd_pr__pfet_01v8 L=1 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XM5 tail IB VSS VSS sky130_fd_pr__nfet_01v8 L=2 W=8 nf=2 ad=1.16 as=2.32 pd=8.58 ps=17.16 nrd=0.03625 nrs=0.03625 sa=0 sb=0 sd=0 mult=1
+XM6 IB IB VSS VSS sky130_fd_pr__nfet_01v8 L=2 W=4 nf=1 ad=1.16 as=1.16 pd=8.58 ps=8.58 nrd=0.0725 nrs=0.0725 sa=0 sb=0 sd=0 mult=1
+.ends TOP

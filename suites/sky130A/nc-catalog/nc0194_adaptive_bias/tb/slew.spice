@@ -1,0 +1,34 @@
+* nc0194_adaptive_bias : Unity-gain step 0.8 V to 1.2 V into the load capacitance
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Iin VDD IBIAS 5e-06
+Vin INP 0 PULSE(0.8 1.2 1u 5n 5n 3u 6u)
+Cl OUT 0 1e-11
+XDUT VDD VSS IBIAS INP OUT OUT DUT_WRAPPER
+.control
+tran 5n 6u
+let sr = -1e+30
+let srf = -1e+30
+let gain_sr = -1e+30
+let vhi = -1e+30
+let iq = -1e+30
+meas tran trise trig v(OUT) val=0.88 rise=1 targ v(OUT) val=1.12 rise=1
+let sr = 0.24/trise*1e-6
+meas tran tfall trig v(OUT) val=1.12 fall=1 targ v(OUT) val=0.88 fall=1
+let srf = 0.24/tfall*1e-6
+meas tran vhi find v(OUT) at=3.9u
+meas tran iavg avg i(VVDD) from=0.2u to=0.9u
+let iq = -iavg
+let srq = 2*5e-06/1e-11*1e-6
+let gain_sr = sr/srq
+echo RESULT sr = $&sr
+echo RESULT srf = $&srf
+echo RESULT gain_sr = $&gain_sr
+echo RESULT vhi = $&vhi
+echo RESULT iq = $&iq
+.endc
+.end

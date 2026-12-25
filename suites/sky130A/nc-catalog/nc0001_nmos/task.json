@@ -1,0 +1,46 @@
+{
+  "id": "nc0001_nmos",
+  "tier": "custom",
+  "family": "nc0001_nmos",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "D",
+    "G",
+    "S",
+    "B"
+  ],
+  "devices": [
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "D",
+        "G",
+        "S",
+        "B"
+      ],
+      "w": 5.0,
+      "l": 0.5,
+      "nf": 2,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP D G S B\nXM1 D G S B sky130_fd_pr__nfet_01v8 w=10 l=0.5 nf=2 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 198.0,
+  "area_ratio_limit": 1.5,
+  "description": "NMOS (NC0001). Imported from the CACE project nc0001_nmos.yaml."
+}

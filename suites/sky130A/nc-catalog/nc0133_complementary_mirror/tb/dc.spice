@@ -1,0 +1,44 @@
+* nc0133_complementary_mirror : Output characteristics (both outputs swept from 0 to VDD)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 1.8
+VVSS VSS 0 0
+Iin VDD IIN 1e-05
+Vn sw ISNK 0
+Vp ISRC sw 0
+Vsw sw 0 0.9
+XDUT VDD VSS IIN ISNK ISRC DUT_WRAPPER
+.control
+option reltol=1e-6
+dc Vsw 0 1.8 0.01
+let errn = -1e+30
+let errp = -1e+30
+let vcn = -1e+30
+let hrp = -1e+30
+let idd = -1e+30
+let isn = i(Vn)
+let isr = i(Vp)
+meas dc in0 find isn at=0.9
+meas dc ip0 find isr at=0.9
+let errn = (in0/1e-05 - 1)*100
+let errp = (ip0/1e-05 - 1)*100
+let gd = deriv(isn)
+meas dc gnom find gd at=0.9
+let rel = isn/(in0 + gnom*(v(sw) - 0.9))
+meas dc vcn when rel=0.98 rise=1
+let gdp = deriv(isr)
+meas dc gp0 find gdp at=0.9
+let relp = isr/(ip0 + gp0*(v(sw) - 0.9))
+meas dc vkp when relp=0.98 fall=last
+let hrp = 1.8 - vkp
+meas dc iq find i(VVDD) at=0.9
+let idd = -iq - 1e-05
+echo RESULT errn = $&errn
+echo RESULT errp = $&errp
+echo RESULT vcn = $&vcn
+echo RESULT hrp = $&hrp
+echo RESULT idd = $&idd
+.endc
+.end

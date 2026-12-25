@@ -1,0 +1,122 @@
+{
+  "id": "nc0091_self_biased_cascode",
+  "tier": "custom",
+  "family": "nc0091_self_biased_cascode",
+  "variant": 0,
+  "seed": 0,
+  "generator_version": "eval.suite.1",
+  "subckt": "TOP",
+  "ports": [
+    "VDD",
+    "VSS",
+    "IN",
+    "OUT",
+    "IB"
+  ],
+  "devices": [
+    {
+      "name": "XMP0A",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "P0",
+        "IB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 1
+    },
+    {
+      "name": "XMP0B",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "IB",
+        "IB",
+        "P0",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 0.5,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XMPLA",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8",
+      "nets": [
+        "P1",
+        "IB",
+        "VDD",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 1.0,
+      "nf": 2,
+      "m": 4
+    },
+    {
+      "name": "XMPLB",
+      "kind": "pfet",
+      "model": "sky130_fd_pr__pfet_01v8_lvt",
+      "nets": [
+        "OUT",
+        "IB",
+        "P1",
+        "VDD"
+      ],
+      "w": 4.0,
+      "l": 0.5,
+      "nf": 4,
+      "m": 4
+    },
+    {
+      "name": "XM1",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8",
+      "nets": [
+        "N1",
+        "IN",
+        "VSS",
+        "VSS"
+      ],
+      "w": 5.0,
+      "l": 1.0,
+      "nf": 4,
+      "m": 1
+    },
+    {
+      "name": "XM2",
+      "kind": "nfet",
+      "model": "sky130_fd_pr__nfet_01v8_lvt",
+      "nets": [
+        "OUT",
+        "IN",
+        "N1",
+        "VSS"
+      ],
+      "w": 5.0,
+      "l": 0.5,
+      "nf": 8,
+      "m": 1
+    }
+  ],
+  "netlist": ".subckt TOP VDD VSS IN OUT IB\nXMP0A P0 IB VDD VDD sky130_fd_pr__pfet_01v8 w=8 l=1 nf=2 m=1\nXMP0B IB IB P0 VDD sky130_fd_pr__pfet_01v8_lvt w=16 l=0.5 nf=4 m=1\nXMPLA P1 IB VDD VDD sky130_fd_pr__pfet_01v8 w=8 l=1 nf=2 m=4\nXMPLB OUT IB P1 VDD sky130_fd_pr__pfet_01v8_lvt w=16 l=0.5 nf=4 m=4\nXM1 N1 IN VSS VSS sky130_fd_pr__nfet_01v8 w=20 l=1 nf=4 m=1\nXM2 OUT IN N1 VSS sky130_fd_pr__nfet_01v8_lvt w=40 l=0.5 nf=8 m=1\n.ends TOP\n",
+  "constraints": {
+    "guard_rings": true,
+    "symmetric_pairs": [],
+    "matching_groups": [],
+    "dummies": [],
+    "net_classes": {},
+    "differential_nets": [],
+    "coupling_pairs": [],
+    "max_aspect_ratio": 4.0
+  },
+  "area_bound_um2": 3527.4,
+  "area_ratio_limit": 1.5,
+  "description": "Self-biased cascode (NC0091). Imported from the CACE project nc0091_self_biased_cascode.yaml."
+}

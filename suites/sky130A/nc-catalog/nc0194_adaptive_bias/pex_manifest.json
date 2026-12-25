@@ -1,0 +1,79 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "dc",
+      "tb": "tb/dc.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "iq0",
+          "unit": "A",
+          "max": 6.6603e-05,
+          "min": -1e+29
+        },
+        {
+          "name": "boost",
+          "unit": "-",
+          "min": 2.6143
+        },
+        {
+          "name": "iop",
+          "unit": "A",
+          "min": 5.4031e-05
+        },
+        {
+          "name": "ion",
+          "unit": "A",
+          "max": -5.2312e-05,
+          "min": -1e+29
+        },
+        {
+          "name": "gm0",
+          "unit": "-",
+          "min": 0.00014603,
+          "max": 0.00026975
+        }
+      ]
+    },
+    {
+      "id": "slew",
+      "tb": "tb/slew.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "sr",
+          "unit": "-",
+          "min": 3.8797
+        },
+        {
+          "name": "srf",
+          "unit": "-",
+          "min": 3.821
+        },
+        {
+          "name": "gain_sr",
+          "unit": "-",
+          "min": 3.8797
+        },
+        {
+          "name": "vhi",
+          "unit": "V",
+          "min": 1.0738,
+          "max": 1.3155
+        },
+        {
+          "name": "iq",
+          "unit": "A",
+          "max": 6.491e-05,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

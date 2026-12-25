@@ -17,6 +17,7 @@
     <div class="task-controls">
       <select id="taskSelect" data-i18n-title="selectTaskTitle"></select>
       <button id="btnCustomSpice" class="btn btn-ghost" data-i18n="customSpice" data-i18n-title="customSpiceTitle">Custom SPICE</button>
+      <button id="btnOpenLayout" class="btn btn-ghost" data-i18n="openLayout" data-i18n-title="openLayoutTitle">Open Layout</button>
     </div>
 
     <div class="primary-actions">
@@ -285,6 +286,36 @@ XM4 OUT DP VDD VDD sky130_fd_pr__pfet_01v8 w=2 l=0.15 nf=2 m=1
       <div class="modal-foot">
         <button class="btn btn-ghost modal-close" data-close="spiceModal" data-i18n="cancel">Cancel</button>
         <button id="btnParseSpice" class="btn btn-primary" data-i18n="loadSpice">Load Circuit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPEN LAYOUT MODAL -->
+  <div id="layoutModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 data-i18n="layoutModalTitle">Open a Layout (.mag, .gds, .oas)</h3>
+        <button class="btn-xs modal-close" data-close="layoutModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-lbl"><span data-i18n="layoutFileLbl">Layout file. For a Magic cell, select its .mag and the .mag files of the cells it uses.</span>
+          <input id="layoutFiles" type="file" multiple accept=".mag,.gds,.gds2,.gdsii,.oas,.oasis,.gz" />
+        </label>
+        <label class="field-lbl"><span data-i18n="layoutPathLbl">Or its path inside the TSUMIKI folder (Magic finds the used cells next to it)</span>
+          <input id="layoutPath" type="text" placeholder="for example: examples/xschem_sky130_inv/inv.mag" />
+        </label>
+        <label class="field-lbl"><span data-i18n="layoutTopLbl">Top cell (only if the file has several)</span>
+          <input id="layoutTop" type="text" />
+        </label>
+        <label class="field-lbl"><span data-i18n="layoutSpiceLbl">Netlist for LVS (optional). Without it: view, DRC and the extracted netlist.</span>
+          <input id="layoutSpiceFile" type="file" accept=".spice,.sp,.cir,.cdl,.net,.txt" />
+          <textarea id="layoutSpiceText" rows="7" placeholder="Paste the .subckt here, or choose a netlist file above"></textarea>
+        </label>
+        <div id="layoutOpenMsg" class="muted"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost modal-close" data-close="layoutModal" data-i18n="cancel">Cancel</button>
+        <button id="btnDoOpenLayout" class="btn btn-primary" data-i18n="openLayoutBtn">Open</button>
       </div>
     </div>
   </div>

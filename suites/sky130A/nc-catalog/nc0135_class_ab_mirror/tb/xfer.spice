@@ -1,0 +1,42 @@
+* nc0135_class_ab_mirror : Current transfer (IIN swept -100 to +100 µA, output held at 2.5 V)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVDD VDD 0 5
+VVSS VSS 0 0
+Vref VREF 0 2
+Ib VDD IB 1e-05
+Iin 0 IIN 0
+Vout OUT 0 2.5
+XDUT VDD VSS IIN VREF IB OUT DUT_WRAPPER
+.control
+dc Iin -100u 100u 1u
+let errp = -1e+30
+let errn = -1e+30
+let ioffs = -1e+30
+let rin = -1e+30
+let dvin = -1e+30
+let iq = -1e+30
+let io = -i(Vout)
+meas dc iop find io at=50u
+meas dc ion find io at=-50u
+meas dc io0 find io at=0
+let errp = (iop/50e-6 - 1)*100
+let errn = (-ion/50e-6 - 1)*100
+let ioffs = io0
+meas dc vp find v(IIN) at=50u
+meas dc vn find v(IIN) at=-50u
+let dvin = vp - vn
+let rdiff = deriv(v(IIN))
+meas dc rin find rdiff at=0
+meas dc isup find i(VVDD) at=0
+let iq = -isup - 1e-05
+echo RESULT errp = $&errp
+echo RESULT errn = $&errn
+echo RESULT ioffs = $&ioffs
+echo RESULT rin = $&rin
+echo RESULT dvin = $&dvin
+echo RESULT iq = $&iq
+.endc
+.end

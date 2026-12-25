@@ -1,0 +1,11 @@
+.subckt TOP IIN OUT1 OUT2 OUT3 OUT4 VSS
+XRC_1 RC_N1 IIN VSS sky130_fd_pr__res_high_po_0p35 l=2.8
+XRC_2 G1 RC_N1 VSS sky130_fd_pr__res_high_po_0p35 l=2.8
+XM1C G1 IIN N1 VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=8
+XM1 N1 G1 VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=8
+XM2 CS G1 VSS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=8
+XMS1 OUT1 IIN CS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=4
+XMS2 OUT2 IIN CS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=2
+XMS3 OUT3 IIN CS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=1
+XMS4 OUT4 IIN CS VSS sky130_fd_pr__nfet_01v8 w=2 l=1 nf=1 m=1
+.ends TOP

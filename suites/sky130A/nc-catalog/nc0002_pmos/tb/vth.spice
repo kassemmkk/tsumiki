@@ -1,0 +1,19 @@
+* nc0002_pmos : Threshold voltage (constant current, VSD = 50 mV)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+Vs S 0 1.8
+Vbs B S 0
+Vsg S G 1.4
+Vsd S D 0.05
+Vsub SUB 0 0
+XDUT D G S B SUB DUT_WRAPPER
+.control
+dc Vsg 0 1.8 0.005
+let vth = -1e+30
+let id = -i(Vsd)
+meas dc vth when id=2e-6
+echo RESULT vth = $&vth
+.endc
+.end

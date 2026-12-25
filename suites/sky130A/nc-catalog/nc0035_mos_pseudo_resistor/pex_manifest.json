@@ -1,0 +1,46 @@
+{
+  "pex_mode": "RC",
+  "credit_unit": "metric",
+  "tests": [
+    {
+      "id": "dc",
+      "tb": "tb/dc.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "r0",
+          "unit": "Ω",
+          "min": -1.8531e+16
+        },
+        {
+          "name": "r15",
+          "unit": "Ω",
+          "max": 4134300000.0,
+          "min": -1e+29
+        },
+        {
+          "name": "clamp",
+          "unit": "-",
+          "min": 2.6656
+        }
+      ]
+    },
+    {
+      "id": "rst",
+      "tb": "tb/rst.spice",
+      "corner": "tt",
+      "temperature_C": 27,
+      "timeout_seconds": 120,
+      "measures": [
+        {
+          "name": "ron",
+          "unit": "Ω",
+          "max": 75205.0,
+          "min": -1e+29
+        }
+      ]
+    }
+  ]
+}

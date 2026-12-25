@@ -1,0 +1,37 @@
+* nc0203_bias_current_splitter : Split ratios against input current (5 to 80 µA)
+@@PDK_LIB@@
+.include dut_pex.spice
+.temp 27
+.option warn=1
+VVSS VSS 0 0
+Iin 0 IIN 4e-05
+V1 OUT1 0 0.9
+V2 OUT2 0 0.9
+V3 OUT3 0 0.9
+V4 OUT4 0 0.9
+XDUT IIN OUT1 OUT2 OUT3 OUT4 VSS DUT_WRAPPER
+.control
+option reltol=1e-4
+dc Iin 5u 82u 1u
+let r1lo = -1e+30
+let r1hi = -1e+30
+let d1 = -1e+30
+let d3 = -1e+30
+let i1 = -i(V1)
+let i2 = -i(V2)
+let i3 = -i(V3)
+let i4 = -i(V4)
+let r1 = i1/(i1+i2+i3+i4)
+let r3 = i3/(i1+i2+i3+i4)
+meas dc r1lo find r1 at=10u
+meas dc r1hi find r1 at=80u
+meas dc r3lo find r3 at=10u
+meas dc r3hi find r3 at=80u
+let d1 = (r1hi - r1lo)*100
+let d3 = (r3hi - r3lo)*100
+echo RESULT r1lo = $&r1lo
+echo RESULT r1hi = $&r1hi
+echo RESULT d1 = $&d1
+echo RESULT d3 = $&d3
+.endc
+.end
