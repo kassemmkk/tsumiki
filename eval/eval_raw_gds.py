@@ -22,6 +22,11 @@ import urllib.request
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from eval.models import call_model, resolve_cli_model  # noqa: E402
+
 BASE_SEEDS = [2026112701, 2026112702, 2026112703, 2026112704]
 
 RAW_GDS_SYS_PROMPT = """You are an expert SKY130 1.8V analog IC layout engineer writing raw GDSII geometry directly with Python `gdstk` (NO high-level layout API or PDK cell wrappers).
@@ -168,16 +173,16 @@ def run_trial(task_entry: dict, seed: int, args, grade_sem: threading.Semaphore,
         max_tok = max(1024, min(args.max_tokens, 30000 - est_tok))
 
         payload = {
-            "model": args.model_name,
+            "model": args.spec.model,
             "messages": send_msgs,
             "temperature": args.temperature,
             "top_p": 0.95,
             "max_tokens": max_tok,
             "seed": seed_for(seed, tid, rd),
-            "chat_template_kwargs": {"enable_thinking": bool(args.enable_thinking)},
+            "chat_template_kwargs": {"enable_thinking": bool(args.enable_thinking and args.spec.local)},
         }
         try:
-            resp = call_vllm(args.base_url, payload, api_key=args.api_key)
+            resp = call_model(args.spec, payload)
             choice = resp["choices"][0]
             raw_text = choice["message"].get("content") or ""
             reason_text = choice["message"].get("reasoning_content") or ""
@@ -303,17 +308,22 @@ def main():
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--base-url", default="http://127.0.0.1:8000")
     ap.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", ""))
-    ap.add_argument("--model-name", required=True)
+    ap.add_argument("--model", default=None, help="Model NAME from the models file (models.toml). Replaces --base-url/--model-name/--api-key.")
+    ap.add_argument("--models-file", default=None, help="Models file (default: $TSUMIKI_MODELS_FILE or models.toml at the repo root).")
+    ap.add_argument("--model-name", default=None, help="Served model/LoRA name (legacy; use --model instead).")
     ap.add_argument("--rounds", type=int, default=5)
     ap.add_argument("--seeds", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0)
-    ap.add_argument("--concurrency", type=int, default=8)
+    ap.add_argument("--concurrency", type=int, default=None)
     ap.add_argument("--grade-workers", type=int, default=8)
     ap.add_argument("--temperature", type=float, default=0.6)
     ap.add_argument("--max-tokens", type=int, default=6144)
     ap.add_argument("--enable-thinking", action="store_true")
     ap.add_argument("--functional-pex", action="store_true")
     args = ap.parse_args()
+    args.spec = resolve_cli_model(args)
+    args.model_name = args.spec.name
+    args.concurrency = args.concurrency or args.spec.concurrency or 8
 
     tasks_json_path = Path(args.tasks_json)
     raw = json.loads(tasks_json_path.read_text())

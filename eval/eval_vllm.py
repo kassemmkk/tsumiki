@@ -27,6 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from eval.models import call_model, resolve_cli_model
 from eval.prompts import NEUTRAL_SYS_PROMPT, UNIFIED_SYS_PROMPT
 
 BASE_SEEDS = [2026112701, 2026112702, 2026112703, 2026112704]
@@ -209,11 +210,13 @@ def main():
     ap.add_argument("--out-dir", required=True, help="Directory for trial outputs and EVAL_SUMMARY.json.")
     ap.add_argument("--base-url", default="http://127.0.0.1:8000", help="OpenAI-compatible base URL.")
     ap.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", ""), help="Optional Bearer API key.")
-    ap.add_argument("--model-name", required=True, help="Served model/LoRA name.")
+    ap.add_argument("--model", default=None, help="Model NAME from the models file (models.toml). Replaces --base-url/--model-name/--api-key.")
+    ap.add_argument("--models-file", default=None, help="Models file (default: $TSUMIKI_MODELS_FILE or models.toml at the repo root).")
+    ap.add_argument("--model-name", default=None, help="Served model/LoRA name (legacy; use --model instead).")
     ap.add_argument("--rounds", type=int, default=5)
     ap.add_argument("--seeds", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0, help="Optional max number of tasks to run (0 = all).")
-    ap.add_argument("--concurrency", type=int, default=8)
+    ap.add_argument("--concurrency", type=int, default=None, help="Parallel trials (default: the model's concurrency, else 8).")
     ap.add_argument("--grade-workers", type=int, default=8)
     ap.add_argument("--max-tokens", type=int, default=4096)
     ap.add_argument("--temperature", type=float, default=0.7)
@@ -227,6 +230,8 @@ def main():
     )
     ap.add_argument("--thinking-budget", type=int, default=6144)
     args = ap.parse_args()
+    spec = resolve_cli_model(args)
+    concurrency = args.concurrency or spec.concurrency or 8
 
     tasks_json_path = Path(args.tasks_json)
     out = Path(args.out_dir)
@@ -278,7 +283,7 @@ def main():
             "family": task_entry["family"],
             "tier": task_entry.get("tier"),
             "trial_seed": trial_seed,
-            "model_name": args.model_name,
+            "model_name": spec.name,
             "api_version": "1.0.0",
             "neutral_prompt": bool(args.neutral_prompt),
             "rounds": prev_rounds,
@@ -310,7 +315,10 @@ def main():
                     {"role": "assistant", "content": last_code or ""},
                     {"role": "user", "content": user_turn(last_fb)},
                 ]
-            use_think = (args.thinking_mode == "all") or (args.thinking_mode == "repair_only" and rno >= 2)
+            # Thinking mode drives Qwen's chat template, so it applies to local models only.
+            use_think = spec.local and (
+                (args.thinking_mode == "all") or (args.thinking_mode == "repair_only" and rno >= 2)
+            )
             ct_kwargs = {"enable_thinking": use_think}
             msgs_send = msgs
             if use_think:
@@ -331,7 +339,7 @@ def main():
                 else min(args.max_tokens, max(1024, 15800 - est_prompt_tok))
             )
             payload = {
-                "model": args.model_name,
+                "model": spec.model,
                 "messages": msgs_send,
                 "seed": seed_for(trial_seed, tid, rno),
                 "max_tokens": stage1_max,
@@ -343,7 +351,7 @@ def main():
             }
             g0 = time.monotonic()
             try:
-                resp = call_vllm(args.base_url, payload, api_key=args.api_key, timeout=540)
+                resp = call_model(spec, payload)
                 msg_obj = resp.get("choices", [{}])[0].get("message", {})
                 content = msg_obj.get("content") or ""
                 reasoning_text = msg_obj.get("reasoning_content") or msg_obj.get("reasoning") or ""
@@ -353,7 +361,7 @@ def main():
                     code_max = max(1024, min(3500, 16000 - prompt_toks - comp_toks - 64))
                     forced = content.rstrip() + "\nNow I have the complete layout plan. Let me write the clean Python def build(c) program.\n</think>\n\n"
                     p2 = {
-                        "model": args.model_name,
+                        "model": spec.model,
                         "messages": msgs_send + [{"role": "assistant", "content": forced}],
                         "seed": seed_for(trial_seed, tid, rno),
                         "max_tokens": code_max,
@@ -365,13 +373,13 @@ def main():
                         "chat_template_kwargs": ct_kwargs,
                         "stream": False,
                     }
-                    resp2 = call_vllm(args.base_url, p2, api_key=args.api_key, timeout=540)
+                    resp2 = call_model(spec, p2)
                     c2 = resp2.get("choices", [{}])[0].get("message", {}).get("content") or ""
                     content = forced + c2
                     resp = {"stage1": resp, "stage2": resp2}
             except Exception as e:
                 st["status"] = "infrastructure"
-                st["stop_reason"] = f"vllm_error:{e!r}"
+                st["stop_reason"] = f"model_error:{e!r}"
                 atomic_json(state_path, st)
                 return st
             gen_sec = time.monotonic() - g0
@@ -462,7 +470,7 @@ def main():
 
     work = [(t, s) for s in seeds for t in tasks]
     states = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=args.concurrency) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as ex:
         futs = [ex.submit(run_trial, t, s) for t, s in work]
         for f in concurrent.futures.as_completed(futs):
             st = f.result()
@@ -486,7 +494,8 @@ def main():
     summary = {
         "utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "api_version": "1.0.0",
-        "model_name": args.model_name,
+        "model_name": spec.name,
+        "model": spec.describe(),
         "tasks_json": str(args.tasks_json),
         "rounds": args.rounds,
         "seeds": seeds,

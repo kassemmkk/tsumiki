@@ -28,11 +28,11 @@ if str(REPO_ROOT) not in sys.path:
 from eval.eval_vllm import (
     BASE_SEEDS,
     atomic_json,
-    call_vllm,
     extract_program,
     seed_for,
     user_turn,
 )
+from eval.models import ModelSpec, call_model, resolve_cli_model
 from eval.prompts import UNIFIED_SYS_PROMPT
 from tsumiki.experimental.hier.hier_compiler_v2 import assemble_chip
 from tsumiki.experimental.hier.partition_subcircuits import partition_task
@@ -144,9 +144,7 @@ def compile_one_leaf(
     leaf_dir: Path,
     *,
     api_doc: str,
-    base_url: str,
-    api_key: str,
-    model_name: str,
+    spec: ModelSpec,
     seeds: list[int],
     max_rounds: int,
     temperature: float,
@@ -194,7 +192,10 @@ def compile_one_leaf(
                 gr = json.loads(g_res_path.read_text(encoding="utf-8"))
                 code = prog_path.read_text(encoding="utf-8")
             else:
-                use_think = (thinking_mode == "all") or (thinking_mode == "repair_only" and rno > 1)
+                # Thinking mode drives Qwen's chat template, so it applies to local models only.
+                use_think = spec.local and (
+                    (thinking_mode == "all") or (thinking_mode == "repair_only" and rno > 1)
+                )
                 ct_kwargs = {"enable_thinking": use_think}
                 msgs_send = msgs
                 if use_think:
@@ -217,7 +218,7 @@ def compile_one_leaf(
                     else min(4096, max(1024, 15800 - est_prompt_tok))
                 )
                 payload = {
-                    "model": model_name,
+                    "model": spec.model,
                     "messages": msgs_send,
                     "seed": seed_for(s, lid, rno),
                     "max_tokens": stage1_max,
@@ -229,7 +230,7 @@ def compile_one_leaf(
                 }
                 g0 = time.monotonic()
                 with vllm_sem:
-                    resp = call_vllm(base_url, payload, api_key=api_key, timeout=540)
+                    resp = call_model(spec, payload)
                 msg_obj = resp.get("choices", [{}])[0].get("message", {})
                 content = msg_obj.get("content") or ""
                 reasoning_text = msg_obj.get("reasoning_content") or msg_obj.get("reasoning") or ""
@@ -239,7 +240,7 @@ def compile_one_leaf(
                     code_max = max(1024, min(3500, 16000 - prompt_toks - comp_toks - 64))
                     forced = content.rstrip() + "\nNow I have the complete layout plan. Let me write the clean Python def build(c) program.\n</think>\n\n"
                     p2 = {
-                        "model": model_name,
+                        "model": spec.model,
                         "messages": msgs_send + [{"role": "assistant", "content": forced}],
                         "seed": seed_for(s, lid, rno),
                         "max_tokens": code_max,
@@ -252,7 +253,7 @@ def compile_one_leaf(
                         "stream": False,
                     }
                     with vllm_sem:
-                        resp2 = call_vllm(base_url, p2, api_key=api_key, timeout=540)
+                        resp2 = call_model(spec, p2)
                     c2 = resp2.get("choices", [{}])[0].get("message", {}).get("content") or ""
                     content = forced + c2
                 total_llm_sec += time.monotonic() - g0
@@ -323,9 +324,7 @@ def run_one_chip(
     out_root: Path,
     *,
     api_doc: str,
-    base_url: str,
-    api_key: str,
-    model_name: str,
+    spec: ModelSpec,
     seeds: list[int],
     max_rounds: int,
     temperature: float,
@@ -347,7 +346,7 @@ def run_one_chip(
     part = partition_task(task)
     atomic_json(chip_dir / "PARTITION.json", part)
     sizes = [sc["n_devices"] for sc in part["subcircuits"]]
-    print(f"[{model_name}|{tid}] N={part['n_devices']} -> K={part['n_subcircuits']} sizes={sizes} cut_sig={part['n_inter_block_signal_nets']}", flush=True)
+    print(f"[{spec.name}|{tid}] N={part['n_devices']} -> K={part['n_subcircuits']} sizes={sizes} cut_sig={part['n_inter_block_signal_nets']}", flush=True)
 
     leaf_results: list[dict[str, Any] | None] = [None] * len(part["subcircuits"])
     with concurrent.futures.ThreadPoolExecutor(max_workers=leaf_workers) as pool:
@@ -359,9 +358,7 @@ def run_one_chip(
                 sc["task"],
                 ldir,
                 api_doc=api_doc,
-                base_url=base_url,
-                api_key=api_key,
-                model_name=model_name,
+                spec=spec,
                 seeds=seeds,
                 max_rounds=max_rounds,
                 temperature=temperature,
@@ -456,7 +453,9 @@ def main() -> None:
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--base-url", default="http://127.0.0.1:8000")
     ap.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", ""))
-    ap.add_argument("--model-name", required=True)
+    ap.add_argument("--model", default=None, help="Model NAME from the models file (models.toml). Replaces --base-url/--model-name/--api-key.")
+    ap.add_argument("--models-file", default=None, help="Models file (default: $TSUMIKI_MODELS_FILE or models.toml at the repo root).")
+    ap.add_argument("--model-name", default=None, help="Served model/LoRA name (legacy; use --model instead).")
     ap.add_argument("--seeds", type=int, default=4)
     ap.add_argument("--rounds", type=int, default=5)
     ap.add_argument("--temperature", type=float, default=0.6)
@@ -464,10 +463,11 @@ def main() -> None:
     ap.add_argument("--thinking-budget", type=int, default=2048)
     ap.add_argument("--chip-workers", type=int, default=2)
     ap.add_argument("--leaf-workers", type=int, default=4)
-    ap.add_argument("--vllm-concurrency", type=int, default=8)
+    ap.add_argument("--vllm-concurrency", type=int, default=None, help="Parallel model requests (default: the model's concurrency, else 8).")
     ap.add_argument("--grade-workers", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0, help="Optional max chips to evaluate (0 = all).")
     args = ap.parse_args()
+    spec = resolve_cli_model(args)
 
     out_root = Path(args.out_dir)
     out_root.mkdir(parents=True, exist_ok=True)
@@ -478,7 +478,7 @@ def main() -> None:
 
     api_doc = API_DOC_PATH.read_text(encoding="utf-8")
     seeds = BASE_SEEDS[: args.seeds]
-    vllm_sem = threading.Semaphore(args.vllm_concurrency)
+    vllm_sem = threading.Semaphore(args.vllm_concurrency or spec.concurrency or 8)
     grade_sem = threading.Semaphore(args.grade_workers)
 
     t0 = time.monotonic()
@@ -489,9 +489,7 @@ def main() -> None:
                     e,
                     out_root,
                     api_doc=api_doc,
-                    base_url=args.base_url,
-                    api_key=args.api_key,
-                    model_name=args.model_name,
+                    spec=spec,
                     seeds=seeds,
                     max_rounds=args.rounds,
                     temperature=args.temperature,
@@ -506,7 +504,8 @@ def main() -> None:
         )
 
     summary = {
-        "model_name": args.model_name,
+        "model_name": spec.name,
+        "model": spec.describe(),
         "tasks_json": str(args.tasks_json),
         "tasks_total": len(all_tasks),
         "leaves_passed": sum(r["leaves_passed"] for r in results),
@@ -523,7 +522,7 @@ def main() -> None:
     }
     atomic_json(out_root / "SUMMARY_HIER.json", summary)
     print(
-        f"\nHIER COMPLETE ({args.model_name}): "
+        f"\nHIER COMPLETE ({spec.name}): "
         f"leaves={summary['leaves_passed']}/{summary['leaves_total']} "
         f"asm={summary['assembly_ok']}/{summary['tasks_total']} "
         f"FULL={summary['full_pass']}/{summary['tasks_total']} "

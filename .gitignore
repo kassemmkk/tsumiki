@@ -15,3 +15,5 @@ dist/
 build/
 .tmp/
 .DS_Store
+# Model endpoints and API keys (copy models.example.toml)
+models.toml
